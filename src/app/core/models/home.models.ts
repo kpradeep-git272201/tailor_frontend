@@ -18,6 +18,7 @@ export interface HomeServiceCard {
   badge: string;
   actionLabel: string;
   imageUrl: string;
+  imageAlt?: string;
   theme: 'teal' | 'navy';
   route: string;
 }
@@ -28,6 +29,7 @@ export interface TopRatedFabric {
   subtitle: string;
   rating: number;
   imageUrl: string;
+  imageAlt?: string;
   startingPrice?: number;
   material?: string;
   reviewCount?: number;
@@ -43,6 +45,7 @@ export interface TopRatedTailor {
   rating: number;
   distance: string;
   imageUrl: string;
+  imageAlt?: string;
   availability?: string;
   location?: string;
   reviewCount?: number;
@@ -50,18 +53,9 @@ export interface TopRatedTailor {
   badge?: string;
 }
 
-export interface ArticleItem {
-  id: string;
-  name: string;
-  imageUrl: string;
-  category?: string;
-  startingPrice?: number;
-}
-
 export interface HomeData {
   location: HomeLocation;
   searchPlaceholder: string;
-  articles?: ArticleItem[];
   banners: HomeBanner[];
   services: HomeServiceCard[];
   topRatedFabrics: TopRatedFabric[];

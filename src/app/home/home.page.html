@@ -102,7 +102,7 @@
       <section class="articles-section" aria-label="Garment Articles">
         <h2 class="articles-heading">Articles</h2>
         <div class="articles-scroll-track">
-          @for (article of (homeData()?.articles || articles()); track article.id) {
+          @for (article of articles(); track article.id) {
             <button
               type="button"
               class="article-btn"
@@ -112,7 +112,7 @@
             >
               <div class="article-circle">
                 <img
-                  [src]="article.imageUrl"
+                  [src]="article.image"
                   [alt]="article.name"
                   class="article-image"
                   loading="lazy"
@@ -185,52 +185,29 @@
       <section class="service-cards-section" aria-label="Tailoring Services">
         <div class="service-grid">
 
-          <!-- Left Card: We provide fabric -> Book now -->
-          <article class="service-card" (click)="homeData()?.services?.[0] && onSelectService(homeData()!.services[0])">
-            <div class="service-media">
-              <img
-                src="assets/images/home/service_with_fabric.jpg"
-                alt="Tailor with fabric rolls"
-                class="service-img"
-                loading="lazy"
-              />
-              <div class="service-badge teal-badge">
-                <span>We provide fabric</span>
+          @for (service of homeData()?.services ?? []; track service.id) {
+            <article class="service-card" (click)="onSelectService(service)">
+              <div class="service-media">
+                <img
+                  [src]="service.imageUrl"
+                  [alt]="service.imageAlt ?? service.badge"
+                  class="service-img"
+                  loading="lazy"
+                />
+                <div class="service-badge {{ service.theme }}-badge">
+                  <span>{{ service.badge }}</span>
+                </div>
               </div>
-            </div>
-            <div class="service-footer">
-              <span class="service-action-label teal-text">Book now</span>
-              <div class="service-arrow-btn teal-bg" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
-                  <polyline points="9 18 15 12 9 6"></polyline>
-                </svg>
+              <div class="service-footer">
+                <span class="service-action-label {{ service.theme }}-text">{{ service.actionLabel }}</span>
+                <div class="service-arrow-btn {{ service.theme }}-bg" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="9 18 15 12 9 6"></polyline>
+                  </svg>
+                </div>
               </div>
-            </div>
-          </article>
-
-          <!-- Right Card: Bring your own fabric -> Without Fabric -->
-          <article class="service-card" (click)="homeData()?.services?.[1] && onSelectService(homeData()!.services[1])">
-            <div class="service-media">
-              <img
-                src="assets/images/home/service_without_fabric.jpg"
-                alt="Tailor at sewing machine"
-                class="service-img"
-                loading="lazy"
-              />
-              <div class="service-badge navy-badge">
-                <span>Bring your own fabric</span>
-              </div>
-            </div>
-            <div class="service-footer">
-              <span class="service-action-label navy-text">Without Fabric</span>
-              <div class="service-arrow-btn navy-bg" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
-                  <polyline points="9 18 15 12 9 6"></polyline>
-                </svg>
-              </div>
-            </div>
-          </article>
-
+            </article>
+          }
         </div>
       </section>
 
@@ -247,47 +224,27 @@
         </div>
 
         <div class="fabrics-grid">
-          <!-- Card 1: Cotton -->
-          <article class="fabric-card" (click)="homeData()?.topRatedFabrics?.[0] && onSelectFabric(homeData()!.topRatedFabrics[0])">
-            <div class="fabric-media">
-              <img
-                src="assets/images/home/fabric_cotton_blue.jpg"
-                alt="Royal Blue Cotton Fabric"
-                class="fabric-img"
-                loading="lazy"
-              />
-              <div class="rating-badge">
-                <span class="star-icon">&#9733;</span>
-                <span class="rating-value">4.9</span>
-                <span class="star-icon">&#9733;</span>
+          @for (fabric of homeData()?.topRatedFabrics ?? []; track fabric.id) {
+            <article class="fabric-card" (click)="onSelectFabric(fabric)">
+              <div class="fabric-media">
+                <img
+                  [src]="fabric.imageUrl"
+                  [alt]="fabric.imageAlt ?? fabric.name"
+                  class="fabric-img"
+                  loading="lazy"
+                />
+                <div class="rating-badge">
+                  <span class="star-icon">&#9733;</span>
+                  <span class="rating-value">{{ fabric.rating.toFixed(1) }}</span>
+                  <span class="star-icon">&#9733;</span>
+                </div>
               </div>
-            </div>
-            <div class="fabric-info">
-              <h3 class="fabric-title">Cotton</h3>
-              <p class="fabric-subtitle">Premium Quality</p>
-            </div>
-          </article>
-
-          <!-- Card 2: Silk -->
-          <article class="fabric-card" (click)="homeData()?.topRatedFabrics?.[1] && onSelectFabric(homeData()!.topRatedFabrics[1])">
-            <div class="fabric-media">
-              <img
-                src="assets/images/home/fabric_silk_green.jpg"
-                alt="Emerald Green Silk Fabric"
-                class="fabric-img"
-                loading="lazy"
-              />
-              <div class="rating-badge">
-                <span class="star-icon">&#9733;</span>
-                <span class="rating-value">4.8</span>
-                <span class="star-icon">&#9733;</span>
+              <div class="fabric-info">
+                <h3 class="fabric-title">{{ fabric.name }}</h3>
+                <p class="fabric-subtitle">{{ fabric.subtitle }}</p>
               </div>
-            </div>
-            <div class="fabric-info">
-              <h3 class="fabric-title">Silk</h3>
-              <p class="fabric-subtitle">Premium Quality</p>
-            </div>
-          </article>
+            </article>
+          }
         </div>
       </section>
 
@@ -304,55 +261,31 @@
         </div>
 
         <div class="tailors-grid">
-          <!-- Tailor 1: Master Rajesh -->
-          <article class="tailor-card" (click)="homeData()?.topRatedTailors?.[0] && onSelectTailor(homeData()!.topRatedTailors[0])">
-            <div class="tailor-media">
-              <img
-                src="assets/images/home/tailor_expert_1.jpg"
-                alt="Master Rajesh Tailor"
-                class="tailor-img"
-                loading="lazy"
-              />
-              <div class="rating-badge">
-                <span class="star-icon">&#9733;</span>
-                <span class="rating-value">4.9</span>
+          @for (tailor of homeData()?.topRatedTailors ?? []; track tailor.id) {
+            <article class="tailor-card" (click)="onSelectTailor(tailor)">
+              <div class="tailor-media">
+                <img
+                  [src]="tailor.imageUrl"
+                  [alt]="tailor.imageAlt ?? tailor.name"
+                  class="tailor-img"
+                  loading="lazy"
+                />
+                <div class="rating-badge">
+                  <span class="star-icon">&#9733;</span>
+                  <span class="rating-value">{{ tailor.rating.toFixed(1) }}</span>
+                </div>
               </div>
-            </div>
-            <div class="tailor-info">
-              <h3 class="tailor-name">Master Rajesh</h3>
-              <p class="tailor-spec">Suits, Shirts &amp; Kurtas</p>
-              <div class="tailor-meta">
-                <span class="tailor-exp">18+ yrs exp</span>
-                <span class="meta-dot">&bull;</span>
-                <span class="tailor-dist">1.2 km away</span>
+              <div class="tailor-info">
+                <h3 class="tailor-name">{{ tailor.name }}</h3>
+                <p class="tailor-spec">{{ tailor.specialty }}</p>
+                <div class="tailor-meta">
+                  <span class="tailor-exp">{{ tailor.experience }}</span>
+                  <span class="meta-dot">&bull;</span>
+                  <span class="tailor-dist">{{ tailor.distance }}</span>
+                </div>
               </div>
-            </div>
-          </article>
-
-          <!-- Tailor 2: Ananya Boutique -->
-          <article class="tailor-card" (click)="homeData()?.topRatedTailors?.[1] && onSelectTailor(homeData()!.topRatedTailors[1])">
-            <div class="tailor-media">
-              <img
-                src="assets/images/home/service_without_fabric.jpg"
-                alt="Ananya Boutique"
-                class="tailor-img"
-                loading="lazy"
-              />
-              <div class="rating-badge">
-                <span class="star-icon">&#9733;</span>
-                <span class="rating-value">4.8</span>
-              </div>
-            </div>
-            <div class="tailor-info">
-              <h3 class="tailor-name">Ananya Boutique</h3>
-              <p class="tailor-spec">Women's Ethnic &amp; Blouses</p>
-              <div class="tailor-meta">
-                <span class="tailor-exp">12+ yrs exp</span>
-                <span class="meta-dot">&bull;</span>
-                <span class="tailor-dist">2.4 km away</span>
-              </div>
-            </div>
-          </article>
+            </article>
+          }
         </div>
       </section>
 

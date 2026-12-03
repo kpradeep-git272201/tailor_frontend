@@ -4,8 +4,8 @@ import { IonContent } from '@ionic/angular';
 import { AuthService } from '../core/services/auth.service';
 import { HomeService } from '../core/services/home.service';
 import { ArticleService } from '../core/services/article.service';
+import { Article } from '../core/models/article.models';
 import {
-  ArticleItem,
   HomeBanner,
   HomeData,
   HomeServiceCard,
@@ -29,7 +29,7 @@ export class HomePage implements OnInit, OnDestroy {
   public readonly currentUser = this.authService.currentUser;
 
   public readonly homeData = signal<HomeData | null>(null);
-  public readonly articles = signal<ArticleItem[]>([]);
+  public readonly articles = signal<Article[]>([]);
   public readonly selectedArticle = signal<string | null>(null);
   public readonly isLoading = signal<boolean>(true);
   public readonly activeBannerIndex = signal<number>(0);
@@ -56,9 +56,6 @@ export class HomePage implements OnInit, OnDestroy {
     this.homeService.getHomeData().subscribe({
       next: (data) => {
         this.homeData.set(data);
-        if (data.articles && data.articles.length > 0) {
-          this.articles.set(data.articles);
-        }
         this.isLoading.set(false);
         this.startAutoplay();
       },
@@ -67,16 +64,13 @@ export class HomePage implements OnInit, OnDestroy {
       },
     });
 
-    this.articleService.getArticles().subscribe({
-      next: (art) => {
-        if (art && art.length > 0) {
-          this.articles.set(art);
-        }
-      },
+    // Articles have a single source: articles.json via ArticleService.
+    this.articleService.getArticles().subscribe((articles) => {
+      this.articles.set(articles);
     });
   }
 
-  public onSelectArticle(article: ArticleItem): void {
+  public onSelectArticle(article: Article): void {
     this.selectedArticle.set(article.id);
     this.router.navigate(['/articles', article.id]);
   }

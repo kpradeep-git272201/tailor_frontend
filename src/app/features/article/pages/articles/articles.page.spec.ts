@@ -1,316 +1,242 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideRouter, Router, ActivatedRoute, convertToParamMap } from '@angular/router';
-import { of } from 'rxjs';
+import { provideRouter, Router, ActivatedRoute, ParamMap, convertToParamMap } from '@angular/router';
+import { BehaviorSubject, of } from 'rxjs';
 import { ArticlesPage } from './articles.page';
 import { ArticleService } from '../../../../core/services/article.service';
-import { ArticleDetail } from '../../../../core/models/article.models';
+import {
+  ArticleCatalog,
+  ArticleFabric,
+  FabricCategory,
+} from '../../../../core/models/article.models';
 
 describe('ArticlesPage', () => {
   let component: ArticlesPage;
   let fixture: ComponentFixture<ArticlesPage>;
   let router: Router;
-  let articleService: ArticleService;
+  let getArticleCatalog: ReturnType<typeof vi.fn>;
+  let paramMap$: BehaviorSubject<ParamMap>;
+  let queryParamMap$: BehaviorSubject<ParamMap>;
+  let snapshotQuery: ParamMap;
 
-  const mockArticleDetail: ArticleDetail = {
-    id: 'art_shirt',
-    name: 'Shirt',
-    imagePath: 'assets/images/articles/shirt.jpg',
-    imageUrl: 'assets/images/articles/shirt.jpg',
-    category: 'shirts',
-    startingPrice: 399,
-    materials: [
-      {
-        id: 'cotton',
-        name: 'Cotton',
-        imagePath: 'assets/images/articles/material_cotton.png',
-        imageUrl: 'assets/images/articles/material_cotton.png',
-        pricePerMeter: 349,
-        isTrending: true,
-      },
-      {
-        id: 'linen',
-        name: 'Linen',
-        imagePath: 'assets/images/articles/material_linen.png',
-        imageUrl: 'assets/images/articles/material_linen.png',
-        pricePerMeter: 499,
-        isFeatured: true,
-      },
-    ],
-    banner: {
-      id: 'promo_shirt',
-      title: 'Summer vs Winter on Tailoring Services',
-      imagePath: 'assets/images/articles/summer_winter_banner_ref.png',
-      imageUrl: 'assets/images/articles/summer_winter_banner_ref.png',
+  const category = (id: string, name: string): FabricCategory => ({ id, name, image: `${id}.png` });
+  const cotton = category('cotton', 'Cotton');
+  const linen = category('linen', 'Linen');
+  const silk = category('silk', 'Silk');
+  const wool = category('wool', 'Wool');
+
+  const fabric = (id: string, articleId: string, fabricCategoryId: string, name: string): ArticleFabric => ({
+    id, articleId, fabricCategoryId, name, image: `${id}.png`, price: 499,
+  });
+
+  const catalogs: Record<string, ArticleCatalog> = {
+    art_shirt: {
+      article: { id: 'art_shirt', name: 'Shirt', image: 'shirt.jpg', category: 'shirts', fabricCategoryIds: ['cotton', 'linen', 'silk', 'wool'] },
+      fabricCategories: [cotton, linen, silk, wool],
+      fabrics: [
+        fabric('s1', 'art_shirt', 'cotton', 'Mint Mandarin Shirt'),
+        fabric('s2', 'art_shirt', 'cotton', 'White Oxford Shirt'),
+        fabric('s3', 'art_shirt', 'linen', 'Oxford Blue Linen'),
+        fabric('s4', 'art_shirt', 'silk', 'Ivory Silk Shirt'),
+      ],
     },
-    fabrics: [
-      {
-        id: 'fab_1',
-        name: 'Mint Mandarin Shirt - Back',
-        material: 'cotton',
-        imagePath: 'assets/images/articles/shirt_back.png',
-        imageUrl: 'assets/images/articles/shirt_back.png',
-        price: 499,
-        pricePerMeter: 499,
-        rating: 4.9,
-        isTrending: true,
-      },
-      {
-        id: 'fab_2',
-        name: 'Mint Mandarin Shirt - Front',
-        material: 'cotton',
-        imagePath: 'assets/images/articles/shirt_front.png',
-        imageUrl: 'assets/images/articles/shirt_front.png',
-        price: 499,
-        pricePerMeter: 499,
-        rating: 4.8,
-        isTrending: false,
-        tag: 'Popular',
-      },
-      {
-        id: 'fab_3',
-        name: 'Linen Classic',
-        material: 'linen',
-        imagePath: 'assets/images/home/hero_banner_linen.jpg',
-        imageUrl: 'assets/images/home/hero_banner_linen.jpg',
-        price: 649,
-        pricePerMeter: 649,
-        rating: 4.8,
-        isTrending: false,
-      },
-    ],
+    art_pant: {
+      article: { id: 'art_pant', name: 'Pant', image: 'pant.jpg', category: 'pants', fabricCategoryIds: ['cotton', 'wool'] },
+      fabricCategories: [cotton, wool],
+      fabrics: [fabric('p1', 'art_pant', 'cotton', 'Slim Chino'), fabric('p2', 'art_pant', 'wool', 'Wool Trouser')],
+    },
   };
 
-  beforeEach(async () => {
+  const ids = () => component.filteredFabrics().map((f) => f.id);
+
+  async function setup(articleId: string, query: Record<string, string> = {}) {
+    paramMap$ = new BehaviorSubject(convertToParamMap({ id: articleId }));
+    snapshotQuery = convertToParamMap(query);
+    queryParamMap$ = new BehaviorSubject(snapshotQuery);
+    getArticleCatalog = vi.fn((id: string) => of(catalogs[id]));
+
     await TestBed.configureTestingModule({
       imports: [ArticlesPage],
       providers: [
-        provideHttpClient(),
-        provideHttpClientTesting(),
         provideRouter([]),
         {
           provide: ActivatedRoute,
           useValue: {
-            paramMap: of(convertToParamMap({ id: 'art_shirt' })),
-            queryParamMap: of(convertToParamMap({})),
+            paramMap: paramMap$,
+            queryParamMap: queryParamMap$,
+            get snapshot() {
+              return { queryParamMap: snapshotQuery };
+            },
           },
         },
-        {
-          provide: ArticleService,
-          useValue: {
-            getArticleById: vi.fn().mockReturnValue(of(mockArticleDetail)),
-            getFabricsByArticleId: vi.fn().mockReturnValue(of(mockArticleDetail.materials)),
-          },
-        },
+        { provide: ArticleService, useValue: { getArticleCatalog } },
       ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(ArticlesPage);
     component = fixture.componentInstance;
     router = TestBed.inject(Router);
-    articleService = TestBed.inject(ArticleService);
+    vi.spyOn(router, 'navigate').mockResolvedValue(true);
     fixture.detectChanges();
-  });
+  }
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
-  });
+  describe('Shirt listing', () => {
+    beforeEach(() => setup('art_shirt'));
 
-  it('should load article details on init', () => {
-    expect(articleService.getArticleById).toHaveBeenCalledWith('art_shirt');
-    expect(component.article()).toEqual(mockArticleDetail);
-    expect(component.filteredFabrics().length).toBe(3);
-  });
+    it('should load the article catalog for the route id', () => {
+      expect(getArticleCatalog).toHaveBeenCalledWith('art_shirt');
+      expect(component.article()?.name).toBe('Shirt');
+      expect(component.fabricCategories().map((c) => c.name)).toEqual(['Cotton', 'Linen', 'Silk', 'Wool']);
+      expect(component.isLoading()).toBe(false);
+    });
 
-  it('should filter fabrics when a material is selected', () => {
-    const cottonMaterial = mockArticleDetail.materials[0];
-    component.onSelectMaterial(cottonMaterial);
-    expect(component.selectedMaterial()).toBe('cotton');
-    expect(component.filteredFabrics().length).toBe(2);
-    expect(component.filteredFabrics()[0].material).toBe('cotton');
+    it('should show all article fabrics when no category is selected', () => {
+      expect(ids()).toEqual(['s1', 's2', 's3', 's4']);
+    });
 
-    // Clicking again should toggle selection off
-    component.onSelectMaterial(cottonMaterial);
-    expect(component.selectedMaterial()).toBeNull();
-    expect(component.filteredFabrics().length).toBe(3);
-  });
+    it('Scenario 1: selecting Cotton shows only Cotton fabrics', () => {
+      component.toggleCategory(cotton);
+      expect(component.isCategorySelected(cotton)).toBe(true);
+      expect(ids()).toEqual(['s1', 's2']);
+    });
 
-  it('should filter fabrics by search query', () => {
-    const event = { target: { value: 'Linen' } } as unknown as Event;
-    component.onSearchInput(event);
-    expect(component.searchQuery()).toBe('Linen');
-    expect(component.filteredFabrics().length).toBe(1);
-    expect(component.filteredFabrics()[0].name).toBe('Linen Classic');
+    it('Scenario 2: Cotton + Linen shows the combined (OR) results', () => {
+      component.toggleCategory(cotton);
+      component.toggleCategory(linen);
+      expect(component.isCategorySelected(cotton)).toBe(true);
+      expect(component.isCategorySelected(linen)).toBe(true);
+      expect(ids()).toEqual(['s1', 's2', 's3']);
+    });
 
-    component.onClearSearch();
-    expect(component.searchQuery()).toBe('');
-    expect(component.filteredFabrics().length).toBe(3);
-  });
+    it('Scenario 3: deselecting Cotton keeps Linen selected', () => {
+      component.toggleCategory(cotton);
+      component.toggleCategory(linen);
+      component.toggleCategory(cotton);
+      expect(component.isCategorySelected(cotton)).toBe(false);
+      expect(component.isCategorySelected(linen)).toBe(true);
+      expect(ids()).toEqual(['s3']);
+    });
 
-  it('should handle broken images gracefully with fallback', () => {
-    const imgElement = { src: 'broken-image.png' } as HTMLImageElement;
-    const errorEvent = { target: imgElement } as unknown as Event;
-    component.onImageError(errorEvent, 'assets/images/articles/shirt.jpg');
-    expect(imgElement.src).toBe('assets/images/articles/shirt.jpg');
-  });
+    it('Scenario 4: deselecting everything restores all fabrics', () => {
+      component.toggleCategory(cotton);
+      component.toggleCategory(linen);
+      component.toggleCategory(cotton);
+      component.toggleCategory(linen);
+      expect(component.selectedCategoryIds().size).toBe(0);
+      expect(ids()).toEqual(['s1', 's2', 's3', 's4']);
+    });
 
-  it('should navigate back to /home on onGoBack', () => {
-    const navigateSpy = vi.spyOn(router, 'navigate');
-    component.onGoBack();
-    expect(navigateSpy).toHaveBeenCalledWith(['/home']);
-  });
+    it('should not call the service again when toggling filters', () => {
+      component.toggleCategory(cotton);
+      component.toggleCategory(silk);
+      expect(getArticleCatalog).toHaveBeenCalledTimes(1);
+    });
 
-  it('should navigate to /fabrics on onSelectFabric', () => {
-    const navigateSpy = vi.spyOn(router, 'navigate');
-    const fabric = mockArticleDetail.fabrics[0];
-    component.onSelectFabric(fabric);
-    expect(navigateSpy).toHaveBeenCalledWith(['/fabrics']);
-  });
+    it('should write the selection to the "fabric" query param', () => {
+      component.toggleCategory(cotton);
+      component.toggleCategory(linen);
+      expect(router.navigate).toHaveBeenLastCalledWith([], expect.objectContaining({
+        queryParams: { fabric: 'cotton,linen' },
+        queryParamsHandling: 'merge',
+      }));
+      component.toggleCategory(cotton);
+      component.toggleCategory(linen);
+      expect(router.navigate).toHaveBeenLastCalledWith([], expect.objectContaining({ queryParams: { fabric: null } }));
+    });
 
-  it('should navigate when bottom navigation tab is selected', () => {
-    const navigateSpy = vi.spyOn(router, 'navigate');
+    it('should render the selected state on the category chips', () => {
+      component.toggleCategory(linen);
+      fixture.detectChanges();
+      const chips: HTMLElement[] = [...fixture.nativeElement.querySelectorAll('.category-item')];
+      expect(chips.map((c) => c.classList.contains('selected'))).toEqual([false, true, false, false]);
+      expect(chips[1].getAttribute('aria-pressed')).toBe('true');
+      expect(fixture.nativeElement.querySelectorAll('.fabric-card').length).toBe(1);
+    });
 
-    component.onSelectTab('home');
-    expect(component.activeTab()).toBe('home');
-    expect(navigateSpy).toHaveBeenCalledWith(['/home']);
+    it('should show an empty state with "Show All" when a selection has no results, and reset it', () => {
+      component.toggleCategory(wool);
+      fixture.detectChanges();
+      const empty: HTMLElement = fixture.nativeElement.querySelector('.empty-state');
+      expect(empty.textContent).toContain('No fabrics match your selection.');
 
-    component.onSelectTab('tailors');
-    expect(component.activeTab()).toBe('tailors');
-    expect(navigateSpy).toHaveBeenCalledWith(['/tailors']);
+      (empty.querySelector('.reset-filter-btn') as HTMLButtonElement).click();
+      expect(component.selectedCategoryIds().size).toBe(0);
+      expect(ids()).toEqual(['s1', 's2', 's3', 's4']);
+    });
 
-    component.onSelectTab('fabric');
-    expect(component.activeTab()).toBe('fabric');
-    expect(navigateSpy).toHaveBeenCalledWith(['/fabrics']);
-  });
+    it('should combine the category filter with the text search', () => {
+      component.toggleCategory(cotton);
+      component.onSearchInput({ target: { value: 'mint' } } as unknown as Event);
+      expect(ids()).toEqual(['s1']);
+      component.onClearSearch();
+      expect(ids()).toEqual(['s1', 's2']);
+    });
 
-  it('should only show visible fabrics in fabricCategory when visibility configuration exists', () => {
-    const articleWithVisibility: ArticleDetail = {
-      ...mockArticleDetail,
-      materials: [
-        {
-          id: 'cotton',
-          fabricId: 'cotton',
-          name: 'Cotton',
-          isDefault: true,
-          isVisible: true,
-        },
-        {
-          id: 'linen',
-          fabricId: 'linen',
-          name: 'Linen',
-          isDefault: false,
-          isVisible: false,
-        },
-      ],
-    };
-    component.article.set(articleWithVisibility);
-    expect(component.fabricCategory().length).toBe(1);
-    expect(component.fabricCategory()[0].name).toBe('Cotton');
-  });
+    it('should open Article Details with the fabric id and article id, keeping the filter', () => {
+      component.onSelectFabric(catalogs['art_shirt'].fabrics[2]);
+      expect(router.navigate).toHaveBeenCalledWith(['/articles', 'art_shirt', 'fabrics', 's3'], {
+        queryParamsHandling: 'preserve',
+      });
+    });
 
-  it('should filter related fabric categories by fabricId relationship', () => {
-    const articleWithFabricIds: ArticleDetail = {
-      ...mockArticleDetail,
-      fabrics: [
-        {
-          id: 'fab_1',
-          fabricId: 'cotton',
-          name: 'Mint Mandarin Shirt - Back',
-          material: 'cotton',
-          price: 499,
-        },
-        {
-          id: 'fab_2',
-          fabricId: 'cotton',
-          name: 'Mint Mandarin Shirt - Front',
-          material: 'cotton',
-          price: 499,
-        },
-        {
-          id: 'fab_3',
-          fabricId: 'denim',
-          name: 'Royal Blue Fabric',
-          material: 'denim',
-          price: 499,
-        },
-      ],
-    };
-    component.article.set(articleWithFabricIds);
-    component.selectedMaterial.set('cotton');
+    it('should open Article Details when a fabric card is clicked', () => {
+      const card: HTMLElement = fixture.nativeElement.querySelectorAll('.fabric-card')[0];
+      card.click();
+      expect(router.navigate).toHaveBeenCalledWith(['/articles', 'art_shirt', 'fabrics', 's1'], expect.anything());
+    });
 
-    expect(component.filteredFabrics().length).toBe(2);
-    expect(component.filteredFabrics().every((f) => f.fabricId === 'cotton')).toBe(true);
+    it('should not leak the selection or fabrics into another article', () => {
+      component.toggleCategory(cotton);
+      component.toggleCategory(silk);
 
-    // Switch to denim
-    component.selectedMaterial.set('denim');
-    expect(component.filteredFabrics().length).toBe(1);
-    expect(component.filteredFabrics()[0].name).toBe('Royal Blue Fabric');
-  });
+      snapshotQuery = convertToParamMap({});
+      paramMap$.next(convertToParamMap({ id: 'art_pant' }));
 
-  it('should update route query params when a fabric category is clicked', () => {
-    const navigateSpy = vi.spyOn(router, 'navigate');
-    const cottonCategory = mockArticleDetail.materials[0];
+      expect(getArticleCatalog).toHaveBeenLastCalledWith('art_pant');
+      expect(component.article()?.name).toBe('Pant');
+      expect(component.selectedCategoryIds().size).toBe(0);
+      expect(ids()).toEqual(['p1', 'p2']);
+    });
 
-    component.toggleSelection(cottonCategory);
-    expect(navigateSpy).toHaveBeenCalledWith([], {
-      relativeTo: expect.anything(),
-      queryParams: { fabric: 'cotton' },
-      queryParamsHandling: 'merge',
+    it('should navigate back to /home and between tabs', () => {
+      component.onGoBack();
+      expect(router.navigate).toHaveBeenCalledWith(['/home']);
+      component.onSelectTab('tailors');
+      expect(router.navigate).toHaveBeenCalledWith(['/tailors']);
+      component.onSelectTab('fabric');
+      expect(router.navigate).toHaveBeenCalledWith(['/fabrics']);
+    });
+
+    it('should replace a broken image with the fallback once', () => {
+      const img = { src: 'broken.png' } as HTMLImageElement;
+      component.onImageError({ target: img } as unknown as Event, 'assets/images/articles/shirt.jpg');
+      expect(img.src).toBe('assets/images/articles/shirt.jpg');
     });
   });
 
-  it('should handle missing IDs and empty results gracefully', () => {
-    component.selectedMaterial.set('non_existent_fabric');
-    expect(component.filteredFabrics().length).toBe(0);
+  describe('deep link / refresh', () => {
+    beforeEach(() => setup('art_shirt', { fabric: 'linen,silk' }));
+
+    it('should restore the selection from the URL', () => {
+      expect(component.isCategorySelected(linen)).toBe(true);
+      expect(component.isCategorySelected(silk)).toBe(true);
+      expect(ids()).toEqual(['s3', 's4']);
+    });
+
+    it('should follow back/forward changes of the query param', () => {
+      queryParamMap$.next(convertToParamMap({ fabric: 'cotton' }));
+      expect(ids()).toEqual(['s1', 's2']);
+      queryParamMap$.next(convertToParamMap({}));
+      expect(ids()).toEqual(['s1', 's2', 's3', 's4']);
+    });
   });
 
-  it('should have no fabric selected by default and display unfiltered fabrics on load', () => {
-    expect(component.selectedMaterial()).toBeNull();
-    expect(component.fabricCategory().every((c) => !c.selected)).toBe(true);
-    expect(component.filteredFabrics().length).toBe(3);
-  });
+  describe('stale category in the URL', () => {
+    beforeEach(() => setup('art_pant', { fabric: 'silk' }));
 
-  it('should filter categories on Cotton click and restore unfiltered content on deselect', () => {
-    const cottonCategory = mockArticleDetail.materials[0];
-
-    // Click Cotton -> selected and filtered
-    component.toggleSelection(cottonCategory);
-    expect(component.selectedMaterial()).toBe('cotton');
-    expect(component.filteredFabrics().length).toBe(2);
-
-    // Deselect Cotton -> selection cleared and unfiltered content restored
-    component.toggleSelection(cottonCategory);
-    expect(component.selectedMaterial()).toBeNull();
-    expect(component.filteredFabrics().length).toBe(3);
-  });
-
-  it('should deduplicate fabric thumbnails if duplicates exist in mock data', () => {
-    const articleWithDuplicates: ArticleDetail = {
-      ...mockArticleDetail,
-      materials: [
-        { id: 'cotton', name: 'Cotton', isVisible: true },
-        { id: 'cotton', name: 'Cotton', isVisible: true },
-      ],
-    };
-    component.articleFabrics.set([]);
-    component.article.set(articleWithDuplicates);
-    expect(component.fabricCategory().length).toBe(1);
-    expect(component.fabricCategory()[0].name).toBe('Cotton');
-  });
-
-  it('should call getFabricsByArticleId when loading article and set articleFabrics', () => {
-    expect(articleService.getFabricsByArticleId).toHaveBeenCalledWith('art_shirt');
-    expect(component.articleFabrics().length).toBe(2);
-  });
-
-  it('should scroll materials track right when onScrollMaterialsRight is called', () => {
-    const fakeElement = {
-      scrollBy: vi.fn(),
-    } as unknown as HTMLElement;
-
-    component.onScrollMaterialsRight(fakeElement);
-    expect(fakeElement.scrollBy).toHaveBeenCalledWith({ left: 160, behavior: 'smooth' });
+    it('should ignore categories the article does not offer', () => {
+      expect(component.isCategorySelected(silk)).toBe(false);
+      expect(ids()).toEqual(['p1', 'p2']);
+    });
   });
 });

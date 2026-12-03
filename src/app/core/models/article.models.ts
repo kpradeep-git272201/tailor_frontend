@@ -1,67 +1,62 @@
-export interface FabricCategoryItem {
+/**
+ * Article catalog models.
+ *
+ * Shapes mirror the mock JSON under `assets/mock-data/` one-to-one so the same
+ * interfaces can be reused as DTOs when the real backend API is connected.
+ * Relations are by id only (no embedded copies):
+ *
+ *   Article.fabricCategoryIds[] ──► FabricCategory.id
+ *   ArticleFabric.articleId     ──► Article.id
+ *   ArticleFabric.fabricCategoryId ──► FabricCategory.id
+ */
+
+/** A garment type the user can order, e.g. Shirt, Pant, Kurta (articles.json). */
+export interface Article {
   id: string;
-  fabricId?: string;
   name: string;
-  fabricCategoryName?: string;
-  imagePath?: string;
-  imageUrl?: string;
-  fabricCategoryImagePath?: string;
-  pricePerMeter?: number;
-  description?: string;
-  selected?: boolean;
-  isTrending?: boolean;
-  isFeatured?: boolean;
-  isDefault?: boolean;
-  isVisible?: boolean;
-}
-
-export type ArticleMaterial = FabricCategoryItem;
-
-export interface ArticleFabricItem {
-  id: string;
-  fabricId?: string;
-  name: string;
-  fabricName?: string;
-  categoryName?: string;
-  material: string;
-  fabricCategory?: string;
-  imagePath?: string;
-  imageUrl?: string;
-  price?: number;
-  pricePerMeter?: number;
-  rating?: number;
-  isTrending?: boolean;
-  isFeatured?: boolean;
-  tag?: string;
-  description?: string;
-}
-
-export interface ArticleFabricMapping {
-  articleId: string;
-  fabricIds: string[];
+  image: string;
+  category: string;
+  startingPrice?: number;
+  /** Fabric categories offered for this article, in display order. */
+  fabricCategoryIds: string[];
+  banner?: ArticlePromoBanner;
 }
 
 export interface ArticlePromoBanner {
   id: string;
   title: string;
   subtext?: string;
-  imagePath?: string;
-  imageUrl?: string;
-  actionRoute?: string;
+  image: string;
 }
 
-export interface ArticleDetail {
+/** A fabric material such as Cotton, Linen, Silk, Wool (fabric-categories.json). */
+export interface FabricCategory {
   id: string;
-  articleId?: string;
   name: string;
-  imagePath?: string;
-  imageUrl?: string;
-  category: string;
-  startingPrice?: number;
-  fabricIds?: string[];
-  materials: FabricCategoryItem[];
-  fabricCategory?: FabricCategoryItem[];
-  banner?: ArticlePromoBanner;
-  fabrics: ArticleFabricItem[];
-  articlesCategories?: ArticleFabricItem[];
+  image: string;
+  description?: string;
+  pricePerMeter?: number;
+  /** Set to false to hide the category without deleting it. Defaults to visible. */
+  isVisible?: boolean;
+}
+
+/** A fabric/product listed under one article (article-fabrics.json). */
+export interface ArticleFabric {
+  id: string;
+  articleId: string;
+  fabricCategoryId: string;
+  name: string;
+  image: string;
+  price?: number;
+  rating?: number;
+  tag?: string;
+  isTrending?: boolean;
+  isFeatured?: boolean;
+}
+
+/** Everything the article listing page needs, resolved for one article. */
+export interface ArticleCatalog {
+  article: Article;
+  fabricCategories: FabricCategory[];
+  fabrics: ArticleFabric[];
 }

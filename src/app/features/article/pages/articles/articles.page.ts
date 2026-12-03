@@ -1,6 +1,7 @@
-import { Component, DestroyRef, OnInit, inject, signal, computed } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Router, ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
+import { distinctUntilChanged, map, switchMap, tap } from 'rxjs';
 import {
   IonContent,
   IonThumbnail,
@@ -16,16 +17,26 @@ import { addIcons } from 'ionicons';
 import { checkmarkCircle } from 'ionicons/icons';
 import { ArticleService } from '../../../../core/services/article.service';
 import {
-  ArticleDetail,
-  ArticleFabricItem,
-  FabricCategoryItem,
+  Article,
+  ArticleFabric,
+  FabricCategory,
 } from '../../../../core/models/article.models';
+import {
+  filterFabricsByCategories,
+  parseIdList,
+  searchFabrics,
+  serializeIdList,
+  toggleInSet,
+} from '../../../../core/utils/fabric-filter.utils';
 
 export interface NavTabItem {
   id: string;
   label: string;
   icon: string;
 }
+
+/** Query parameter holding the selected fabric category ids, e.g. `?fabric=cotton,linen`. */
+const CATEGORY_QUERY_PARAM = 'fabric';
 
 @Component({
   selector: 'app-articles',
@@ -50,9 +61,11 @@ export class ArticlesPage implements OnInit {
   private readonly articleService = inject(ArticleService);
   private readonly destroyRef = inject(DestroyRef);
 
-  public readonly article = signal<ArticleDetail | null>(null);
-  public readonly articleFabrics = signal<FabricCategoryItem[]>([]);
-  public readonly selectedMaterial = signal<string | null>(null);
+  public readonly article = signal<Article | null>(null);
+  public readonly fabricCategories = signal<FabricCategory[]>([]);
+  public readonly articleFabrics = signal<ArticleFabric[]>([]);
+  /** Selected fabric category ids (multi-select; empty = show all). */
+  public readonly selectedCategoryIds = signal<ReadonlySet<string>>(new Set());
   public readonly searchQuery = signal<string>('');
   public readonly isLoading = signal<boolean>(true);
   public readonly activeTab = signal<string>('home');
@@ -66,128 +79,78 @@ export class ArticlesPage implements OnInit {
     { id: 'menu', label: 'Menu', icon: 'menu' },
   ];
 
+  /**
+   * Selection limited to categories this article offers, so a stale id
+   * (e.g. from an old URL) cannot empty the list.
+   */
+  private readonly activeCategoryIds = computed<ReadonlySet<string>>(() => {
+    const offered = new Set(this.fabricCategories().map((c) => c.id));
+    return new Set([...this.selectedCategoryIds()].filter((id) => offered.has(id)));
+  });
+
+  /** Article fabrics after the category filter (OR) and the text search. */
+  public readonly filteredFabrics = computed<ArticleFabric[]>(() =>
+    searchFabrics(
+      filterFabricsByCategories(this.articleFabrics(), this.activeCategoryIds()),
+      this.searchQuery()
+    )
+  );
+
+  public readonly hasActiveFilters = computed(
+    () => this.activeCategoryIds().size > 0 || this.searchQuery().trim() !== ''
+  );
+
   constructor() {
     addIcons({ checkmarkCircle, 'checkmark-circle': checkmarkCircle });
   }
 
-  // Fabric categories list conforming to the user's reference code
-  // Dynamically loaded from mock JSON with isVisible configuration
-  public readonly fabricCategory = computed<FabricCategoryItem[]>(() => {
-    const art = this.article();
-    const serviceFabrics = this.articleFabrics();
-    const list =
-      (art?.fabricCategory && art.fabricCategory.length > 0)
-        ? art.fabricCategory
-        : (art?.materials && art.materials.length > 0)
-        ? art.materials
-        : serviceFabrics;
-    if (!art && serviceFabrics.length === 0) return [];
-    const activeId = this.selectedMaterial();
-
-    // Check if mock data defines visibility flags
-    const hasVisibilityConfig = list.some((item) => item.isVisible !== undefined);
-
-    let displayList: FabricCategoryItem[];
-    if (hasVisibilityConfig) {
-      // Filter out non-visible fabrics loaded from mock JSON
-      displayList = list.filter((item) => item.isVisible === true);
-    } else {
-      displayList = list.filter((item) => item.isVisible !== false);
-    }
-
-    // Prevent duplicate rendering: deduplicate by fabricId / id / name
-    const seen = new Set<string>();
-    const uniqueList = displayList.filter((item) => {
-      const key = (item.fabricId || item.id || item.name).toLowerCase();
-      if (seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    });
-
-    return uniqueList.map((item) => {
-      const itemId = (item.fabricId || item.id).toLowerCase();
-      // No default selection on load: only selected if actively clicked/chosen
-      const isSelected = activeId ? itemId === activeId.toLowerCase() : false;
-      return {
-        ...item,
-        fabricCategoryName: item.fabricCategoryName || item.name,
-        fabricCategoryImagePath:
-          item.fabricCategoryImagePath || item.imagePath || item.imageUrl || '',
-        selected: isSelected,
-      };
-    });
-  });
-
-  // Filtered fabrics list based on search and fabricId / fabricCategory relationship
-  public readonly filteredFabrics = computed<ArticleFabricItem[]>(() => {
-    const art = this.article();
-    if (!art || !art.fabrics) return [];
-
-    let list = art.fabrics;
-    const materialId = this.selectedMaterial();
-
-    // Apply fabric filter ONLY when a fabric thumbnail is actively selected
-    if (materialId) {
-      const cleanMaterial = materialId.trim().toLowerCase();
-      // Filter categories using relationship: fabricId, fabricCategory, or material
-      list = list.filter((f) => {
-        const itemFabricId = (f.fabricId || f.fabricCategory || f.material || '').toLowerCase();
-        return itemFabricId === cleanMaterial;
-      });
-    }
-
-    const query = this.searchQuery().trim().toLowerCase();
-    if (query) {
-      list = list.filter(
-        (f) =>
-          f.name.toLowerCase().includes(query) ||
-          f.fabricName?.toLowerCase().includes(query) ||
-          f.material?.toLowerCase().includes(query) ||
-          f.fabricId?.toLowerCase().includes(query) ||
-          f.tag?.toLowerCase().includes(query)
-      );
-    }
-
-    return list;
-  });
-
   public ngOnInit(): void {
-    // Listen for article ID parameter
-    this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
-      const id = params.get('id') || 'art_shirt';
-      this.loadArticle(id);
-    });
+    // Article id → load its catalog. Only re-runs when the article changes,
+    // never when a filter (query param) changes.
+    this.route.paramMap
+      .pipe(
+        map((params) => params.get('id') ?? ''),
+        distinctUntilChanged(),
+        tap(() => this.resetForNewArticle()),
+        switchMap((id) => this.articleService.getArticleCatalog(id)),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe((catalog) => {
+        this.article.set(catalog?.article ?? null);
+        this.fabricCategories.set(catalog?.fabricCategories ?? []);
+        this.articleFabrics.set(catalog?.fabrics ?? []);
+        this.isLoading.set(false);
+      });
 
-    // Listen for route query parameter to sync fabric selection if explicitly passed in URL
-    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((queryParams) => {
-      const fabricParam = queryParams.get('fabric');
-      if (fabricParam && fabricParam.trim() !== '') {
-        this.selectedMaterial.set(fabricParam.trim().toLowerCase());
-      }
-    });
+    // Keep the selection in sync with the URL (deep links, refresh, back/forward).
+    this.route.queryParamMap
+      .pipe(
+        map((params) => params.get(CATEGORY_QUERY_PARAM)),
+        distinctUntilChanged(),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe((value) => this.selectedCategoryIds.set(parseIdList(value)));
   }
 
-  public loadArticle(id: string): void {
-    this.isLoading.set(true);
-    this.articleService.getArticleById(id).subscribe({
-      next: (data) => {
-        if (data) {
-          this.article.set(data);
-        }
-        this.isLoading.set(false);
-      },
-      error: () => {
-        this.isLoading.set(false);
-      },
-    });
+  public isCategorySelected(category: FabricCategory): boolean {
+    return this.activeCategoryIds().has(category.id);
+  }
 
-    this.articleService.getFabricsByArticleId(id).subscribe({
-      next: (fabrics) => {
-        this.articleFabrics.set(fabrics || []);
-      },
-      error: () => {
-        this.articleFabrics.set([]);
-      },
+  /** Multi-select toggle: adds the category, or removes it if already selected. */
+  public toggleCategory(category: FabricCategory): void {
+    this.setSelection(toggleInSet(this.activeCategoryIds(), category.id));
+  }
+
+  /** Clears the search text and all selected categories. */
+  public onResetFilters(): void {
+    this.searchQuery.set('');
+    this.setSelection(new Set());
+  }
+
+  public onSelectFabric(fabric: ArticleFabric): void {
+    // Keep the filter in the URL so returning from details restores it.
+    this.router.navigate(['/articles', fabric.articleId, 'fabrics', fabric.id], {
+      queryParamsHandling: 'preserve',
     });
   }
 
@@ -195,38 +158,8 @@ export class ArticlesPage implements OnInit {
     this.router.navigate(['/home']);
   }
 
-  public toggleSelection(fabCat: FabricCategoryItem): void {
-    const targetId = (fabCat.fabricId || fabCat.id).toLowerCase();
-    const current = this.selectedMaterial();
-
-    // Toggle: clicking Cotton selects it; clicking again deselects it and restores unfiltered content
-    const newSelection = current && current.toLowerCase() === targetId ? null : targetId;
-    this.selectedMaterial.set(newSelection);
-
-    // Pass selected fabric ID via route query parameter
-    this.router.navigate([], {
-      relativeTo: this.route,
-      queryParams: newSelection ? { fabric: newSelection } : { fabric: null },
-      queryParamsHandling: 'merge',
-    });
-  }
-
-  public onSelectMaterial(material: FabricCategoryItem): void {
-    this.toggleSelection(material);
-  }
-
   public onScrollMaterialsRight(trackEl: HTMLElement): void {
-    if (trackEl && typeof trackEl.scrollBy === 'function') {
-      trackEl.scrollBy({ left: 160, behavior: 'smooth' });
-    }
-  }
-
-  public selectedFabric(fabric: ArticleFabricItem): void {
-    this.router.navigate(['/fabrics']);
-  }
-
-  public onSelectFabric(fabric: ArticleFabricItem): void {
-    this.selectedFabric(fabric);
+    trackEl.scrollBy({ left: 160, behavior: 'smooth' });
   }
 
   public onSearchInput(event: Event): void {
@@ -254,5 +187,26 @@ export class ArticlesPage implements OnInit {
     } else if (tabId === 'fabric') {
       this.router.navigate(['/fabrics']);
     }
+  }
+
+  /** New article: clear per-article state; selection comes from the URL only. */
+  private resetForNewArticle(): void {
+    this.isLoading.set(true);
+    this.article.set(null);
+    this.fabricCategories.set([]);
+    this.articleFabrics.set([]);
+    this.searchQuery.set('');
+    this.selectedCategoryIds.set(
+      parseIdList(this.route.snapshot?.queryParamMap.get(CATEGORY_QUERY_PARAM))
+    );
+  }
+
+  private setSelection(ids: ReadonlySet<string>): void {
+    this.selectedCategoryIds.set(ids);
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { [CATEGORY_QUERY_PARAM]: serializeIdList(ids) },
+      queryParamsHandling: 'merge',
+    });
   }
 }

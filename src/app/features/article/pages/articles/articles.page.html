@@ -9,7 +9,7 @@
           <polyline points="12 19 5 12 12 5"></polyline>
         </svg>
       </button>
-      <h1 class="topbar-title">{{ article()?.name || 'Shirt' }}</h1>
+      <h1 class="topbar-title">{{ article()?.name }}</h1>
       <div class="topbar-spacer"></div>
     </header>
 
@@ -36,29 +36,32 @@
       </div>
     </section>
 
-    <!-- Fabric Categories Horizontal Row using ion-thumbnail (matches reference design) -->
-    @if (fabricCategory().length > 0) {
+    <!-- Fabric Categories: multi-select filter for the "Fabric By Article" grid -->
+    @if (fabricCategories().length > 0) {
       <section class="materials-section" aria-label="Fabric Categories">
         <div class="materials-scroll-wrapper">
           <div #materialsTrack class="materials-scroll-track">
-            @for (fabCat of fabricCategory(); track fabCat.id) {
+            @for (category of fabricCategories(); track category.id) {
+              @let selected = isCategorySelected(category);
               <div
                 class="category-item"
-                [class.selected]="fabCat.selected"
-                (click)="toggleSelection(fabCat)"
+                [class.selected]="selected"
+                (click)="toggleCategory(category)"
+                (keydown.enter)="toggleCategory(category)"
                 role="button"
                 tabindex="0"
-                [attr.aria-label]="'Filter by ' + fabCat.fabricCategoryName"
+                [attr.aria-pressed]="selected"
+                [attr.aria-label]="'Filter by ' + category.name"
               >
                 <ion-thumbnail class="articles checked">
                   <img
-                    [src]="fabCat.fabricCategoryImagePath || fabCat.imagePath || fabCat.imageUrl"
-                    [alt]="fabCat.fabricCategoryName"
+                    [src]="category.image"
+                    [alt]="category.name"
                     class="material-img"
                     loading="lazy"
                     (error)="onImageError($event, 'assets/images/articles/material_cotton.png')"
                   />
-                  @if (fabCat.selected) {
+                  @if (selected) {
                     <ion-icon
                       name="checkmark-circle"
                       class="check-icon"
@@ -66,7 +69,7 @@
                     ></ion-icon>
                   }
                 </ion-thumbnail>
-                <p class="thumbnail-text">{{ fabCat.fabricCategoryName }}</p>
+                <p class="thumbnail-text">{{ category.name }}</p>
               </div>
             }
           </div>
@@ -88,7 +91,7 @@
     <section class="promo-banner-section">
       <div class="promo-banner-card" (click)="onSelectTab('fabric')">
         <img
-          [src]="article()?.banner?.imagePath || article()?.banner?.imageUrl || 'assets/images/articles/summer_winter_banner_ref.png'"
+          [src]="article()?.banner?.image || 'assets/images/articles/summer_winter_banner_ref.png'"
           [alt]="article()?.banner?.title || 'Summer vs Winter on Tailoring Services'"
           class="promo-banner-img"
           (error)="onImageError($event, 'assets/images/articles/summer_winter_banner_ref.png')"
@@ -105,12 +108,12 @@
           <ion-row>
             @for (fabric of filteredFabrics(); track fabric.id) {
               <ion-col size="6" size-md="4" size-lg="3">
-                <ion-card class="fabric-card" (click)="selectedFabric(fabric)">
+                <ion-card class="fabric-card" (click)="onSelectFabric(fabric)">
                   <div class="fabric-media">
                     <img
-                      [src]="fabric.imagePath || fabric.imageUrl"
+                      [src]="fabric.image"
                       class="fabric-img"
-                      [alt]="fabric.fabricName || fabric.name"
+                      [alt]="fabric.name"
                       loading="lazy"
                       (error)="onImageError($event, 'assets/images/articles/shirt_front.png')"
                     />
@@ -122,9 +125,9 @@
                   </div>
                   <ion-card-header class="fabric-card-header">
                     <ion-card-title class="font-16 fabric-card-title">
-                      <span class="fabric-name-line">{{ fabric.fabricName || fabric.name }}</span>
-                      @if (fabric.price || fabric.pricePerMeter) {
-                        <span class="fabric-price-line">₹{{ fabric.price || fabric.pricePerMeter }}</span>
+                      <span class="fabric-name-line">{{ fabric.name }}</span>
+                      @if (fabric.price) {
+                        <span class="fabric-price-line">₹{{ fabric.price }}</span>
                       }
                     </ion-card-title>
                   </ion-card-header>
@@ -133,10 +136,14 @@
             }
           </ion-row>
         </ion-grid>
-      } @else {
+      } @else if (!isLoading()) {
         <div class="empty-state">
-          <p>No fabrics match your search.</p>
-          <button type="button" class="reset-filter-btn" (click)="onClearSearch()">Show All</button>
+          @if (hasActiveFilters()) {
+            <p>No fabrics match your selection.</p>
+            <button type="button" class="reset-filter-btn" (click)="onResetFilters()">Show All</button>
+          } @else {
+            <p>No fabrics available for this article yet.</p>
+          }
         </div>
       }
     </div>

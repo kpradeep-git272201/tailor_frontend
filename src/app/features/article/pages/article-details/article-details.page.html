@@ -1,0 +1,26 @@
+<ion-content [fullscreen]="true" class="details-ion-content">
+  <div class="details-viewport">
+    <header class="details-topbar">
+      <button type="button" class="back-btn" (click)="onGoBack()" aria-label="Go back to the article">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="19" y1="12" x2="5" y2="12"></line>
+          <polyline points="12 19 5 12 12 5"></polyline>
+        </svg>
+      </button>
+      <h1 class="topbar-title">{{ article()?.name }}</h1>
+    </header>
+
+    <!-- Placeholder: the full Article Details UI is implemented in the next step. -->
+    @if (fabric(); as item) {
+      <section class="details-placeholder" [attr.data-fabric-id]="item.id">
+        <img [src]="item.image" [alt]="item.name" class="details-img" />
+        <h2 class="details-name">{{ item.name }}</h2>
+        @if (item.price) {
+          <p class="details-price">₹{{ item.price }}</p>
+        }
+      </section>
+    } @else if (!isLoading()) {
+      <p class="details-empty">This item could not be found.</p>
+    }
+  </div>
+</ion-content>

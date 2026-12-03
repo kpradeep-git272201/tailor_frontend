@@ -8,7 +8,8 @@ import { HomePage } from './home.page';
 import { AuthService } from '../core/services/auth.service';
 import { HomeService } from '../core/services/home.service';
 import { ArticleService } from '../core/services/article.service';
-import { ArticleItem, HomeData } from '../core/models/home.models';
+import { HomeData } from '../core/models/home.models';
+import { Article } from '../core/models/article.models';
 
 describe('HomePage', () => {
   let component: HomePage;
@@ -18,15 +19,14 @@ describe('HomePage', () => {
   let homeService: HomeService;
   let articleService: ArticleService;
 
-  const mockArticles: ArticleItem[] = [
-    { id: 'art_shirt', name: 'Shirt', imageUrl: 'assets/images/articles/shirt.jpg', category: 'shirts' },
-    { id: 'art_pant', name: 'Pant', imageUrl: 'assets/images/articles/pant.jpg', category: 'pants' },
+  const mockArticles: Article[] = [
+    { id: 'art_shirt', name: 'Shirt', image: 'assets/images/articles/shirt.jpg', category: 'shirts', fabricCategoryIds: ['cotton'] },
+    { id: 'art_pant', name: 'Pant', image: 'assets/images/articles/pant.jpg', category: 'pants', fabricCategoryIds: ['cotton'] },
   ];
 
   const mockHomeData: HomeData = {
     location: { city: 'Agra', state: 'Uttar Pradesh', country: 'India' },
     searchPlaceholder: 'Search for Shirts, Kurta, etc.',
-    articles: mockArticles,
     banners: [
       {
         id: 'banner_1',
@@ -211,13 +211,7 @@ describe('HomePage', () => {
 
   it('should navigate to /articles/:id when onSelectArticle is called', () => {
     const navigateSpy = vi.spyOn(router, 'navigate');
-    const article: ArticleItem = {
-      id: 'art_shirt',
-      name: 'Shirt',
-      imageUrl: 'assets/images/articles/shirt.jpg',
-      category: 'shirts',
-    };
-    component.onSelectArticle(article);
+    component.onSelectArticle(mockArticles[0]);
     expect(component.selectedArticle()).toBe('art_shirt');
     expect(navigateSpy).toHaveBeenCalledWith(['/articles', 'art_shirt']);
   });
@@ -286,9 +280,28 @@ describe('HomePage', () => {
     expect(navigateSpy).toHaveBeenCalledWith(['/book-tailor']);
   });
 
-  it('should load articles from home data and article service', () => {
+  it('should load articles only from the article service', () => {
     expect(articleService.getArticles).toHaveBeenCalled();
-    expect(component.articles().length).toBeGreaterThan(0);
-    expect(component.articles()[0].name).toBe('Shirt');
+    expect(component.articles()).toEqual(mockArticles);
+  });
+
+  it('should render articles, service cards, top fabrics and top tailors from the mock data', () => {
+    const el: HTMLElement = fixture.nativeElement;
+    const texts = (sel: string) => [...el.querySelectorAll(sel)].map((n) => n.textContent?.trim());
+
+    expect(texts('.article-title')).toEqual(['Shirt', 'Pant']);
+    expect(texts('.service-badge span')).toEqual(['We provide fabric', 'Bring your own fabric']);
+    expect(el.querySelector('.service-badge')?.classList).toContain('teal-badge');
+    expect(texts('.fabric-title')).toEqual(['Cotton', 'Silk']);
+    expect(texts('.fabric-card .rating-value')).toEqual(['4.9', '4.8']);
+    expect(texts('.tailor-name')).toEqual(['Master Rajesh']);
+    expect(texts('.tailor-spec')).toEqual(['Suits, Shirts & Kurtas']);
+  });
+
+  it('should navigate with the clicked service card data', () => {
+    const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    const cards = fixture.nativeElement.querySelectorAll('.service-card');
+    (cards[1] as HTMLElement).click();
+    expect(navigateSpy).toHaveBeenCalledWith(['/custom-stitching']);
   });
 });

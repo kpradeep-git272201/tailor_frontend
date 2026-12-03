@@ -1,13 +1,11 @@
 [
   {
     "id": "art_shirt",
-    "articleId": "art_shirt",
     "name": "Shirt",
-    "imagePath": "assets/images/articles/shirt.jpg",
-    "imageUrl": "assets/images/articles/shirt.jpg",
+    "image": "assets/images/articles/shirt.jpg",
     "category": "shirts",
     "startingPrice": 399,
-    "fabricIds": [
+    "fabricCategoryIds": [
       "cotton",
       "linen",
       "silk",
@@ -15,588 +13,103 @@
       "polyester",
       "denim"
     ],
-    "materials": [
-      {
-        "id": "cotton",
-        "fabricId": "cotton",
-        "name": "Cotton",
-        "fabricCategoryName": "Cotton",
-        "imagePath": "assets/images/articles/cotton-fabric.png",
-        "imageUrl": "assets/images/articles/cotton-fabric.png",
-        "fabricCategoryImagePath": "assets/images/articles/cotton-fabric.png",
-        "pricePerMeter": 349,
-        "isTrending": true,
-        "isDefault": false,
-        "isVisible": true,
-        "selected": false
-      },
-      {
-        "id": "linen",
-        "fabricId": "linen",
-        "name": "Linen",
-        "fabricCategoryName": "Linen",
-        "imagePath": "assets/images/articles/linen-fabric.png",
-        "imageUrl": "assets/images/articles/linen-fabric.png",
-        "fabricCategoryImagePath": "assets/images/articles/linen-fabric.png",
-        "pricePerMeter": 499,
-        "isFeatured": true,
-        "isDefault": false,
-        "isVisible": true,
-        "selected": false
-      },
-      {
-        "id": "silk",
-        "fabricId": "silk",
-        "name": "Silk",
-        "fabricCategoryName": "Silk",
-        "imagePath": "assets/images/articles/slik-fabric.png",
-        "imageUrl": "assets/images/articles/slik-fabric.png",
-        "fabricCategoryImagePath": "assets/images/articles/slik-fabric.png",
-        "pricePerMeter": 899,
-        "isFeatured": true,
-        "isDefault": false,
-        "isVisible": true,
-        "selected": false
-      },
-      {
-        "id": "wool",
-        "fabricId": "wool",
-        "name": "Wool",
-        "fabricCategoryName": "Wool",
-        "imagePath": "assets/images/articles/wool-fabric.png",
-        "imageUrl": "assets/images/articles/wool-fabric.png",
-        "fabricCategoryImagePath": "assets/images/articles/wool-fabric.png",
-        "pricePerMeter": 699,
-        "isFeatured": true,
-        "isDefault": false,
-        "isVisible": true,
-        "selected": false
-      },
-      {
-        "id": "polyester",
-        "fabricId": "polyester",
-        "name": "Polyester",
-        "fabricCategoryName": "Polyester",
-        "imagePath": "assets/images/articles/polyester-fabric.png",
-        "imageUrl": "assets/images/articles/polyester-fabric.png",
-        "fabricCategoryImagePath": "assets/images/articles/polyester-fabric.png",
-        "pricePerMeter": 299,
-        "isTrending": false,
-        "isDefault": false,
-        "isVisible": true,
-        "selected": false
-      },
-      {
-        "id": "denim",
-        "fabricId": "denim",
-        "name": "Denim",
-        "fabricCategoryName": "Denim",
-        "imagePath": "assets/images/articles/material_denim.png",
-        "imageUrl": "assets/images/articles/material_denim.png",
-        "fabricCategoryImagePath": "assets/images/articles/material_denim.png",
-        "pricePerMeter": 449,
-        "isTrending": false,
-        "isDefault": false,
-        "isVisible": true,
-        "selected": false
-      }
-    ],
     "banner": {
       "id": "promo_shirt_summer_winter",
       "title": "Summer vs Winter on Tailoring Services",
       "subtext": "Tailored perfection in 48 hours",
-      "imagePath": "assets/images/articles/summer_winter_banner_ref.png",
-      "imageUrl": "assets/images/articles/summer_winter_banner_ref.png"
-    },
-    "fabrics": [
-      {
-        "id": "fab_shirt_mint_back",
-        "fabricId": "cotton",
-        "name": "Mint Mandarin Shirt",
-        "fabricName": "Mint Mandarin Shirt",
-        "categoryName": "Shirt",
-        "material": "cotton",
-        "fabricCategory": "cotton",
-        "imagePath": "assets/images/articles/shirt_back.png",
-        "imageUrl": "assets/images/articles/shirt_back.png",
-        "price": 499,
-        "pricePerMeter": 499,
-        "rating": 4.9,
-        "isTrending": true,
-        "isFeatured": false
-      },
-      {
-        "id": "fab_shirt_mint_front",
-        "fabricId": "cotton",
-        "name": "Mint Mandarin Shirt",
-        "fabricName": "Mint Mandarin Shirt",
-        "categoryName": "Shirt",
-        "material": "cotton",
-        "fabricCategory": "cotton",
-        "imagePath": "assets/images/articles/shirt_front.png",
-        "imageUrl": "assets/images/articles/shirt_front.png",
-        "price": 499,
-        "pricePerMeter": 499,
-        "rating": 4.8,
-        "isTrending": false,
-        "isFeatured": true,
-        "tag": "Popular"
-      },
-      {
-        "id": "fab_shirt_blue_cloth",
-        "fabricId": "denim",
-        "name": "Royal Blue Fabric",
-        "fabricName": "Royal Blue Fabric",
-        "categoryName": "Shirt",
-        "material": "denim",
-        "fabricCategory": "denim",
-        "imagePath": "assets/images/articles/fabric_blue_cloth.png",
-        "imageUrl": "assets/images/articles/fabric_blue_cloth.png",
-        "price": 499,
-        "pricePerMeter": 499,
-        "rating": 4.8,
-        "isTrending": false,
-        "isFeatured": false
-      },
-      {
-        "id": "fab_shirt_cotton_blue",
-        "fabricId": "linen",
-        "name": "Oxford Blue Cotton",
-        "fabricName": "Oxford Blue Cotton",
-        "categoryName": "Shirt",
-        "material": "linen",
-        "fabricCategory": "linen",
-        "imagePath": "assets/images/home/fabric_cotton_blue.jpg",
-        "imageUrl": "assets/images/home/fabric_cotton_blue.jpg",
-        "price": 549,
-        "pricePerMeter": 549,
-        "rating": 4.7,
-        "isTrending": false,
-        "isFeatured": false
-      },
-      {
-        "id": "fab_shirt_silk_ivory",
-        "fabricId": "silk",
-        "name": "Ivory Silk Shirt",
-        "fabricName": "Ivory Silk Shirt",
-        "categoryName": "Shirt",
-        "material": "silk",
-        "fabricCategory": "silk",
-        "imagePath": "assets/images/articles/slik-fabric.png",
-        "imageUrl": "assets/images/articles/slik-fabric.png",
-        "price": 899,
-        "pricePerMeter": 899,
-        "rating": 4.9,
-        "isTrending": true,
-        "isFeatured": false
-      },
-      {
-        "id": "fab_shirt_wool_grey",
-        "fabricId": "wool",
-        "name": "Heather Grey Wool Shirt",
-        "fabricName": "Heather Grey Wool Shirt",
-        "categoryName": "Shirt",
-        "material": "wool",
-        "fabricCategory": "wool",
-        "imagePath": "assets/images/articles/wool-fabric.png",
-        "imageUrl": "assets/images/articles/wool-fabric.png",
-        "price": 799,
-        "pricePerMeter": 799,
-        "rating": 4.8,
-        "isTrending": false,
-        "isFeatured": true
-      },
-      {
-        "id": "fab_shirt_polyester_blue",
-        "fabricId": "polyester",
-        "name": "Navy Performance Poly Shirt",
-        "fabricName": "Navy Performance Poly Shirt",
-        "categoryName": "Shirt",
-        "material": "polyester",
-        "fabricCategory": "polyester",
-        "imagePath": "assets/images/articles/polyester-fabric.png",
-        "imageUrl": "assets/images/articles/polyester-fabric.png",
-        "price": 599,
-        "pricePerMeter": 599,
-        "rating": 4.8,
-        "isTrending": false,
-        "isFeatured": false
-      }
-    ]
+      "image": "assets/images/articles/summer_winter_banner_ref.png"
+    }
   },
   {
     "id": "art_pant",
-    "articleId": "art_pant",
     "name": "Pant",
-    "imagePath": "assets/images/articles/pant.jpg",
-    "imageUrl": "assets/images/articles/pant.jpg",
+    "image": "assets/images/articles/pant.jpg",
     "category": "pants",
     "startingPrice": 499,
-    "fabricIds": [
+    "fabricCategoryIds": [
       "cotton",
       "linen",
       "wool",
       "denim",
       "polyester"
     ],
-    "materials": [
-      {
-        "id": "cotton",
-        "name": "Cotton",
-        "fabricCategoryName": "Cotton",
-        "imagePath": "assets/images/articles/cotton-fabric.png",
-        "imageUrl": "assets/images/articles/cotton-fabric.png",
-        "fabricCategoryImagePath": "assets/images/articles/cotton-fabric.png",
-        "pricePerMeter": 349,
-        "isTrending": true,
-        "selected": true
-      },
-      {
-        "id": "linen",
-        "name": "Linen",
-        "fabricCategoryName": "Linen",
-        "imagePath": "assets/images/articles/linen-fabric.png",
-        "imageUrl": "assets/images/articles/linen-fabric.png",
-        "fabricCategoryImagePath": "assets/images/articles/linen-fabric.png",
-        "pricePerMeter": 499,
-        "selected": false
-      },
-      {
-        "id": "wool",
-        "name": "Wool",
-        "fabricCategoryName": "Wool",
-        "imagePath": "assets/images/articles/wool-fabric.png",
-        "imageUrl": "assets/images/articles/wool-fabric.png",
-        "fabricCategoryImagePath": "assets/images/articles/wool-fabric.png",
-        "pricePerMeter": 699,
-        "selected": false
-      },
-      {
-        "id": "denim",
-        "name": "Denim",
-        "fabricCategoryName": "Denim",
-        "imagePath": "assets/images/articles/material_denim.png",
-        "imageUrl": "assets/images/articles/material_denim.png",
-        "fabricCategoryImagePath": "assets/images/articles/material_denim.png",
-        "pricePerMeter": 449,
-        "selected": false
-      },
-      {
-        "id": "polyester",
-        "name": "Polyester",
-        "fabricCategoryName": "Polyester",
-        "imagePath": "assets/images/articles/polyester-fabric.png",
-        "imageUrl": "assets/images/articles/polyester-fabric.png",
-        "fabricCategoryImagePath": "assets/images/articles/polyester-fabric.png",
-        "pricePerMeter": 299,
-        "selected": false
-      }
-    ],
     "banner": {
       "id": "promo_pant_summer_winter",
       "title": "Summer vs Winter on Tailoring Services",
       "subtext": "Custom fit trousers & chinos",
-      "imagePath": "assets/images/articles/summer_winter_banner_ref.png",
-      "imageUrl": "assets/images/articles/summer_winter_banner_ref.png"
-    },
-    "fabrics": [
-      {
-        "id": "fab_pant_chinos",
-        "name": "Custom Tailored Slim Chino",
-        "fabricName": "Custom Tailored Slim Chino",
-        "categoryName": "Pant",
-        "material": "cotton",
-        "fabricCategory": "cotton",
-        "imagePath": "assets/images/articles/pant.jpg",
-        "imageUrl": "assets/images/articles/pant.jpg",
-        "price": 599,
-        "pricePerMeter": 599,
-        "rating": 4.9,
-        "isTrending": true,
-        "tag": "Best Fit"
-      }
-    ]
+      "image": "assets/images/articles/summer_winter_banner_ref.png"
+    }
   },
   {
     "id": "art_kurta",
-    "articleId": "art_kurta",
     "name": "Kurta",
-    "imagePath": "assets/images/articles/kurta.jpg",
-    "imageUrl": "assets/images/articles/kurta.jpg",
+    "image": "assets/images/articles/kurta.jpg",
     "category": "kurta",
     "startingPrice": 599,
-    "fabricIds": [
+    "fabricCategoryIds": [
       "cotton",
       "silk",
       "linen"
-    ],
-    "materials": [
-      {
-        "id": "cotton",
-        "name": "Cotton",
-        "fabricCategoryName": "Cotton",
-        "imagePath": "assets/images/articles/cotton-fabric.png",
-        "imageUrl": "assets/images/articles/cotton-fabric.png",
-        "fabricCategoryImagePath": "assets/images/articles/cotton-fabric.png",
-        "pricePerMeter": 349,
-        "isTrending": true,
-        "selected": true
-      },
-      {
-        "id": "silk",
-        "name": "Silk",
-        "fabricCategoryName": "Silk",
-        "imagePath": "assets/images/articles/slik-fabric.png",
-        "imageUrl": "assets/images/articles/slik-fabric.png",
-        "fabricCategoryImagePath": "assets/images/articles/slik-fabric.png",
-        "pricePerMeter": 899,
-        "selected": false
-      },
-      {
-        "id": "linen",
-        "name": "Linen",
-        "fabricCategoryName": "Linen",
-        "imagePath": "assets/images/articles/linen-fabric.png",
-        "imageUrl": "assets/images/articles/linen-fabric.png",
-        "fabricCategoryImagePath": "assets/images/articles/linen-fabric.png",
-        "pricePerMeter": 499,
-        "selected": false
-      }
     ],
     "banner": {
       "id": "promo_kurta_summer_winter",
       "title": "Summer vs Winter on Tailoring Services",
       "subtext": "Traditional festive & casual cuts",
-      "imagePath": "assets/images/articles/summer_winter_banner_ref.png",
-      "imageUrl": "assets/images/articles/summer_winter_banner_ref.png"
-    },
-    "fabrics": [
-      {
-        "id": "fab_kurta_festive",
-        "name": "Crimson Festive Pathani Kurta",
-        "fabricName": "Crimson Festive Pathani Kurta",
-        "categoryName": "Kurta",
-        "material": "cotton",
-        "fabricCategory": "cotton",
-        "imagePath": "assets/images/articles/kurta.jpg",
-        "imageUrl": "assets/images/articles/kurta.jpg",
-        "price": 699,
-        "pricePerMeter": 699,
-        "rating": 4.9,
-        "isTrending": true,
-        "tag": "Festival"
-      }
-    ]
+      "image": "assets/images/articles/summer_winter_banner_ref.png"
+    }
   },
   {
     "id": "art_blouse",
-    "articleId": "art_blouse",
     "name": "Blouse",
-    "imagePath": "assets/images/articles/blouse.jpg",
-    "imageUrl": "assets/images/articles/blouse.jpg",
+    "image": "assets/images/articles/blouse.jpg",
     "category": "blouse",
     "startingPrice": 699,
-    "fabricIds": [
+    "fabricCategoryIds": [
       "silk",
       "cotton",
       "polyester"
-    ],
-    "materials": [
-      {
-        "id": "silk",
-        "name": "Silk",
-        "fabricCategoryName": "Silk",
-        "imagePath": "assets/images/articles/slik-fabric.png",
-        "imageUrl": "assets/images/articles/slik-fabric.png",
-        "fabricCategoryImagePath": "assets/images/articles/slik-fabric.png",
-        "pricePerMeter": 899,
-        "selected": true
-      },
-      {
-        "id": "cotton",
-        "name": "Cotton",
-        "fabricCategoryName": "Cotton",
-        "imagePath": "assets/images/articles/cotton-fabric.png",
-        "imageUrl": "assets/images/articles/cotton-fabric.png",
-        "fabricCategoryImagePath": "assets/images/articles/cotton-fabric.png",
-        "pricePerMeter": 349,
-        "isTrending": true,
-        "selected": false
-      },
-      {
-        "id": "polyester",
-        "name": "Polyester",
-        "fabricCategoryName": "Polyester",
-        "imagePath": "assets/images/articles/polyester-fabric.png",
-        "imageUrl": "assets/images/articles/polyester-fabric.png",
-        "fabricCategoryImagePath": "assets/images/articles/polyester-fabric.png",
-        "pricePerMeter": 299,
-        "selected": false
-      }
     ],
     "banner": {
       "id": "promo_blouse_summer_winter",
       "title": "Summer vs Winter on Tailoring Services",
       "subtext": "Designer blouse cutting & latkans",
-      "imagePath": "assets/images/articles/summer_winter_banner_ref.png",
-      "imageUrl": "assets/images/articles/summer_winter_banner_ref.png"
-    },
-    "fabrics": [
-      {
-        "id": "fab_blouse_royal",
-        "name": "Royal Blue Deep Back Blouse",
-        "fabricName": "Royal Blue Deep Back Blouse",
-        "categoryName": "Blouse",
-        "material": "silk",
-        "fabricCategory": "silk",
-        "imagePath": "assets/images/articles/blouse.jpg",
-        "imageUrl": "assets/images/articles/blouse.jpg",
-        "price": 799,
-        "pricePerMeter": 799,
-        "rating": 4.9,
-        "isTrending": true,
-        "tag": "Designer"
-      }
-    ]
+      "image": "assets/images/articles/summer_winter_banner_ref.png"
+    }
   },
   {
     "id": "art_suit",
-    "articleId": "art_suit",
     "name": "Suit",
-    "imagePath": "assets/images/articles/suit.jpg",
-    "imageUrl": "assets/images/articles/suit.jpg",
+    "image": "assets/images/articles/suit.jpg",
     "category": "suit",
     "startingPrice": 2499,
-    "fabricIds": [
+    "fabricCategoryIds": [
       "wool",
       "linen",
       "silk"
-    ],
-    "materials": [
-      {
-        "id": "wool",
-        "name": "Wool",
-        "fabricCategoryName": "Wool",
-        "imagePath": "assets/images/articles/wool-fabric.png",
-        "imageUrl": "assets/images/articles/wool-fabric.png",
-        "fabricCategoryImagePath": "assets/images/articles/wool-fabric.png",
-        "pricePerMeter": 699,
-        "selected": true
-      },
-      {
-        "id": "linen",
-        "name": "Linen",
-        "fabricCategoryName": "Linen",
-        "imagePath": "assets/images/articles/linen-fabric.png",
-        "imageUrl": "assets/images/articles/linen-fabric.png",
-        "fabricCategoryImagePath": "assets/images/articles/linen-fabric.png",
-        "pricePerMeter": 499,
-        "selected": false
-      },
-      {
-        "id": "silk",
-        "name": "Silk",
-        "fabricCategoryName": "Silk",
-        "imagePath": "assets/images/articles/slik-fabric.png",
-        "imageUrl": "assets/images/articles/slik-fabric.png",
-        "fabricCategoryImagePath": "assets/images/articles/slik-fabric.png",
-        "pricePerMeter": 899,
-        "selected": false
-      }
     ],
     "banner": {
       "id": "promo_suit_summer_winter",
       "title": "Summer vs Winter on Tailoring Services",
       "subtext": "2-piece & 3-piece bespoke tailoring",
-      "imagePath": "assets/images/articles/summer_winter_banner_ref.png",
-      "imageUrl": "assets/images/articles/summer_winter_banner_ref.png"
-    },
-    "fabrics": [
-      {
-        "id": "fab_suit_navy",
-        "name": "Midnight Navy Italian Cut 2-Piece",
-        "fabricName": "Midnight Navy Italian Cut 2-Piece",
-        "categoryName": "Suit",
-        "material": "wool",
-        "fabricCategory": "wool",
-        "imagePath": "assets/images/articles/suit.jpg",
-        "imageUrl": "assets/images/articles/suit.jpg",
-        "price": 2799,
-        "pricePerMeter": 2799,
-        "rating": 5.0,
-        "isTrending": true,
-        "tag": "Bespoke"
-      }
-    ]
+      "image": "assets/images/articles/summer_winter_banner_ref.png"
+    }
   },
   {
     "id": "art_sherwani",
-    "articleId": "art_sherwani",
     "name": "Sherwani",
-    "imagePath": "assets/images/articles/sherwani.jpg",
-    "imageUrl": "assets/images/articles/sherwani.jpg",
+    "image": "assets/images/articles/sherwani.jpg",
     "category": "sherwani",
     "startingPrice": 3499,
-    "fabricIds": [
+    "fabricCategoryIds": [
       "silk",
       "wool",
       "cotton"
-    ],
-    "materials": [
-      {
-        "id": "silk",
-        "name": "Silk",
-        "fabricCategoryName": "Silk",
-        "imagePath": "assets/images/articles/slik-fabric.png",
-        "imageUrl": "assets/images/articles/slik-fabric.png",
-        "fabricCategoryImagePath": "assets/images/articles/slik-fabric.png",
-        "pricePerMeter": 899,
-        "selected": true
-      },
-      {
-        "id": "wool",
-        "name": "Wool",
-        "fabricCategoryName": "Wool",
-        "imagePath": "assets/images/articles/wool-fabric.png",
-        "imageUrl": "assets/images/articles/wool-fabric.png",
-        "fabricCategoryImagePath": "assets/images/articles/wool-fabric.png",
-        "pricePerMeter": 699,
-        "selected": false
-      },
-      {
-        "id": "cotton",
-        "name": "Cotton",
-        "fabricCategoryName": "Cotton",
-        "imagePath": "assets/images/articles/cotton-fabric.png",
-        "imageUrl": "assets/images/articles/cotton-fabric.png",
-        "fabricCategoryImagePath": "assets/images/articles/cotton-fabric.png",
-        "pricePerMeter": 349,
-        "selected": false
-      }
     ],
     "banner": {
       "id": "promo_sherwani_summer_winter",
       "title": "Summer vs Winter on Tailoring Services",
       "subtext": "Royal Groom Wedding Couture",
-      "imagePath": "assets/images/articles/summer_winter_banner_ref.png",
-      "imageUrl": "assets/images/articles/summer_winter_banner_ref.png"
-    },
-    "fabrics": [
-      {
-        "id": "fab_sherwani_zari",
-        "name": "Zardozi Embroidered Royal Sherwani",
-        "fabricName": "Zardozi Embroidered Royal Sherwani",
-        "categoryName": "Sherwani",
-        "material": "silk",
-        "fabricCategory": "silk",
-        "imagePath": "assets/images/articles/sherwani.jpg",
-        "imageUrl": "assets/images/articles/sherwani.jpg",
-        "price": 3899,
-        "pricePerMeter": 3899,
-        "rating": 4.9,
-        "isTrending": true,
-        "tag": "Wedding"
-      }
-    ]
+      "image": "assets/images/articles/summer_winter_banner_ref.png"
+    }
   }
 ]

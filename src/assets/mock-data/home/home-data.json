@@ -5,50 +5,6 @@
     "country": "India"
   },
   "searchPlaceholder": "Search for Shirts, Kurta, etc.",
-  "articles": [
-    {
-      "id": "art_shirt",
-      "name": "Shirt",
-      "imageUrl": "assets/images/articles/shirt.jpg",
-      "category": "shirts",
-      "startingPrice": 399
-    },
-    {
-      "id": "art_pant",
-      "name": "Pant",
-      "imageUrl": "assets/images/articles/pant.jpg",
-      "category": "pants",
-      "startingPrice": 499
-    },
-    {
-      "id": "art_kurta",
-      "name": "Kurta",
-      "imageUrl": "assets/images/articles/kurta.jpg",
-      "category": "kurta",
-      "startingPrice": 599
-    },
-    {
-      "id": "art_blouse",
-      "name": "Blouse",
-      "imageUrl": "assets/images/articles/blouse.jpg",
-      "category": "blouse",
-      "startingPrice": 699
-    },
-    {
-      "id": "art_suit",
-      "name": "Suit",
-      "imageUrl": "assets/images/articles/suit.jpg",
-      "category": "suit",
-      "startingPrice": 2499
-    },
-    {
-      "id": "art_sherwani",
-      "name": "Sherwani",
-      "imageUrl": "assets/images/articles/sherwani.jpg",
-      "category": "sherwani",
-      "startingPrice": 3499
-    }
-  ],
   "banners": [
     {
       "id": "banner_linen_lux",
@@ -81,6 +37,7 @@
       "badge": "We provide fabric",
       "actionLabel": "Book now",
       "imageUrl": "assets/images/home/service_with_fabric.jpg",
+      "imageAlt": "Tailor with fabric rolls",
       "theme": "teal",
       "route": "/book-tailor"
     },
@@ -89,6 +46,7 @@
       "badge": "Bring your own fabric",
       "actionLabel": "Without Fabric",
       "imageUrl": "assets/images/home/service_without_fabric.jpg",
+      "imageAlt": "Tailor at sewing machine",
       "theme": "navy",
       "route": "/custom-stitching"
     }
@@ -100,6 +58,7 @@
       "subtitle": "Premium Quality",
       "rating": 4.9,
       "imageUrl": "assets/images/home/fabric_cotton_blue.jpg",
+      "imageAlt": "Royal Blue Cotton Fabric",
       "startingPrice": 499
     },
     {
@@ -108,15 +67,8 @@
       "subtitle": "Premium Quality",
       "rating": 4.8,
       "imageUrl": "assets/images/home/fabric_silk_green.jpg",
+      "imageAlt": "Emerald Green Silk Fabric",
       "startingPrice": 1299
-    },
-    {
-      "id": "fab_linen",
-      "name": "Pure Linen",
-      "subtitle": "Breathable Luxury",
-      "rating": 4.9,
-      "imageUrl": "assets/images/home/hero_banner_linen.jpg",
-      "startingPrice": 899
     }
   ],
   "topRatedTailors": [
@@ -128,6 +80,7 @@
       "rating": 4.9,
       "distance": "1.2 km away",
       "imageUrl": "assets/images/home/tailor_expert_1.jpg",
+      "imageAlt": "Master Rajesh Tailor",
       "availability": "Available Today"
     },
     {
@@ -138,6 +91,7 @@
       "rating": 4.8,
       "distance": "2.4 km away",
       "imageUrl": "assets/images/home/service_without_fabric.jpg",
+      "imageAlt": "Ananya Boutique",
       "availability": "Next Slot: Tomorrow"
     }
   ]

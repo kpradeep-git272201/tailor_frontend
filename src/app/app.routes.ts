@@ -36,6 +36,13 @@ export const routes: Routes = [
       import('./features/auth/pages/otp/otp.page').then((m) => m.OtpPage),
   },
   {
+    path: 'articles/:id/fabrics/:fabricId',
+    loadComponent: () =>
+      import('./features/article/pages/article-details/article-details.page').then(
+        (m) => m.ArticleDetailsPage
+      ),
+  },
+  {
     path: 'articles/:id',
     loadComponent: () =>
       import('./features/article/pages/articles/articles.page').then(

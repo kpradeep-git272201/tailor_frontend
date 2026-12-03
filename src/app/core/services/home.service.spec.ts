@@ -76,7 +76,7 @@ describe('HomeService', () => {
   });
 
   it('should fetch home feed data and cache the result', () => {
-    let result: HomeData | undefined;
+    let result: HomeData | null | undefined;
 
     service.getHomeData().subscribe((data) => {
       result = data;
@@ -91,7 +91,7 @@ describe('HomeService', () => {
     expect(result?.banners[0].title).toBe('Linen Lux - Up to 50% OFF!');
 
     // Second call should return cached observable without firing another HTTP request
-    let cachedResult: HomeData | undefined;
+    let cachedResult: HomeData | null | undefined;
     service.getHomeData().subscribe((data) => {
       cachedResult = data;
     });
@@ -99,8 +99,8 @@ describe('HomeService', () => {
     expect(cachedResult).toEqual(mockFeed);
   });
 
-  it('should return fallback data gracefully if HTTP request fails', () => {
-    let result: HomeData | undefined;
+  it('should emit null if the HTTP request fails', () => {
+    let result: HomeData | null | undefined;
 
     service.getHomeData().subscribe((data) => {
       result = data;
@@ -109,9 +109,7 @@ describe('HomeService', () => {
     const req = httpMock.expectOne('assets/mock-data/home/home-data.json');
     req.error(new ProgressEvent('Network error'));
 
-    expect(result).toBeDefined();
-    expect(result?.location.city).toBe('Agra');
-    expect(result?.banners[0].title).toContain('Linen Lux');
+    expect(result).toBeNull();
   });
 
   it('should reset cache and make a new request on refreshHomeData', () => {

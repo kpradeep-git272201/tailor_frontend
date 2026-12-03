@@ -1,0 +1,68 @@
+// Minimal placeholder styling, using the app's theme tokens. Replaced when the details UI is built.
+.details-ion-content {
+  --background: var(--app-color-bg);
+  font-family: var(--font-body);
+  color: var(--app-color-text-title);
+}
+
+.details-viewport {
+  max-width: 480px;
+  margin: 0 auto;
+}
+
+.details-topbar {
+  display: flex;
+  align-items: center;
+  padding: 14px 16px 8px;
+
+  .back-btn {
+    width: 36px;
+    height: 36px;
+    border: none;
+    background: transparent;
+    color: var(--app-color-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    cursor: pointer;
+  }
+
+  .topbar-title {
+    font-family: var(--font-heading);
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--app-color-primary);
+    margin: 0 0 0 8px;
+  }
+}
+
+.details-placeholder {
+  padding: 8px 16px 24px;
+
+  .details-img {
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+    border-radius: 16px;
+    display: block;
+  }
+
+  .details-name {
+    font-size: 18px;
+    font-weight: 700;
+    margin: 14px 0 4px;
+  }
+
+  .details-price {
+    margin: 0;
+    font-weight: 700;
+    color: var(--app-color-teal);
+  }
+}
+
+.details-empty {
+  text-align: center;
+  padding: 36px 16px;
+  color: var(--app-color-text-muted);
+}
