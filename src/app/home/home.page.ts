@@ -1,7 +1,5 @@
 import { Component, OnInit, OnDestroy, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
-import { FormsModule } from '@angular/forms';
 import { IonContent } from '@ionic/angular';
 import { AuthService } from '../core/services/auth.service';
 import { HomeService } from '../core/services/home.service';
@@ -15,18 +13,12 @@ import {
   TopRatedTailor,
 } from '../core/models/home.models';
 
-export interface NavTabItem {
-  id: string;
-  label: string;
-  icon: string;
-}
-
 @Component({
   selector: 'app-home',
   templateUrl: 'home.page.html',
   styleUrls: ['home.page.scss'],
   standalone: true,
-  imports: [CommonModule, FormsModule, IonContent],
+  imports: [IonContent],
 })
 export class HomePage implements OnInit, OnDestroy {
   private readonly router = inject(Router);
@@ -50,15 +42,6 @@ export class HomePage implements OnInit, OnDestroy {
   private touchDeltaX = 0;
   private autoplayTimer?: ReturnType<typeof setInterval>;
   private readonly AUTOPLAY_INTERVAL_MS = 4500;
-
-  public readonly tabs: NavTabItem[] = [
-    { id: 'home', label: 'Home', icon: 'home' },
-    { id: 'tailors', label: 'Tailors', icon: 'scissors' },
-    { id: 'fabric', label: 'Fabric', icon: 'shirt' },
-    { id: 'order', label: 'Order', icon: 'book' },
-    { id: 'cart', label: 'Cart', icon: 'cart' },
-    { id: 'menu', label: 'Menu', icon: 'menu' },
-  ];
 
   public ngOnInit(): void {
     this.loadHomeData();

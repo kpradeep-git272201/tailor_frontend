@@ -29,8 +29,7 @@ describe('LoginPage', () => {
     expect(component).toBeTruthy();
   });
 
-  it('should initialize with mobile step and invalid form', () => {
-    expect(component.step()).toBe('mobile');
+  it('should initialize with an invalid mobile form', () => {
     expect(component.mobileForm.valid).toBe(false);
   });
 

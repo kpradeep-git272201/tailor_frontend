@@ -1,7 +1,5 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { Router, ActivatedRoute } from '@angular/router';
-import { FormsModule } from '@angular/forms';
 import { IonContent } from '@ionic/angular';
 import { FabricService } from '../../../../core/services/fabric.service';
 import { TopRatedFabric } from '../../../../core/models/home.models';
@@ -11,7 +9,7 @@ import { TopRatedFabric } from '../../../../core/models/home.models';
   templateUrl: './fabric-list.page.html',
   styleUrls: ['./fabric-list.page.scss'],
   standalone: true,
-  imports: [CommonModule, FormsModule, IonContent],
+  imports: [IonContent],
 })
 export class FabricListPage implements OnInit {
   private readonly router = inject(Router);

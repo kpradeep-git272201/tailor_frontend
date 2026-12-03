@@ -1,6 +1,5 @@
-import { Component, OnInit, inject, signal, computed } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
+import { Component, DestroyRef, OnInit, inject, signal, computed } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, ActivatedRoute } from '@angular/router';
 import {
   IonContent,
@@ -34,8 +33,6 @@ export interface NavTabItem {
   styleUrls: ['./articles.page.scss'],
   standalone: true,
   imports: [
-    CommonModule,
-    FormsModule,
     IonContent,
     IonThumbnail,
     IonIcon,
@@ -51,6 +48,7 @@ export class ArticlesPage implements OnInit {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly articleService = inject(ArticleService);
+  private readonly destroyRef = inject(DestroyRef);
 
   public readonly article = signal<ArticleDetail | null>(null);
   public readonly articleFabrics = signal<FabricCategoryItem[]>([]);
@@ -153,31 +151,20 @@ export class ArticlesPage implements OnInit {
     return list;
   });
 
-  // Alias for articlesCategories matching reference code
-  public get articlesCategories(): ArticleFabricItem[] {
-    return this.filteredFabrics();
-  }
-
   public ngOnInit(): void {
     // Listen for article ID parameter
-    if (this.route?.paramMap) {
-      this.route.paramMap.subscribe((params) => {
-        const id = params.get('id') || 'art_shirt';
-        this.loadArticle(id);
-      });
-    } else {
-      this.loadArticle('art_shirt');
-    }
+    this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      const id = params.get('id') || 'art_shirt';
+      this.loadArticle(id);
+    });
 
     // Listen for route query parameter to sync fabric selection if explicitly passed in URL
-    if (this.route?.queryParamMap) {
-      this.route.queryParamMap.subscribe((queryParams) => {
-        const fabricParam = queryParams.get('fabric');
-        if (fabricParam && fabricParam.trim() !== '') {
-          this.selectedMaterial.set(fabricParam.trim().toLowerCase());
-        }
-      });
-    }
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((queryParams) => {
+      const fabricParam = queryParams.get('fabric');
+      if (fabricParam && fabricParam.trim() !== '') {
+        this.selectedMaterial.set(fabricParam.trim().toLowerCase());
+      }
+    });
   }
 
   public loadArticle(id: string): void {
@@ -194,16 +181,14 @@ export class ArticlesPage implements OnInit {
       },
     });
 
-    if (this.articleService && typeof this.articleService.getFabricsByArticleId === 'function') {
-      this.articleService.getFabricsByArticleId(id).subscribe({
-        next: (fabrics) => {
-          this.articleFabrics.set(fabrics || []);
-        },
-        error: () => {
-          this.articleFabrics.set([]);
-        },
-      });
-    }
+    this.articleService.getFabricsByArticleId(id).subscribe({
+      next: (fabrics) => {
+        this.articleFabrics.set(fabrics || []);
+      },
+      error: () => {
+        this.articleFabrics.set([]);
+      },
+    });
   }
 
   public onGoBack(): void {
@@ -219,13 +204,11 @@ export class ArticlesPage implements OnInit {
     this.selectedMaterial.set(newSelection);
 
     // Pass selected fabric ID via route query parameter
-    if (this.router && this.route) {
-      this.router.navigate([], {
-        relativeTo: this.route,
-        queryParams: newSelection ? { fabric: newSelection } : { fabric: null },
-        queryParamsHandling: 'merge',
-      });
-    }
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: newSelection ? { fabric: newSelection } : { fabric: null },
+      queryParamsHandling: 'merge',
+    });
   }
 
   public onSelectMaterial(material: FabricCategoryItem): void {

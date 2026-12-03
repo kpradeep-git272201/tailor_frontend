@@ -1,7 +1,5 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
-import { FormsModule } from '@angular/forms';
 import { IonContent } from '@ionic/angular';
 import { TailorService } from '../../../../core/services/tailor.service';
 import { TopRatedTailor } from '../../../../core/models/home.models';
@@ -11,7 +9,7 @@ import { TopRatedTailor } from '../../../../core/models/home.models';
   templateUrl: './tailor-list.page.html',
   styleUrls: ['./tailor-list.page.scss'],
   standalone: true,
-  imports: [CommonModule, FormsModule, IonContent],
+  imports: [IonContent],
 })
 export class TailorListPage implements OnInit {
   private readonly router = inject(Router);

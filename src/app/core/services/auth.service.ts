@@ -46,8 +46,6 @@ export class AuthService {
   private readonly _pendingMobile = signal<string>('9999999999');
   public readonly pendingMobile = this._pendingMobile.asReadonly();
 
-  constructor() {}
-
   public setPendingMobile(mobile: string): void {
     const clean = mobile.replace(/\D/g, '').trim();
     if (clean) {

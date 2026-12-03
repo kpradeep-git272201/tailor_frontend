@@ -129,10 +129,6 @@ export class ArticleService {
     return this.materials$;
   }
 
-  public getMaterials(): Observable<ArticleMaterial[]> {
-    return this.getFabricCategories();
-  }
-
   public refreshArticles(): Observable<ArticleItem[]> {
     this.articles$ = undefined;
     this.materials$ = undefined;

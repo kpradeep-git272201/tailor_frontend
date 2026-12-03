@@ -11,8 +11,6 @@ import {
   QueryList,
   ElementRef,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
 import { IonContent, IonSpinner } from '@ionic/angular';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -24,12 +22,7 @@ import { AuthService } from '../../../../core/services/auth.service';
   styleUrls: ['./otp.page.scss'],
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
-    CommonModule,
-    FormsModule,
-    IonContent,
-    IonSpinner,
-  ],
+  imports: [IonContent, IonSpinner],
 })
 export class OtpPage implements OnInit, AfterViewInit {
   private readonly router = inject(Router);
@@ -264,7 +257,7 @@ export class OtpPage implements OnInit, AfterViewInit {
   }
 
   /**
-   * Verify entered 4-digit OTP
+   * Verify entered 6-digit OTP
    */
   public onVerify(): void {
     if (!this.isOtpComplete || this.isLoading()) {
