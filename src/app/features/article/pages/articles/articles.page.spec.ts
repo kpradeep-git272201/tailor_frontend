@@ -4,17 +4,21 @@ import { provideRouter, Router, ActivatedRoute, ParamMap, convertToParamMap } fr
 import { BehaviorSubject, of } from 'rxjs';
 import { ArticlesPage } from './articles.page';
 import { ArticleService } from '../../../../core/services/article.service';
-import {
-  ArticleCatalog,
-  ArticleFabric,
-  FabricCategory,
-} from '../../../../core/models/article.models';
+import { NavController } from '@ionic/angular';
+import { signal } from '@angular/core';
+import { ShoppingBagService } from '../../../../core/services/shopping-bag.service';
+import { ArticleCatalog } from '../../../../core/models/article.models';
+import { FabricCategory, FabricListItem } from '../../../../core/models/fabric.models';
+import { FabricService } from '../../../../core/services/fabric.service';
+import { filterFabricsByCategories } from '../../../../core/utils/fabric-filter.utils';
+import { fabricHeroAnimation } from '../../../../shared/animations/fabric-hero.animation';
 
 describe('ArticlesPage', () => {
   let component: ArticlesPage;
   let fixture: ComponentFixture<ArticlesPage>;
   let router: Router;
   let getArticleCatalog: ReturnType<typeof vi.fn>;
+  let navCtrl: { navigateForward: ReturnType<typeof vi.fn> };
   let paramMap$: BehaviorSubject<ParamMap>;
   let queryParamMap$: BehaviorSubject<ParamMap>;
   let snapshotQuery: ParamMap;
@@ -25,14 +29,14 @@ describe('ArticlesPage', () => {
   const silk = category('silk', 'Silk');
   const wool = category('wool', 'Wool');
 
-  const fabric = (id: string, articleId: string, fabricCategoryId: string, name: string): ArticleFabric => ({
-    id, articleId, fabricCategoryId, name, image: `${id}.png`, price: 499,
+  const fabric = (id: string, articleId: string, categoryId: string, name: string): FabricListItem => ({
+    id, articleId, categoryId, name, price: 499, thumbnail: `${id}.png`, thumbnailAlt: name,
   });
 
   const catalogs: Record<string, ArticleCatalog> = {
     art_shirt: {
-      article: { id: 'art_shirt', name: 'Shirt', image: 'shirt.jpg', category: 'shirts', fabricCategoryIds: ['cotton', 'linen', 'silk', 'wool'] },
-      fabricCategories: [cotton, linen, silk, wool],
+      article: { id: 'art_shirt', name: 'Shirt', image: 'shirt.jpg', category: 'shirts', categoryIds: ['cotton', 'linen', 'silk', 'wool'] },
+      categories: [cotton, linen, silk, wool],
       fabrics: [
         fabric('s1', 'art_shirt', 'cotton', 'Mint Mandarin Shirt'),
         fabric('s2', 'art_shirt', 'cotton', 'White Oxford Shirt'),
@@ -41,8 +45,8 @@ describe('ArticlesPage', () => {
       ],
     },
     art_pant: {
-      article: { id: 'art_pant', name: 'Pant', image: 'pant.jpg', category: 'pants', fabricCategoryIds: ['cotton', 'wool'] },
-      fabricCategories: [cotton, wool],
+      article: { id: 'art_pant', name: 'Pant', image: 'pant.jpg', category: 'pants', categoryIds: ['cotton', 'wool'] },
+      categories: [cotton, wool],
       fabrics: [fabric('p1', 'art_pant', 'cotton', 'Slim Chino'), fabric('p2', 'art_pant', 'wool', 'Wool Trouser')],
     },
   };
@@ -54,6 +58,7 @@ describe('ArticlesPage', () => {
     snapshotQuery = convertToParamMap(query);
     queryParamMap$ = new BehaviorSubject(snapshotQuery);
     getArticleCatalog = vi.fn((id: string) => of(catalogs[id]));
+    navCtrl = { navigateForward: vi.fn().mockResolvedValue(true) };
 
     await TestBed.configureTestingModule({
       imports: [ArticlesPage],
@@ -70,6 +75,9 @@ describe('ArticlesPage', () => {
           },
         },
         { provide: ArticleService, useValue: { getArticleCatalog } },
+        { provide: FabricService, useValue: { filterByCategories: filterFabricsByCategories } },
+        { provide: NavController, useValue: navCtrl },
+        { provide: ShoppingBagService, useValue: { itemCount: signal(3) } },
       ],
     }).compileComponents();
 
@@ -172,17 +180,24 @@ describe('ArticlesPage', () => {
       expect(ids()).toEqual(['s1', 's2']);
     });
 
-    it('should open Article Details with the fabric id and article id, keeping the filter', () => {
+    it('should open Article Details with both ids, the hero transition and the filter kept', () => {
       component.onSelectFabric(catalogs['art_shirt'].fabrics[2]);
-      expect(router.navigate).toHaveBeenCalledWith(['/articles', 'art_shirt', 'fabrics', 's3'], {
+      expect(navCtrl.navigateForward).toHaveBeenCalledWith(['/articles', 'art_shirt', 'fabrics', 's3'], {
         queryParamsHandling: 'preserve',
+        animation: fabricHeroAnimation,
       });
+    });
+
+    it('should mark each card image as a hero source for the transition', () => {
+      const media: HTMLElement[] = [...fixture.nativeElement.querySelectorAll('.fabric-media')];
+      expect(media.map((m) => m.getAttribute('data-hero-id'))).toEqual(['s1', 's2', 's3', 's4']);
+      expect(media[0].querySelector('img')?.getAttribute('src')).toBe('s1.png');
     });
 
     it('should open Article Details when a fabric card is clicked', () => {
       const card: HTMLElement = fixture.nativeElement.querySelectorAll('.fabric-card')[0];
       card.click();
-      expect(router.navigate).toHaveBeenCalledWith(['/articles', 'art_shirt', 'fabrics', 's1'], expect.anything());
+      expect(navCtrl.navigateForward).toHaveBeenCalledWith(['/articles', 'art_shirt', 'fabrics', 's1'], expect.anything());
     });
 
     it('should not leak the selection or fabrics into another article', () => {
@@ -205,6 +220,12 @@ describe('ArticlesPage', () => {
       expect(router.navigate).toHaveBeenCalledWith(['/tailors']);
       component.onSelectTab('fabric');
       expect(router.navigate).toHaveBeenCalledWith(['/fabrics']);
+      component.onSelectTab('cart');
+      expect(router.navigate).toHaveBeenCalledWith(['/bag']);
+    });
+
+    it('should show the bag count on the Cart tab', () => {
+      expect(fixture.nativeElement.querySelector('.nav-tab-btn[aria-label="Cart"] .nav-tab-badge')?.textContent.trim()).toBe('3');
     });
 
     it('should replace a broken image with the fallback once', () => {

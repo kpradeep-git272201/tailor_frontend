@@ -1,18 +1,17 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable, forkJoin, map, of, switchMap } from 'rxjs';
-import {
-  Article,
-  ArticleCatalog,
-  ArticleFabric,
-} from '../models/article.models';
+import { Article, ArticleCatalog } from '../models/article.models';
+import { FabricDetail } from '../models/fabric.models';
 import { MockDataService } from './mock-data.service';
 import { FabricService } from './fabric.service';
+import { FabricCategoryService } from './fabric-category.service';
 
 /**
- * ArticleService
+ * ArticleService — garment articles (Shirt, Pant, ...) and the screens' combined views.
  *
- * Garment articles (Shirt, Pant, ...) and the fabrics/products listed under each.
- * Future API: GET /api/v1/articles, GET /api/v1/articles/:id/fabrics.
+ * Future API: GET /api/v1/articles, GET /api/v1/articles/{id}.
+ * `getArticleCatalog` and `getFabricDetail` only compose other service calls,
+ * so they keep working unchanged when those calls hit the real API.
  */
 @Injectable({
   providedIn: 'root',
@@ -20,8 +19,8 @@ import { FabricService } from './fabric.service';
 export class ArticleService {
   private readonly mockData = inject(MockDataService);
   private readonly fabricService = inject(FabricService);
+  private readonly categoryService = inject(FabricCategoryService);
   private readonly articlesPath = 'articles/articles.json';
-  private readonly articleFabricsPath = 'articles/article-fabrics.json';
 
   public getArticles(): Observable<Article[]> {
     return this.mockData.load<Article[]>(this.articlesPath, []);
@@ -29,7 +28,6 @@ export class ArticleService {
 
   public refreshArticles(): Observable<Article[]> {
     this.mockData.invalidate(this.articlesPath);
-    this.mockData.invalidate(this.articleFabricsPath);
     return this.getArticles();
   }
 
@@ -55,31 +53,7 @@ export class ArticleService {
     );
   }
 
-  /** Fabrics/products that belong to one article (exact article id). */
-  public getFabricsByArticleId(articleId: string): Observable<ArticleFabric[]> {
-    const key = (articleId ?? '').trim().toLowerCase();
-    if (!key) {
-      return of([]);
-    }
-    return this.getAllArticleFabrics().pipe(
-      map((fabrics) => fabrics.filter((f) => f.articleId.toLowerCase() === key))
-    );
-  }
-
-  /** One fabric/product, only if it belongs to the given article. */
-  public getArticleFabric(
-    articleId: string,
-    fabricId: string
-  ): Observable<ArticleFabric | undefined> {
-    return this.getFabricsByArticleId(articleId).pipe(
-      map((fabrics) => fabrics.find((f) => f.id === fabricId))
-    );
-  }
-
-  /**
-   * Article + its fabric categories + its fabrics, for the listing page.
-   * Emits `undefined` when no article could be resolved.
-   */
+  /** Article + its fabric categories + its fabrics (with cover images), for the listing page. */
   public getArticleCatalog(id: string): Observable<ArticleCatalog | undefined> {
     return this.getArticleById(id).pipe(
       switchMap((article) => {
@@ -87,16 +61,33 @@ export class ArticleService {
           return of(undefined);
         }
         return forkJoin({
-          fabricCategories: this.fabricService.getFabricCategoriesByIds(
-            article.fabricCategoryIds ?? []
-          ),
-          fabrics: this.getFabricsByArticleId(article.id),
+          categories: this.categoryService.getCategoriesByIds(article.categoryIds ?? []),
+          fabrics: this.fabricService.getFabricsByArticleId(article.id),
         }).pipe(map((parts) => ({ article, ...parts })));
       })
     );
   }
 
-  private getAllArticleFabrics(): Observable<ArticleFabric[]> {
-    return this.mockData.load<ArticleFabric[]>(this.articleFabricsPath, []);
+  /**
+   * One fabric with its article, category and colour variants, for Article Details.
+   * Emits `undefined` if the fabric does not exist or belongs to another article.
+   */
+  public getFabricDetail(articleId: string, fabricId: string): Observable<FabricDetail | undefined> {
+    return this.fabricService.getFabricById(fabricId).pipe(
+      switchMap((fabric) => {
+        if (!fabric || fabric.articleId.toLowerCase() !== (articleId ?? '').trim().toLowerCase()) {
+          return of(undefined);
+        }
+        return forkJoin({
+          article: this.getArticles().pipe(map((list) => list.find((a) => a.id === fabric.articleId))),
+          category: this.categoryService.getCategoryById(fabric.categoryId),
+          variants: this.fabricService.getFabricVariants(fabric.id),
+        }).pipe(
+          map(({ article, category, variants }) =>
+            article ? { fabric, article, category, variants } : undefined
+          )
+        );
+      })
+    );
   }
 }

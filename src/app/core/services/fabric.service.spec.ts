@@ -4,32 +4,27 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { FabricService } from './fabric.service';
 import { TopRatedFabric } from '../models/home.models';
-import { FabricCategory } from '../models/article.models';
+import { Fabric, FabricListItem, FabricVariantView } from '../models/fabric.models';
+import { MOCK, URLS } from '../testing/mock-catalog';
 
 describe('FabricService', () => {
   let service: FabricService;
   let httpMock: HttpTestingController;
 
-  const mockFabrics: TopRatedFabric[] = [
-    {
-      id: 'fab_cotton',
-      name: 'Cotton',
-      subtitle: 'Premium Quality',
-      rating: 4.9,
-      imageUrl: 'assets/images/home/fabric_cotton_blue.jpg',
-      startingPrice: 499,
-    },
+  const premiumUrl = 'assets/mock-data/fabric/premium-fabrics.json';
+  const premium: TopRatedFabric[] = [
+    { id: 'fab_cotton', name: 'Cotton', subtitle: 'Premium Quality', rating: 4.9, imageUrl: 'c.jpg' },
   ];
+  const flushFabricData = () => {
+    httpMock.expectOne(URLS.fabrics).flush(MOCK.fabrics);
+    httpMock.expectOne(URLS.variants).flush(MOCK.variants);
+    httpMock.expectOne(URLS.images).flush(MOCK.images);
+  };
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [
-        FabricService,
-        provideHttpClient(),
-        provideHttpClientTesting(),
-      ],
+      providers: [FabricService, provideHttpClient(), provideHttpClientTesting()],
     });
-
     service = TestBed.inject(FabricService);
     httpMock = TestBed.inject(HttpTestingController);
   });
@@ -38,79 +33,67 @@ describe('FabricService', () => {
     httpMock.verify();
   });
 
-  it('should be created', () => {
-    expect(service).toBeTruthy();
+  it('should return the fabrics of one article with the cover of the default variant', () => {
+    let result: FabricListItem[] | undefined;
+    service.getFabricsByArticleId('art_shirt').subscribe((f) => (result = f));
+    flushFabricData();
+    expect(result?.map((f) => [f.id, f.thumbnail, f.thumbnailAlt])).toEqual([
+      ['f1', 'f1-front.png', 'front'],
+      ['f2', 'f2.png', 'linen'],
+    ]);
   });
 
-  it('should fetch fabrics and cache the result', () => {
-    let result: TopRatedFabric[] | undefined;
-
-    service.getFabrics().subscribe((data) => {
-      result = data;
-    });
-
-    const req = httpMock.expectOne('assets/mock-data/fabric/fabrics.json');
-    expect(req.request.method).toBe('GET');
-    req.flush(mockFabrics);
-
-    expect(result).toEqual(mockFabrics);
-    expect(result?.length).toBe(1);
-
-    // Second call should return cached result without another HTTP request
-    let cachedResult: TopRatedFabric[] | undefined;
-    service.getFabrics().subscribe((data) => {
-      cachedResult = data;
-    });
-    httpMock.expectNone('assets/mock-data/fabric/fabrics.json');
-    expect(cachedResult).toEqual(mockFabrics);
+  it('should filter an article by several categories with OR logic', () => {
+    let result: FabricListItem[] | undefined;
+    service.getFabricsByArticleId('art_shirt', new Set(['linen', 'wool'])).subscribe((f) => (result = f));
+    flushFabricData();
+    expect(result?.map((f) => f.id)).toEqual(['f2']);
   });
 
-  it('should emit an empty list on HTTP failure', () => {
-    let result: TopRatedFabric[] | undefined;
-
-    service.getFabrics().subscribe((data) => {
-      result = data;
-    });
-
-    const req = httpMock.expectOne('assets/mock-data/fabric/fabrics.json');
-    req.error(new ProgressEvent('Network error'));
-
+  it('should return an empty list for an empty article id without a request', () => {
+    let result: FabricListItem[] | undefined;
+    service.getFabricsByArticleId('').subscribe((f) => (result = f));
     expect(result).toEqual([]);
   });
 
-  it('should reset cache on refreshFabrics', () => {
-    service.getFabrics().subscribe();
-    const req1 = httpMock.expectOne('assets/mock-data/fabric/fabrics.json');
-    req1.flush(mockFabrics);
-
-    service.refreshFabrics().subscribe();
-    const req2 = httpMock.expectOne('assets/mock-data/fabric/fabrics.json');
-    req2.flush(mockFabrics);
+  it('should filter synchronously by categories (OR), all when none selected', () => {
+    const list: Fabric[] = MOCK.fabrics;
+    expect(service.filterByCategories(list, new Set()).length).toBe(3);
+    expect(service.filterByCategories(list, new Set(['cotton', 'wool'])).map((f) => f.id)).toEqual(['f1', 'f3']);
   });
 
-  describe('fabric categories', () => {
-    const categoriesUrl = 'assets/mock-data/fabric/fabric-categories.json';
-    const mockCategories: FabricCategory[] = [
-      { id: 'cotton', name: 'Cotton', image: 'c.png', isVisible: true },
-      { id: 'linen', name: 'Linen', image: 'l.png' },
-      { id: 'silk', name: 'Silk', image: 's.png', isVisible: false },
-      { id: 'wool', name: 'Wool', image: 'w.png', isVisible: true },
-    ];
+  it('should get a fabric by id', () => {
+    let result: Fabric | undefined;
+    service.getFabricById('f3').subscribe((f) => (result = f));
+    httpMock.expectOne(URLS.fabrics).flush(MOCK.fabrics);
+    expect(result?.name).toBe('Wool Pant');
+  });
 
-    it('should return only visible categories', () => {
-      let result: FabricCategory[] | undefined;
-      service.getFabricCategories().subscribe((data) => (result = data));
-      httpMock.expectOne(categoriesUrl).flush(mockCategories);
-      expect(result?.map((c) => c.id)).toEqual(['cotton', 'linen', 'wool']);
-    });
+  it('should return variants with sorted images, default first', () => {
+    let result: FabricVariantView[] | undefined;
+    service.getFabricVariants('f1').subscribe((v) => (result = v));
+    httpMock.expectOne(URLS.variants).flush([...MOCK.variants].reverse());
+    httpMock.expectOne(URLS.images).flush(MOCK.images);
+    expect(result?.map((v) => v.id)).toEqual(['v1', 'v1b']);
+    expect(result?.[0].images.map((i) => i.id)).toEqual(['i1a', 'i1b']);
+  });
 
-    it('should resolve categories by id in the given order, skipping unknown, hidden and duplicate ids', () => {
-      let result: FabricCategory[] | undefined;
-      service
-        .getFabricCategoriesByIds(['wool', 'cotton', 'unknown', 'silk', 'wool'])
-        .subscribe((data) => (result = data));
-      httpMock.expectOne(categoriesUrl).flush(mockCategories);
-      expect(result?.map((c) => c.id)).toEqual(['wool', 'cotton']);
-    });
+  it('should load and cache the premium fabrics catalog, and refresh it', () => {
+    let result: TopRatedFabric[] | undefined;
+    service.getPremiumFabrics().subscribe((f) => (result = f));
+    httpMock.expectOne(premiumUrl).flush(premium);
+    service.getPremiumFabrics().subscribe();
+    httpMock.expectNone(premiumUrl);
+    expect(result).toEqual(premium);
+
+    service.refreshPremiumFabrics().subscribe();
+    httpMock.expectOne(premiumUrl).flush(premium);
+  });
+
+  it('should emit an empty catalog on HTTP failure', () => {
+    let result: TopRatedFabric[] | undefined;
+    service.getPremiumFabrics().subscribe((f) => (result = f));
+    httpMock.expectOne(premiumUrl).error(new ProgressEvent('Network error'));
+    expect(result).toEqual([]);
   });
 });

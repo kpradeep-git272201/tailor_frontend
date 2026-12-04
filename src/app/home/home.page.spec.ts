@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
+﻿import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
@@ -8,6 +8,7 @@ import { HomePage } from './home.page';
 import { AuthService } from '../core/services/auth.service';
 import { HomeService } from '../core/services/home.service';
 import { ArticleService } from '../core/services/article.service';
+import { ShoppingBagService } from '../core/services/shopping-bag.service';
 import { HomeData } from '../core/models/home.models';
 import { Article } from '../core/models/article.models';
 
@@ -20,8 +21,8 @@ describe('HomePage', () => {
   let articleService: ArticleService;
 
   const mockArticles: Article[] = [
-    { id: 'art_shirt', name: 'Shirt', image: 'assets/images/articles/shirt.jpg', category: 'shirts', fabricCategoryIds: ['cotton'] },
-    { id: 'art_pant', name: 'Pant', image: 'assets/images/articles/pant.jpg', category: 'pants', fabricCategoryIds: ['cotton'] },
+    { id: 'art_shirt', name: 'Shirt', image: 'assets/images/articles/shirt.jpg', category: 'shirts', categoryIds: ['cotton'] },
+    { id: 'art_pant', name: 'Pant', image: 'assets/images/articles/pant.jpg', category: 'pants', categoryIds: ['cotton'] },
   ];
 
   const mockHomeData: HomeData = {
@@ -178,6 +179,18 @@ describe('HomePage', () => {
     component.onSelectTab('fabric');
     expect(component.activeTab()).toBe('fabric');
     expect(navigateSpy).toHaveBeenCalledWith(['/fabrics']);
+
+    component.onSelectTab('cart');
+    expect(navigateSpy).toHaveBeenCalledWith(['/bag']);
+  });
+
+  it('should show the bag count on the Cart tab only when the bag has items', () => {
+    const badge = () => fixture.nativeElement.querySelector('.nav-tab-badge');
+    expect(badge()).toBeNull();
+    TestBed.inject(ShoppingBagService).addItem('fab_x', 'var_x', 'art_shirt', 2);
+    fixture.detectChanges();
+    expect(badge()?.textContent.trim()).toBe('2');
+    TestBed.inject(ShoppingBagService).clear();
   });
 
   it('should toggle profile menu', () => {

@@ -1,4 +1,9 @@
-import { ArticleFabric } from '../models/article.models';
+/** Anything that belongs to a fabric category and can be searched. */
+interface Filterable {
+  name: string;
+  categoryId: string;
+  tag?: string;
+}
 
 /**
  * Pure helpers for the article listing filters. They never mutate their inputs.
@@ -6,23 +11,20 @@ import { ArticleFabric } from '../models/article.models';
 
 /**
  * Multi-select category filter with OR logic: keeps fabrics whose
- * `fabricCategoryId` is any of `categoryIds`. No selected ids = no filter.
+ * `categoryId` is any of `categoryIds`. No selected ids = no filter.
  */
-export function filterFabricsByCategories(
-  fabrics: readonly ArticleFabric[],
+export function filterFabricsByCategories<T extends Filterable>(
+  fabrics: readonly T[],
   categoryIds: ReadonlySet<string>
-): ArticleFabric[] {
+): T[] {
   if (categoryIds.size === 0) {
     return [...fabrics];
   }
-  return fabrics.filter((f) => categoryIds.has(f.fabricCategoryId));
+  return fabrics.filter((f) => categoryIds.has(f.categoryId));
 }
 
 /** Case-insensitive text search over name, category id and tag. */
-export function searchFabrics(
-  fabrics: readonly ArticleFabric[],
-  query: string
-): ArticleFabric[] {
+export function searchFabrics<T extends Filterable>(fabrics: readonly T[], query: string): T[] {
   const q = query.trim().toLowerCase();
   if (!q) {
     return [...fabrics];
@@ -30,7 +32,7 @@ export function searchFabrics(
   return fabrics.filter(
     (f) =>
       f.name.toLowerCase().includes(q) ||
-      f.fabricCategoryId.toLowerCase().includes(q) ||
+      f.categoryId.toLowerCase().includes(q) ||
       (f.tag?.toLowerCase().includes(q) ?? false)
   );
 }

@@ -1,0 +1,100 @@
+[
+  {
+    "id": "img_shirt_mint_back_1",
+    "variantId": "var_shirt_mint_back",
+    "url": "assets/images/articles/shirt_back.png",
+    "alt": "Mint Mandarin Shirt – back",
+    "sortOrder": 1
+  },
+  {
+    "id": "img_shirt_mint_back_2",
+    "variantId": "var_shirt_mint_back",
+    "url": "assets/images/articles/shirt_front.png",
+    "alt": "Mint Mandarin Shirt – front",
+    "sortOrder": 2
+  },
+  {
+    "id": "img_shirt_mint_front_1",
+    "variantId": "var_shirt_mint_front",
+    "url": "assets/images/articles/shirt_front.png",
+    "alt": "Mint Mandarin Shirt – front",
+    "sortOrder": 1
+  },
+  {
+    "id": "img_shirt_mint_front_2",
+    "variantId": "var_shirt_mint_front",
+    "url": "assets/images/articles/shirt_back.png",
+    "alt": "Mint Mandarin Shirt – back",
+    "sortOrder": 2
+  },
+  {
+    "id": "img_shirt_blue_cloth_1",
+    "variantId": "var_shirt_blue_cloth",
+    "url": "assets/images/articles/fabric_blue_cloth.png",
+    "alt": "Royal Blue Fabric",
+    "sortOrder": 1
+  },
+  {
+    "id": "img_shirt_cotton_blue_1",
+    "variantId": "var_shirt_cotton_blue",
+    "url": "assets/images/home/fabric_cotton_blue.jpg",
+    "alt": "Oxford Blue Cotton",
+    "sortOrder": 1
+  },
+  {
+    "id": "img_shirt_silk_ivory_1",
+    "variantId": "var_shirt_silk_ivory",
+    "url": "assets/images/articles/slik-fabric.png",
+    "alt": "Ivory Silk Shirt",
+    "sortOrder": 1
+  },
+  {
+    "id": "img_shirt_wool_grey_1",
+    "variantId": "var_shirt_wool_grey",
+    "url": "assets/images/articles/wool-fabric.png",
+    "alt": "Heather Grey Wool Shirt",
+    "sortOrder": 1
+  },
+  {
+    "id": "img_shirt_polyester_blue_1",
+    "variantId": "var_shirt_polyester_blue",
+    "url": "assets/images/articles/polyester-fabric.png",
+    "alt": "Navy Performance Poly Shirt",
+    "sortOrder": 1
+  },
+  {
+    "id": "img_pant_chinos_1",
+    "variantId": "var_pant_chinos",
+    "url": "assets/images/articles/pant.jpg",
+    "alt": "Custom Tailored Slim Chino",
+    "sortOrder": 1
+  },
+  {
+    "id": "img_kurta_festive_1",
+    "variantId": "var_kurta_festive",
+    "url": "assets/images/articles/kurta.jpg",
+    "alt": "Crimson Festive Pathani Kurta",
+    "sortOrder": 1
+  },
+  {
+    "id": "img_blouse_royal_1",
+    "variantId": "var_blouse_royal",
+    "url": "assets/images/articles/blouse.jpg",
+    "alt": "Royal Blue Deep Back Blouse",
+    "sortOrder": 1
+  },
+  {
+    "id": "img_suit_navy_1",
+    "variantId": "var_suit_navy",
+    "url": "assets/images/articles/suit.jpg",
+    "alt": "Midnight Navy Italian Cut 2-Piece",
+    "sortOrder": 1
+  },
+  {
+    "id": "img_sherwani_zari_1",
+    "variantId": "var_sherwani_zari",
+    "url": "assets/images/articles/sherwani.jpg",
+    "alt": "Zardozi Embroidered Royal Sherwani",
+    "sortOrder": 1
+  }
+]

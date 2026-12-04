@@ -895,6 +895,24 @@
     user-select: none;
     -webkit-tap-highlight-color: transparent;
 
+    // Bag item count on the Cart tab
+    .nav-tab-badge {
+      position: absolute;
+      top: 4px;
+      left: calc(50% + 4px);
+      min-width: 16px;
+      height: 16px;
+      padding: 0 4px;
+      border-radius: 8px;
+      background: var(--app-color-marigold);
+      color: var(--app-color-primary);
+      font-size: 10px;
+      font-weight: 800;
+      line-height: 16px;
+      text-align: center;
+      box-shadow: 0 0 0 2px var(--app-color-primary);
+    }
+
     .tab-indicator {
       position: absolute;
       top: 0;

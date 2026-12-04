@@ -57,6 +57,11 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'bag',
+    loadComponent: () =>
+      import('./features/bag/pages/shopping-bag/shopping-bag.page').then((m) => m.ShoppingBagPage),
+  },
+  {
     path: '**',
     redirectTo: 'login',
   },

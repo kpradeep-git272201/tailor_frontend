@@ -1,5 +1,7 @@
 # Refactor Report – Clean Architecture, Mock JSON & Multi-Select Fabric Filter
 
+> **Update:** the fabric data was later split further (fabrics / variants / images) and the Article Details screen was built. See [FABRIC_DETAILS_REPORT.md](FABRIC_DETAILS_REPORT.md) for the current JSON layout and services.
+
 > Date: 2026-12-03 · Base commit: `52e695f` ("clean") · Changes are uncommitted in the working tree.
 
 ## A. Project Analysis

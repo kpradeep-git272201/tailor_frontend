@@ -1,5 +1,7 @@
 <ion-content [fullscreen]="true" class="details-ion-content">
   <div class="details-viewport">
+
+    <!-- Top bar -->
     <header class="details-topbar">
       <button type="button" class="back-btn" (click)="onGoBack()" aria-label="Go back to the article">
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
@@ -7,20 +9,173 @@
           <polyline points="12 19 5 12 12 5"></polyline>
         </svg>
       </button>
-      <h1 class="topbar-title">{{ article()?.name }}</h1>
+      <h1 class="topbar-title">{{ detail()?.fabric?.name ?? detail()?.article?.name ?? '' }}</h1>
     </header>
 
-    <!-- Placeholder: the full Article Details UI is implemented in the next step. -->
-    @if (fabric(); as item) {
-      <section class="details-placeholder" [attr.data-fabric-id]="item.id">
-        <img [src]="item.image" [alt]="item.name" class="details-img" />
-        <h2 class="details-name">{{ item.name }}</h2>
-        @if (item.price) {
-          <p class="details-price">₹{{ item.price }}</p>
+    <!-- Photo gallery: the hero frame is the landing spot of the card photo during the page transition -->
+    <section class="gallery-section" aria-label="Photos">
+      <div
+        class="hero-frame"
+        [attr.data-hero-target]="fabricId()"
+        [attr.data-hero-src]="activeImage()?.url"
+        [class.loading]="isLoading()"
+      >
+        <div #gallery class="gallery-track" (scroll)="onGalleryScroll()">
+          @for (image of images(); track image.id; let i = $index) {
+            <img
+              class="gallery-img"
+              [src]="image.url"
+              [alt]="image.alt"
+              [attr.loading]="i === 0 ? 'eager' : 'lazy'"
+              (error)="onImageError($event)"
+            />
+          }
+        </div>
+
+        @if (images().length > 1) {
+          <div class="gallery-dots" role="tablist" aria-label="Choose photo">
+            @for (image of images(); track image.id; let i = $index) {
+              <button
+                type="button"
+                class="dot"
+                role="tab"
+                [class.active]="i === activeImageIndex()"
+                [attr.aria-selected]="i === activeImageIndex()"
+                [attr.aria-label]="'Photo ' + (i + 1) + ' of ' + images().length"
+                (click)="goToImage(i)"
+              ></button>
+            }
+          </div>
         }
+      </div>
+    </section>
+
+    @if (detail(); as d) {
+      <!-- Name, price, share -->
+      <section class="info-section">
+        <div class="info-text">
+          <h2 class="fabric-name">{{ d.fabric.name }}</h2>
+          @if (d.fabric.price) {
+            <p class="fabric-price"><span class="mrp">MRP</span> ₹{{ d.fabric.price }}</p>
+          }
+          <div class="chip-row">
+            @if (d.fabric.rating) {
+              <span class="chip rating-chip"><span aria-hidden="true">★</span> {{ d.fabric.rating.toFixed(1) }}</span>
+            }
+            @if (d.category) {
+              <span class="chip">{{ d.category.name }}</span>
+            }
+            @if (d.fabric.tag) {
+              <span class="chip tag-chip">{{ d.fabric.tag }}</span>
+            } @else if (d.fabric.isTrending) {
+              <span class="chip tag-chip">Trending</span>
+            }
+          </div>
+        </div>
+        <button type="button" class="icon-btn share-btn" (click)="onShare()" aria-label="Share">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"></path>
+            <polyline points="16 6 12 2 8 6"></polyline>
+            <line x1="12" y1="2" x2="12" y2="15"></line>
+          </svg>
+        </button>
       </section>
-    } @else if (!isLoading()) {
-      <p class="details-empty">This item could not be found.</p>
+      @if (shareMessage()) {
+        <p class="share-message" role="status">{{ shareMessage() }}</p>
+      }
+
+      <!-- Colour variants -->
+      <section class="block color-block" aria-labelledby="color-title">
+        <h3 class="block-title" id="color-title">
+          Color
+          @if (selectedVariant()?.colorName) {
+            <span class="block-title-value">· {{ selectedVariant()?.colorName }}</span>
+          }
+        </h3>
+        <div class="swatches" role="radiogroup" aria-labelledby="color-title">
+          @for (variant of d.variants; track variant.id) {
+            @let selected = variant.id === selectedVariant()?.id;
+            <button
+              type="button"
+              class="swatch"
+              role="radio"
+              [class.selected]="selected"
+              [attr.aria-checked]="selected"
+              [attr.aria-label]="variant.colorName ?? d.fabric.name"
+              (click)="onSelectVariant(variant)"
+            >
+              <img [src]="variant.images[0]?.url" alt="" (error)="onImageError($event)" />
+              @if (selected) {
+                <span class="swatch-check" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="20 6 9 17 4 12"></polyline>
+                  </svg>
+                </span>
+              }
+            </button>
+          }
+        </div>
+      </section>
+
+      <!-- Actions: Wishlist is UI state only; Add to Bag uses ShoppingBagService -->
+      <section class="actions">
+        <button
+          type="button"
+          class="action-btn wishlist-btn"
+          [class.active]="isWishlisted()"
+          [attr.aria-pressed]="isWishlisted()"
+          (click)="toggleWishlist()"
+        >
+          <svg viewBox="0 0 24 24" width="18" height="18" [attr.fill]="isWishlisted() ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78z"></path>
+          </svg>
+          {{ isWishlisted() ? 'Wishlisted' : 'Wishlist' }}
+        </button>
+        <button type="button" class="action-btn bag-btn" (click)="onAddToBag()">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+              <line x1="3" y1="6" x2="21" y2="6"></line>
+              <path d="M16 10a4 4 0 0 1-8 0"></path>
+            </svg>
+            Add to Bag
+        </button>
+      </section>
+      @if (quantityInBag() > 0) {
+        <p class="in-bag-note" role="status">{{ quantityInBag() }} already in your bag · adding again increases the quantity</p>
+      }
+
+      <!-- Product details -->
+      <section class="block card-block" aria-labelledby="product-title">
+        <h3 class="block-title" id="product-title">Product Details</h3>
+        <dl class="spec-list">
+          <div class="spec-row"><dt>Article</dt><dd>{{ d.article.name }}</dd></div>
+          @if (d.category; as category) {
+            <div class="spec-row"><dt>Fabric</dt><dd>{{ category.name }}</dd></div>
+            @if (category.description) {
+              <div class="spec-row"><dt>Material</dt><dd>{{ category.description }}</dd></div>
+            }
+          }
+          @if (selectedVariant()?.colorName) {
+            <div class="spec-row"><dt>Color</dt><dd>{{ selectedVariant()?.colorName }}</dd></div>
+          }
+          @if (d.category?.pricePerMeter; as pricePerMeter) {
+            <div class="spec-row"><dt>Fabric price</dt><dd>₹{{ pricePerMeter }} / meter</dd></div>
+          }
+        </dl>
+      </section>
+    } @else if (isLoading()) {
+      <div class="skeleton" aria-hidden="true">
+        <span class="sk-line w60"></span>
+        <span class="sk-line w30"></span>
+        <span class="sk-block"></span>
+      </div>
+    } @else {
+      <div class="details-empty">
+        <p>This item could not be found.</p>
+        <button type="button" class="action-btn bag-btn" (click)="onGoBack()">Back to fabrics</button>
+      </div>
     }
+
+    <div class="bottom-spacer"></div>
   </div>
 </ion-content>

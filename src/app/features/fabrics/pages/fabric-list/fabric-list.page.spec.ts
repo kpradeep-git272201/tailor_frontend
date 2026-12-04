@@ -45,7 +45,7 @@ describe('FabricListPage', () => {
         {
           provide: FabricService,
           useValue: {
-            getFabrics: vi.fn().mockReturnValue(of(mockFabrics)),
+            getPremiumFabrics: vi.fn().mockReturnValue(of(mockFabrics)),
           },
         },
       ],
@@ -63,7 +63,7 @@ describe('FabricListPage', () => {
   });
 
   it('should load fabrics on init', () => {
-    expect(fabricService.getFabrics).toHaveBeenCalled();
+    expect(fabricService.getPremiumFabrics).toHaveBeenCalled();
     expect(component.fabrics().length).toBe(2);
     expect(component.filteredFabrics().length).toBe(2);
   });

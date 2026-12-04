@@ -109,11 +109,11 @@
             @for (fabric of filteredFabrics(); track fabric.id) {
               <ion-col size="6" size-md="4" size-lg="3">
                 <ion-card class="fabric-card" (click)="onSelectFabric(fabric)">
-                  <div class="fabric-media">
+                  <div class="fabric-media" [attr.data-hero-id]="fabric.id">
                     <img
-                      [src]="fabric.image"
+                      [src]="fabric.thumbnail"
                       class="fabric-img"
-                      [alt]="fabric.name"
+                      [alt]="fabric.thumbnailAlt"
                       loading="lazy"
                       (error)="onImageError($event, 'assets/images/articles/shirt_front.png')"
                     />
@@ -203,6 +203,9 @@
             <line x1="3" y1="6" x2="21" y2="6"></line>
             <line x1="3" y1="18" x2="21" y2="18"></line>
           </svg>
+        }
+        @if (tab.id === 'cart' && bagCount() > 0) {
+          <span class="nav-tab-badge" [attr.aria-label]="bagCount() + ' items in bag'">{{ bagCount() > 9 ? '9+' : bagCount() }}</span>
         }
         <span class="nav-tab-label">{{ tab.label }}</span>
       </button>

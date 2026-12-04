@@ -5,7 +5,7 @@
     "image": "assets/images/articles/shirt.jpg",
     "category": "shirts",
     "startingPrice": 399,
-    "fabricCategoryIds": [
+    "categoryIds": [
       "cotton",
       "linen",
       "silk",
@@ -26,7 +26,7 @@
     "image": "assets/images/articles/pant.jpg",
     "category": "pants",
     "startingPrice": 499,
-    "fabricCategoryIds": [
+    "categoryIds": [
       "cotton",
       "linen",
       "wool",
@@ -46,7 +46,7 @@
     "image": "assets/images/articles/kurta.jpg",
     "category": "kurta",
     "startingPrice": 599,
-    "fabricCategoryIds": [
+    "categoryIds": [
       "cotton",
       "silk",
       "linen"
@@ -64,7 +64,7 @@
     "image": "assets/images/articles/blouse.jpg",
     "category": "blouse",
     "startingPrice": 699,
-    "fabricCategoryIds": [
+    "categoryIds": [
       "silk",
       "cotton",
       "polyester"
@@ -82,7 +82,7 @@
     "image": "assets/images/articles/suit.jpg",
     "category": "suit",
     "startingPrice": 2499,
-    "fabricCategoryIds": [
+    "categoryIds": [
       "wool",
       "linen",
       "silk"
@@ -100,7 +100,7 @@
     "image": "assets/images/articles/sherwani.jpg",
     "category": "sherwani",
     "startingPrice": 3499,
-    "fabricCategoryIds": [
+    "categoryIds": [
       "silk",
       "wool",
       "cotton"

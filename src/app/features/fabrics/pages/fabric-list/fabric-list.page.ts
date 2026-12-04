@@ -41,7 +41,7 @@ export class FabricListPage implements OnInit {
 
   public loadFabrics(): void {
     this.isLoading.set(true);
-    this.fabricService.getFabrics().subscribe({
+    this.fabricService.getPremiumFabrics().subscribe({
       next: (data) => {
         this.fabrics.set(data);
         this.applyFilter();

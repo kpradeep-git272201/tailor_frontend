@@ -12,17 +12,17 @@ import {
   IonCard,
   IonCardHeader,
   IonCardTitle,
+  NavController,
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { checkmarkCircle } from 'ionicons/icons';
 import { ArticleService } from '../../../../core/services/article.service';
+import { FabricService } from '../../../../core/services/fabric.service';
+import { ShoppingBagService } from '../../../../core/services/shopping-bag.service';
+import { Article } from '../../../../core/models/article.models';
+import { FabricCategory, FabricListItem } from '../../../../core/models/fabric.models';
+import { fabricHeroAnimation } from '../../../../shared/animations/fabric-hero.animation';
 import {
-  Article,
-  ArticleFabric,
-  FabricCategory,
-} from '../../../../core/models/article.models';
-import {
-  filterFabricsByCategories,
   parseIdList,
   searchFabrics,
   serializeIdList,
@@ -59,11 +59,14 @@ export class ArticlesPage implements OnInit {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly articleService = inject(ArticleService);
+  private readonly fabricService = inject(FabricService);
+  private readonly navCtrl = inject(NavController);
+  public readonly bagCount = inject(ShoppingBagService).itemCount;
   private readonly destroyRef = inject(DestroyRef);
 
   public readonly article = signal<Article | null>(null);
   public readonly fabricCategories = signal<FabricCategory[]>([]);
-  public readonly articleFabrics = signal<ArticleFabric[]>([]);
+  public readonly articleFabrics = signal<FabricListItem[]>([]);
   /** Selected fabric category ids (multi-select; empty = show all). */
   public readonly selectedCategoryIds = signal<ReadonlySet<string>>(new Set());
   public readonly searchQuery = signal<string>('');
@@ -89,9 +92,9 @@ export class ArticlesPage implements OnInit {
   });
 
   /** Article fabrics after the category filter (OR) and the text search. */
-  public readonly filteredFabrics = computed<ArticleFabric[]>(() =>
+  public readonly filteredFabrics = computed<FabricListItem[]>(() =>
     searchFabrics(
-      filterFabricsByCategories(this.articleFabrics(), this.activeCategoryIds()),
+      this.fabricService.filterByCategories(this.articleFabrics(), this.activeCategoryIds()),
       this.searchQuery()
     )
   );
@@ -117,7 +120,7 @@ export class ArticlesPage implements OnInit {
       )
       .subscribe((catalog) => {
         this.article.set(catalog?.article ?? null);
-        this.fabricCategories.set(catalog?.fabricCategories ?? []);
+        this.fabricCategories.set(catalog?.categories ?? []);
         this.articleFabrics.set(catalog?.fabrics ?? []);
         this.isLoading.set(false);
       });
@@ -147,10 +150,15 @@ export class ArticlesPage implements OnInit {
     this.setSelection(new Set());
   }
 
-  public onSelectFabric(fabric: ArticleFabric): void {
-    // Keep the filter in the URL so returning from details restores it.
-    this.router.navigate(['/articles', fabric.articleId, 'fabrics', fabric.id], {
+  /**
+   * Opens Article Details with a shared-element transition (the card photo
+   * flies into the details photo). The filter stays in the URL so going back
+   * restores it.
+   */
+  public onSelectFabric(fabric: FabricListItem): void {
+    this.navCtrl.navigateForward(['/articles', fabric.articleId, 'fabrics', fabric.id], {
       queryParamsHandling: 'preserve',
+      animation: fabricHeroAnimation,
     });
   }
 
@@ -186,6 +194,8 @@ export class ArticlesPage implements OnInit {
       this.router.navigate(['/tailors']);
     } else if (tabId === 'fabric') {
       this.router.navigate(['/fabrics']);
+    } else if (tabId === 'cart') {
+      this.router.navigate(['/bag']);
     }
   }
 

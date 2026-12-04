@@ -1,0 +1,69 @@
+[
+  {
+    "id": "var_shirt_mint_back",
+    "fabricId": "fab_shirt_mint_back",
+    "colorName": "Mint",
+    "isDefault": true
+  },
+  {
+    "id": "var_shirt_mint_front",
+    "fabricId": "fab_shirt_mint_front",
+    "colorName": "Mint",
+    "isDefault": true
+  },
+  {
+    "id": "var_shirt_blue_cloth",
+    "fabricId": "fab_shirt_blue_cloth",
+    "colorName": "Royal Blue",
+    "isDefault": true
+  },
+  {
+    "id": "var_shirt_cotton_blue",
+    "fabricId": "fab_shirt_cotton_blue",
+    "colorName": "Oxford Blue",
+    "isDefault": true
+  },
+  {
+    "id": "var_shirt_silk_ivory",
+    "fabricId": "fab_shirt_silk_ivory",
+    "colorName": "Ivory",
+    "isDefault": true
+  },
+  {
+    "id": "var_shirt_wool_grey",
+    "fabricId": "fab_shirt_wool_grey",
+    "colorName": "Heather Grey",
+    "isDefault": true
+  },
+  {
+    "id": "var_shirt_polyester_blue",
+    "fabricId": "fab_shirt_polyester_blue",
+    "colorName": "Navy",
+    "isDefault": true
+  },
+  {
+    "id": "var_pant_chinos",
+    "fabricId": "fab_pant_chinos",
+    "isDefault": true
+  },
+  {
+    "id": "var_kurta_festive",
+    "fabricId": "fab_kurta_festive",
+    "isDefault": true
+  },
+  {
+    "id": "var_blouse_royal",
+    "fabricId": "fab_blouse_royal",
+    "isDefault": true
+  },
+  {
+    "id": "var_suit_navy",
+    "fabricId": "fab_suit_navy",
+    "isDefault": true
+  },
+  {
+    "id": "var_sherwani_zari",
+    "fabricId": "fab_sherwani_zari",
+    "isDefault": true
+  }
+]

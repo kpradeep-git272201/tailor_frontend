@@ -4,6 +4,7 @@ import { IonContent } from '@ionic/angular';
 import { AuthService } from '../core/services/auth.service';
 import { HomeService } from '../core/services/home.service';
 import { ArticleService } from '../core/services/article.service';
+import { ShoppingBagService } from '../core/services/shopping-bag.service';
 import { Article } from '../core/models/article.models';
 import {
   HomeBanner,
@@ -27,6 +28,7 @@ export class HomePage implements OnInit, OnDestroy {
   private readonly articleService = inject(ArticleService);
 
   public readonly currentUser = this.authService.currentUser;
+  public readonly bagCount = inject(ShoppingBagService).itemCount;
 
   public readonly homeData = signal<HomeData | null>(null);
   public readonly articles = signal<Article[]>([]);
@@ -154,6 +156,8 @@ export class HomePage implements OnInit, OnDestroy {
       this.router.navigate(['/tailors']);
     } else if (tabId === 'fabric') {
       this.router.navigate(['/fabrics']);
+    } else if (tabId === 'cart') {
+      this.router.navigate(['/bag']);
     } else if (tabId === 'menu') {
       this.toggleProfileMenu();
     }

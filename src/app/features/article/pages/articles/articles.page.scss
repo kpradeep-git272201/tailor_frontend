@@ -331,6 +331,8 @@
 
     ion-col {
       padding: 6px;
+      // Cards ease in when they appear (first load and each filter change).
+      animation: fabric-card-in 0.32s cubic-bezier(0.32, 0.72, 0, 1) both;
     }
   }
 
@@ -350,6 +352,17 @@
       transform: scale(0.98);
     }
 
+    @media (hover: hover) {
+      &:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 24px rgba(20, 43, 74, 0.12);
+
+        .fabric-img {
+          transform: scale(1.04);
+        }
+      }
+    }
+
     .fabric-media {
       position: relative;
       height: 148px;
@@ -361,6 +374,7 @@
         height: 100%;
         object-fit: cover;
         display: block;
+        transition: transform 0.35s ease;
       }
 
       .fabric-tag-badge {
@@ -481,6 +495,24 @@
     user-select: none;
     -webkit-tap-highlight-color: transparent;
 
+    // Bag item count on the Cart tab
+    .nav-tab-badge {
+      position: absolute;
+      top: 4px;
+      left: calc(50% + 4px);
+      min-width: 16px;
+      height: 16px;
+      padding: 0 4px;
+      border-radius: 8px;
+      background: var(--app-color-marigold);
+      color: var(--app-color-primary);
+      font-size: 10px;
+      font-weight: 800;
+      line-height: 16px;
+      text-align: center;
+      box-shadow: 0 0 0 2px var(--app-color-primary);
+    }
+
     .tab-indicator {
       position: absolute;
       top: 0;
@@ -534,5 +566,22 @@
 @media (min-width: 768px) {
   .articles-viewport {
     box-shadow: 0 0 40px rgba(0, 0, 0, 0.08);
+  }
+}
+
+@keyframes fabric-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fabric-by-article-section .fabric-grid ion-col {
+    animation: none;
   }
 }

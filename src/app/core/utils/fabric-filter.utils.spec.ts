@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { ArticleFabric } from '../models/article.models';
+import { Fabric } from '../models/fabric.models';
 import {
   filterFabricsByCategories,
   parseIdList,
@@ -9,13 +9,13 @@ import {
 } from './fabric-filter.utils';
 
 describe('fabric filter utils', () => {
-  const fabrics: ArticleFabric[] = [
-    { id: 'f1', articleId: 'a', fabricCategoryId: 'cotton', name: 'Mint Shirt', image: '', tag: 'Popular' },
-    { id: 'f2', articleId: 'a', fabricCategoryId: 'cotton', name: 'White Shirt', image: '' },
-    { id: 'f3', articleId: 'a', fabricCategoryId: 'linen', name: 'Oxford Blue', image: '' },
-    { id: 'f4', articleId: 'a', fabricCategoryId: 'silk', name: 'Ivory Silk', image: '' },
+  const fabrics: Fabric[] = [
+    { id: 'f1', articleId: 'a', categoryId: 'cotton', name: 'Mint Shirt', tag: 'Popular' },
+    { id: 'f2', articleId: 'a', categoryId: 'cotton', name: 'White Shirt' },
+    { id: 'f3', articleId: 'a', categoryId: 'linen', name: 'Oxford Blue' },
+    { id: 'f4', articleId: 'a', categoryId: 'silk', name: 'Ivory Silk' },
   ];
-  const ids = (list: ArticleFabric[]) => list.map((f) => f.id);
+  const ids = (list: Fabric[]) => list.map((f) => f.id);
 
   describe('filterFabricsByCategories (OR logic)', () => {
     it('should return all fabrics when nothing is selected', () => {
