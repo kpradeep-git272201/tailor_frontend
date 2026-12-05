@@ -112,7 +112,7 @@
             >
               <div class="article-circle">
                 <img
-                  [src]="article.image"
+                  [src]="article.imageUrl"
                   [alt]="article.name"
                   class="article-image"
                   loading="lazy"
@@ -229,7 +229,7 @@
               <div class="fabric-media">
                 <img
                   [src]="fabric.imageUrl"
-                  [alt]="fabric.imageAlt ?? fabric.name"
+                  [alt]="fabric.imageAlt"
                   class="fabric-img"
                   loading="lazy"
                 />
@@ -266,7 +266,7 @@
               <div class="tailor-media">
                 <img
                   [src]="tailor.imageUrl"
-                  [alt]="tailor.imageAlt ?? tailor.name"
+                  [alt]="tailor.imageAlt"
                   class="tailor-img"
                   loading="lazy"
                 />
@@ -279,9 +279,11 @@
                 <h3 class="tailor-name">{{ tailor.name }}</h3>
                 <p class="tailor-spec">{{ tailor.specialty }}</p>
                 <div class="tailor-meta">
-                  <span class="tailor-exp">{{ tailor.experience }}</span>
-                  <span class="meta-dot">&bull;</span>
-                  <span class="tailor-dist">{{ tailor.distance }}</span>
+                  <span class="tailor-exp">{{ tailor.experienceLabel }}</span>
+                  @if (tailor.distanceLabel) {
+                    <span class="meta-dot">&bull;</span>
+                    <span class="tailor-dist">{{ tailor.distanceLabel }}</span>
+                  }
                 </div>
               </div>
             </article>

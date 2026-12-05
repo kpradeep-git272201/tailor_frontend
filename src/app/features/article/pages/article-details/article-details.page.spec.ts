@@ -13,8 +13,8 @@ import { FabricDetail } from '../../../../core/models/fabric.models';
 describe('ArticleDetailsPage', () => {
   const detail: FabricDetail = {
     fabric: { id: 'fab_1', articleId: 'art_shirt', categoryId: 'cotton', name: 'Mint Shirt', price: 499, rating: 4.9, tag: 'Popular' },
-    article: { id: 'art_shirt', name: 'Shirt', image: 'shirt.jpg', category: 'shirts', categoryIds: ['cotton'] },
-    category: { id: 'cotton', name: 'Cotton', image: 'c.png', description: 'Organic cotton', pricePerMeter: 349 },
+    article: { id: 'art_shirt', name: 'Shirt', imageUrl: 'shirt.jpg', category: 'shirts', categoryIds: ['cotton'] },
+    category: { id: 'cotton', name: 'Cotton', imageUrl: 'c.png', description: 'Organic cotton' },
     variants: [
       {
         id: 'v_mint', fabricId: 'fab_1', colorName: 'Mint', isDefault: true,
@@ -24,7 +24,7 @@ describe('ArticleDetailsPage', () => {
         ],
       },
       {
-        id: 'v_sky', fabricId: 'fab_1', colorName: 'Sky',
+        id: 'v_sky', fabricId: 'fab_1', colorName: 'Sky', isDefault: false,
         images: [{ id: 'i3', variantId: 'v_sky', url: 'sky.png', alt: 'sky', sortOrder: 1 }],
       },
     ],
@@ -80,7 +80,7 @@ describe('ArticleDetailsPage', () => {
     expect(el.querySelector('.address-row')).toBeNull();
     expect(el.textContent).not.toContain('Delivery & Services');
     expect([...el.querySelectorAll('.spec-row dd')].map((d) => d.textContent?.trim())).toEqual([
-      'Shirt', 'Cotton', 'Organic cotton', 'Mint', '₹349 / meter',
+      'Shirt', 'Cotton', 'Organic cotton', 'Mint',
     ]);
   });
 

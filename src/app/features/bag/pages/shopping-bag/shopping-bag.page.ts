@@ -5,6 +5,8 @@ import { IonContent, IonRouterOutlet, NavController } from '@ionic/angular';
 import { ShoppingBagService } from '../../../../core/services/shopping-bag.service';
 import { TailorAssignmentService } from '../../../../core/services/tailor-assignment.service';
 import { ShoppingBagPricingService } from '../../../../core/services/shopping-bag-pricing.service';
+import { OrderService } from '../../../../core/services/order.service';
+import { DeliveryAddressCardComponent } from '../../../../shared/components/delivery-address-card/delivery-address-card.component';
 import { BagItemPricing } from '../../../../core/models/bag-pricing.models';
 import { BagEntry, BagLine, BagVariantOption, MAX_BAG_QUANTITY } from '../../../../core/models/bag.models';
 
@@ -22,7 +24,10 @@ const NOTICE_TIMEOUT_MS = 3500;
  * article is selected. Cards can be ticked to book or auto-assign a tailor;
  * the assigned tailor and tentative delivery date are shown in each card.
  * The bill (fabric + the assigned tailors' stitching charges) comes from
- * ShoppingBagPricingService.
+ * ShoppingBagPricingService. The delivery address card sits on top
+ * (AddressService); Place Order opens the Order Review once OrderService
+ * reports nothing blocking (every article has a tailor who prices it and
+ * delivers to the address, and the address is complete).
  * All bag and assignment logic lives in the services; this page only
  * forwards user actions and navigates.
  */
@@ -31,12 +36,13 @@ const NOTICE_TIMEOUT_MS = 3500;
   templateUrl: './shopping-bag.page.html',
   styleUrls: ['./shopping-bag.page.scss'],
   standalone: true,
-  imports: [IonContent, DecimalPipe, DatePipe],
+  imports: [IonContent, DecimalPipe, DatePipe, DeliveryAddressCardComponent],
 })
 export class ShoppingBagPage implements OnDestroy {
   private readonly bag = inject(ShoppingBagService);
   private readonly assignment = inject(TailorAssignmentService);
   private readonly pricing = inject(ShoppingBagPricingService);
+  private readonly orderService = inject(OrderService);
   private readonly navCtrl = inject(NavController);
   private readonly outlet = inject(IonRouterOutlet, { optional: true });
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -59,6 +65,13 @@ export class ShoppingBagPage implements OnDestroy {
   public readonly itemPricing = computed(
     () => new Map<string, BagItemPricing>((this.bill()?.items ?? []).map((item) => [item.cartItemId, item]))
   );
+
+  /** Checkout state for Place Order: what still blocks the order (OrderService). */
+  public readonly checkout = toSignal(this.orderService.getCheckoutDraft(), { initialValue: null });
+  public readonly canPlaceOrder = computed(() => {
+    const c = this.checkout();
+    return !!c && !c.issues.length;
+  });
 
   /** Short message in the snackbar: validation (error) or confirmation (success). */
   public readonly notice = signal<{ text: string; tone: 'error' | 'success' } | null>(null);
@@ -155,11 +168,32 @@ export class ShoppingBagPage implements OnDestroy {
   /** Auto Assign: the assignment service picks the tailor for each ticked card. */
   public onAutoAssignTailor(): void {
     if (!this.requireSelection()) return;
+    const requested = this.selectedCount();
     this.assignment.autoAssign().subscribe((assigned) => {
-      if (assigned.length) {
-        this.showNotice(`Tailor assigned to ${assigned.length} ${assigned.length === 1 ? 'article' : 'articles'}`, 'success');
+      const n = assigned.length;
+      if (!n) {
+        this.showNotice('No tailor can take the selected articles right now.', 'error');
+      } else if (n < requested) {
+        this.showNotice(`Tailor assigned to ${n} of ${requested} articles. No tailor can take the rest right now.`, 'error');
+      } else {
+        this.showNotice(`Tailor assigned to ${n} ${n === 1 ? 'article' : 'articles'}`, 'success');
       }
     });
+  }
+
+  /**
+   * Place Order: opens the Order Review, or shows what is still missing
+   * (a tailor for every article, a tailor who delivers there, the address).
+   */
+  public onPlaceOrder(): void {
+    const checkout = this.checkout();
+    if (!checkout) return;
+    const issue = checkout.issues[0];
+    if (issue) {
+      this.showNotice(issue.message, 'error');
+      return;
+    }
+    this.navCtrl.navigateForward('/checkout/review');
   }
 
   /** Shows the validation message and returns false when no eligible card is ticked. */

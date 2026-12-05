@@ -1,67 +1,54 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { Observable, catchError, of, shareReplay } from 'rxjs';
-import { TopRatedTailor } from '../models/home.models';
+import { Observable, forkJoin, map, of, take } from 'rxjs';
+import { TailorDto, TailorPricingDto } from '../models/api.dto';
+import { TailorPricing } from '../models/bag-pricing.models';
+import { GeoPoint } from '../models/location.models';
+import { Tailor } from '../models/tailor.models';
+import { toTailor, toTailorPricing } from '../utils/api-mappers';
+import { AddressService } from './address.service';
+import { MockDataService } from './mock-data.service';
 
 /**
- * TailorService
- * 
- * Manages the tailor directory, ratings, specialties, and geo-distance.
- * Ready for future Spring Boot integration via REST endpoint e.g. GET /api/v1/tailors.
+ * TailorService — the tailor directory and the tailors' article-wise stitching prices.
+ *
+ * Future API: GET /api/v1/tailors and GET /api/v1/tailors/pricing. The JSON/API
+ * records (TailorDto, TailorPricingDto) are mapped to the app models here, so
+ * pages keep working unchanged when the mock loads become HTTP calls.
+ *
+ * Distances are not stored: each tailor's distance and delivery area are worked
+ * out from their coordinates and the selected delivery address (AddressService).
  */
 @Injectable({
   providedIn: 'root',
 })
 export class TailorService {
-  private readonly http = inject(HttpClient);
-  private readonly mockUrl = 'assets/mock-data/tailors/tailors.json';
+  private readonly mockData = inject(MockDataService);
+  private readonly address = inject(AddressService);
+  private readonly tailorsPath = 'tailors/tailors.json';
+  private readonly pricingPath = 'tailors/tailor-pricing.json';
 
-  private tailors$?: Observable<TopRatedTailor[]>;
-
-  public getTailors(): Observable<TopRatedTailor[]> {
-    if (!this.tailors$) {
-      this.tailors$ = this.http.get<TopRatedTailor[]>(this.mockUrl).pipe(
-        catchError((err) => {
-          console.error('Failed to load tailors from mock JSON:', err);
-          return of(this.getFallbackTailors());
-        }),
-        shareReplay(1)
-      );
-    }
-    return this.tailors$;
+  /**
+   * All tailors, with display text, their "From ₹" price and the distance from
+   * `deliveryPoint` (default: the current delivery address). Empty if the data cannot be loaded.
+   */
+  public getTailors(deliveryPoint?: GeoPoint | null): Observable<Tailor[]> {
+    return forkJoin({
+      tailors: this.mockData.load<TailorDto[]>(this.tailorsPath, []),
+      pricing: this.getTailorPricing(),
+      from: deliveryPoint === undefined ? this.address.deliveryPoint$.pipe(take(1)) : of(deliveryPoint),
+    }).pipe(map(({ tailors, pricing, from }) => tailors.map((t) => toTailor(t, pricing, from))));
   }
 
-  public refreshTailors(): Observable<TopRatedTailor[]> {
-    this.tailors$ = undefined;
+  public refreshTailors(): Observable<Tailor[]> {
+    this.mockData.invalidate(this.tailorsPath);
+    this.mockData.invalidate(this.pricingPath);
     return this.getTailors();
   }
 
-  private getFallbackTailors(): TopRatedTailor[] {
-    return [
-      {
-        id: 'tailor_rajesh',
-        name: 'Master Rajesh',
-        specialty: 'Suits, Shirts & Kurtas',
-        experience: '18+ yrs exp',
-        rating: 4.9,
-        distance: '1.2 km away',
-        location: 'Tajganj, Agra',
-        imageUrl: 'assets/images/home/tailor_expert_1.jpg',
-        availability: 'Available Today',
-        badge: 'Top Rated',
-      },
-      {
-        id: 'tailor_ananya',
-        name: 'Ananya Boutique',
-        specialty: "Women's Ethnic & Blouses",
-        experience: '12+ yrs exp',
-        rating: 4.8,
-        distance: '2.4 km away',
-        location: 'Sanjay Place, Agra',
-        imageUrl: 'assets/images/home/service_without_fabric.jpg',
-        availability: 'Next Slot: Tomorrow',
-        badge: 'Designer Studio',
-      },
-    ];
+  /** All stitching price records (active and inactive), in rupees. */
+  public getTailorPricing(): Observable<TailorPricing[]> {
+    return this.mockData
+      .load<TailorPricingDto[]>(this.pricingPath, [])
+      .pipe(map((records) => records.map(toTailorPricing)));
   }
 }

@@ -1,18 +1,23 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { IonContent, NavController } from '@ionic/angular';
-import { map } from 'rxjs';
+import { map, of, switchMap } from 'rxjs';
 import { TailorService } from '../../../../core/services/tailor.service';
 import { TailorAssignmentService } from '../../../../core/services/tailor-assignment.service';
-import { TopRatedTailor } from '../../../../core/models/home.models';
+import { AddressService } from '../../../../core/services/address.service';
+import { formatAddressInline } from '../../../../core/utils/address.utils';
+import { sortByDistance } from '../../../../core/utils/geo.utils';
+import { Tailor } from '../../../../core/models/tailor.models';
+import { TailorQuote } from '../../../../core/models/stitching-schedule.models';
 
 @Component({
   selector: 'app-tailor-list',
   templateUrl: './tailor-list.page.html',
   styleUrls: ['./tailor-list.page.scss'],
   standalone: true,
-  imports: [IonContent],
+  imports: [IonContent, DecimalPipe, DatePipe],
 })
 export class TailorListPage implements OnInit {
   private readonly router = inject(Router);
@@ -20,6 +25,16 @@ export class TailorListPage implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly navCtrl = inject(NavController);
   private readonly assignment = inject(TailorAssignmentService);
+  private readonly addressService = inject(AddressService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  /** Delivery address: the reference point of the distances shown (AddressService). */
+  public readonly deliveryAddress = toSignal(this.addressService.selectedAddress$, { initialValue: null });
+  public readonly deliveryAddressText = computed(() => {
+    const a = this.deliveryAddress();
+    return a ? formatAddressInline(a) : '';
+  });
+  public readonly hasDeliveryPoint = computed(() => !!this.deliveryAddress()?.coordinates);
 
   /**
    * Pick mode: opened from the Shopping Bag's "Book Tailor" (?assign=manual)
@@ -33,8 +48,19 @@ export class TailorListPage implements OnInit {
   );
   public readonly isPicking = computed(() => this.pickCount() > 0);
 
-  public readonly tailors = signal<TopRatedTailor[]>([]);
-  public readonly filteredTailors = signal<TopRatedTailor[]>([]);
+  /**
+   * Pick mode: each tailor's stitching total and tentative delivery date for the
+   * selected cards (TailorAssignmentService.getTailorQuotes), keyed by tailorId.
+   */
+  public readonly quotes = toSignal(
+    this.route.queryParamMap.pipe(
+      switchMap((p) => (p.get('assign') === 'manual' ? this.assignment.getTailorQuotes() : of(new Map<string, TailorQuote>())))
+    ),
+    { initialValue: new Map<string, TailorQuote>() }
+  );
+
+  public readonly tailors = signal<Tailor[]>([]);
+  public readonly filteredTailors = signal<Tailor[]>([]);
   public readonly selectedFilter = signal<string>('all');
   public readonly searchQuery = signal<string>('');
   public readonly isLoading = signal<boolean>(true);
@@ -50,18 +76,24 @@ export class TailorListPage implements OnInit {
     this.loadTailors();
   }
 
+  /** Loads the tailors with their distance from the delivery address; reloads when the address changes. */
   public loadTailors(): void {
     this.isLoading.set(true);
-    this.tailorService.getTailors().subscribe({
-      next: (data) => {
-        this.tailors.set(data);
-        this.applyFilter();
-        this.isLoading.set(false);
-      },
-      error: () => {
-        this.isLoading.set(false);
-      },
-    });
+    this.addressService.deliveryPoint$
+      .pipe(
+        switchMap((point) => this.tailorService.getTailors(point)),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe({
+        next: (data) => {
+          this.tailors.set(data);
+          this.applyFilter();
+          this.isLoading.set(false);
+        },
+        error: () => {
+          this.isLoading.set(false);
+        },
+      });
   }
 
   public onSearchInput(event: Event): void {
@@ -95,9 +127,7 @@ export class TailorListPage implements OnInit {
           t.specialty.toLowerCase().includes('kurta')
       );
     } else if (filter === 'express') {
-      result = result.filter((t) =>
-        t.availability?.toLowerCase().includes('today')
-      );
+      result = result.filter((t) => t.availability.status === 'available_today');
     }
 
     if (query) {
@@ -109,7 +139,8 @@ export class TailorListPage implements OnInit {
       );
     }
 
-    this.filteredTailors.set(result);
+    // Nearest first when distances are known (tailors without one keep their order at the end).
+    this.filteredTailors.set(sortByDistance(result));
   }
 
   public onGoBack(): void {
@@ -121,7 +152,8 @@ export class TailorListPage implements OnInit {
   }
 
   /** Book Tailor: assigns this tailor to the selected bag cards and returns to the bag. */
-  public onPickTailor(tailor: TopRatedTailor): void {
+  public onPickTailor(tailor: Tailor): void {
+    if (tailor.deliveryArea === 'outside') return; // does not deliver to the selected address
     this.assignment.assignTailor(tailor.id).subscribe(() => this.navCtrl.navigateBack('/bag'));
   }
 

@@ -1,4 +1,5 @@
-import { BagBillBreakdown, BagItemPricing, TailorPricing } from '../models/bag-pricing.models';
+import { BagBillBreakdown, BagItemPricing, ResolvedStitchingPrice, TailorPricing } from '../models/bag-pricing.models';
+import { ArticleStitchingStandard } from '../models/stitching-schedule.models';
 import { BagCharges, BagLine } from '../models/bag.models';
 import { TailorAssignment } from '../models/tailor-assignment.models';
 
@@ -20,6 +21,9 @@ export function toMinorUnits(amount: number): number {
 export function fromMinorUnits(minor: number): number {
   return minor / 100;
 }
+
+/** A finite, non-negative number. */
+const isValidAmount = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n) && n >= 0;
 
 /** Exact sum of amounts. */
 export function sumAmounts(amounts: readonly number[]): number {
@@ -66,9 +70,7 @@ export function findTailorPricing(
       p.isActive &&
       p.tailorId === tailorId &&
       p.articleId === articleId &&
-      typeof p.stitchingPrice === 'number' &&
-      Number.isFinite(p.stitchingPrice) &&
-      p.stitchingPrice >= 0
+      isValidAmount(p.stitchingPrice)
   );
 }
 
@@ -77,15 +79,49 @@ export function findStitchingPrice(pricing: readonly TailorPricing[], tailorId: 
   return findTailorPricing(pricing, tailorId, articleId)?.stitchingPrice ?? null;
 }
 
+/** Active, valid stitching standard (master record) of an article, or undefined. */
+export function findStitchingStandard(
+  standards: readonly ArticleStitchingStandard[],
+  articleId: string
+): ArticleStitchingStandard | undefined {
+  return standards.find((s) => s.isActive && s.articleId === articleId);
+}
+
+/**
+ * The stitching price a tailor charges for one piece of an article:
+ * 1. the tailor's active price record → source `tailor`;
+ * 2. the tailor has a record for the article, but none is active → null
+ *    (the tailor does not stitch it; never fall back to another price);
+ * 3. the tailor has no record for the article → the article's active standard
+ *    price, source `standard`;
+ * 4. no standard either → null.
+ */
+export function resolveStitchingPrice(
+  pricing: readonly TailorPricing[],
+  standards: readonly ArticleStitchingStandard[],
+  tailorId: string,
+  articleId: string
+): ResolvedStitchingPrice | null {
+  const own = findTailorPricing(pricing, tailorId, articleId);
+  if (own) return { price: own.stitchingPrice, source: 'tailor' };
+  if (pricing.some((p) => p.tailorId === tailorId && p.articleId === articleId)) return null;
+  const standard = findStitchingStandard(standards, articleId);
+  return standard && isValidAmount(standard.standardStitchingPrice)
+    ? { price: standard.standardStitchingPrice, source: 'standard' }
+    : null;
+}
+
 /** Price breakdown of one confirmed line with its (optional) assignment. */
 export function priceBagItem(
   line: Pick<BagLine, 'entryId' | 'articleId' | 'quantity' | 'unitPrice'> & { articleId: string },
   assignment: Pick<TailorAssignment, 'tailorId'> | undefined,
-  pricing: readonly TailorPricing[]
+  pricing: readonly TailorPricing[],
+  standards: readonly ArticleStitchingStandard[]
 ): BagItemPricing {
   const fabricTotal = calculateFabricTotal(line.unitPrice, line.quantity);
   const tailorId = assignment?.tailorId ?? null;
-  const stitchingUnitPrice = tailorId ? findStitchingPrice(pricing, tailorId, line.articleId) : null;
+  const resolved = tailorId ? resolveStitchingPrice(pricing, standards, tailorId, line.articleId) : null;
+  const stitchingUnitPrice = resolved?.price ?? null;
   const stitchingTotal = calculateStitchingTotal(stitchingUnitPrice, line.quantity);
   return {
     cartItemId: line.entryId,
@@ -95,6 +131,7 @@ export function priceBagItem(
     fabricTotal,
     tailorId,
     stitchingUnitPrice,
+    stitchingPriceSource: resolved?.source ?? null,
     stitchingTotal,
     itemTotal: calculateItemTotal(fabricTotal, stitchingTotal),
     stitchingStatus: !tailorId ? 'unassigned' : stitchingUnitPrice === null ? 'unavailable' : 'priced',
@@ -110,12 +147,13 @@ export function buildBillBreakdown(
   lines: readonly BagLine[],
   assignments: readonly Pick<TailorAssignment, 'cartItemId' | 'tailorId'>[],
   pricing: readonly TailorPricing[],
+  standards: readonly ArticleStitchingStandard[],
   charges: BagCharges
 ): BagBillBreakdown {
   const byLine = new Map(assignments.map((a) => [a.cartItemId, a]));
   const items = lines
     .filter((l): l is BagLine & { articleId: string } => l.selectionStatus === 'confirmed' && l.articleId !== null)
-    .map((l) => priceBagItem(l, byLine.get(l.entryId), pricing));
+    .map((l) => priceBagItem(l, byLine.get(l.entryId), pricing, standards));
   const count = (status: BagItemPricing['stitchingStatus']) => items.filter((i) => i.stitchingStatus === status).length;
   const hasItems = items.length > 0;
   return {

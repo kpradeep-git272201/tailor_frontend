@@ -189,11 +189,28 @@ describe('AuthService', () => {
       expect(service.isAuthenticated()).toBe(true);
       expect(service.currentUser()?.mobileNumber).toBe('9999999999');
       expect(service.currentUser()?.name).toBe('Test Tailor User');
+      const saved = JSON.parse(localStorage.getItem('tailor_app_session')!);
+      expect(saved.expiresAt).toMatch(/^\d{4}-\d{2}-\d{2}T.*Z$/); // ISO 8601 UTC
       vi.useRealTimers();
     });
   });
 
   describe('logout and session', () => {
+    const session = (expiresAt: unknown) =>
+      localStorage.setItem('tailor_app_session', JSON.stringify({ token: 't', user: mockData.mockUser, expiresAt }));
+
+    it('should accept an unexpired ISO session and reject an expired one', () => {
+      session(new Date(Date.now() + 60_000).toISOString());
+      expect(service.isAuthenticated()).toBe(true);
+      session(new Date(Date.now() - 60_000).toISOString());
+      expect(service.isAuthenticated()).toBe(false);
+    });
+
+    it('should still read sessions saved with expiresAt in epoch milliseconds', () => {
+      session(Date.now() + 60_000);
+      expect(service.isAuthenticated()).toBe(true);
+    });
+
     it('should clear session and current user on logout', () => {
       service.logout();
       expect(service.currentUser()).toBeNull();

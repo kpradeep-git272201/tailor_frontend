@@ -1,5 +1,5 @@
 {
   "currency": "INR",
-  "deliveryCharge": 0,
-  "handlingCharge": 9
+  "deliveryChargeMinor": 0,
+  "handlingChargeMinor": 900
 }

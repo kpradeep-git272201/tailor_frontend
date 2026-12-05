@@ -51,48 +51,12 @@
       "route": "/custom-stitching"
     }
   ],
-  "topRatedFabrics": [
-    {
-      "id": "fab_cotton",
-      "name": "Cotton",
-      "subtitle": "Premium Quality",
-      "rating": 4.9,
-      "imageUrl": "assets/images/home/fabric_cotton_blue.jpg",
-      "imageAlt": "Royal Blue Cotton Fabric",
-      "startingPrice": 499
-    },
-    {
-      "id": "fab_silk",
-      "name": "Silk",
-      "subtitle": "Premium Quality",
-      "rating": 4.8,
-      "imageUrl": "assets/images/home/fabric_silk_green.jpg",
-      "imageAlt": "Emerald Green Silk Fabric",
-      "startingPrice": 1299
-    }
+  "topRatedFabricIds": [
+    "pf_cotton",
+    "pf_silk"
   ],
-  "topRatedTailors": [
-    {
-      "id": "tailor_rajesh",
-      "name": "Master Rajesh",
-      "specialty": "Suits, Shirts & Kurtas",
-      "experience": "18+ yrs exp",
-      "rating": 4.9,
-      "distance": "1.2 km away",
-      "imageUrl": "assets/images/home/tailor_expert_1.jpg",
-      "imageAlt": "Master Rajesh Tailor",
-      "availability": "Available Today"
-    },
-    {
-      "id": "tailor_ananya",
-      "name": "Ananya Boutique",
-      "specialty": "Women's Ethnic & Blouses",
-      "experience": "12+ yrs exp",
-      "rating": 4.8,
-      "distance": "2.4 km away",
-      "imageUrl": "assets/images/home/service_without_fabric.jpg",
-      "imageAlt": "Ananya Boutique",
-      "availability": "Next Slot: Tomorrow"
-    }
+  "topRatedTailorIds": [
+    "tailor_rajesh",
+    "tailor_ananya"
   ]
 }

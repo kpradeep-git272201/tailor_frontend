@@ -1,3 +1,6 @@
+import { PremiumFabric } from './fabric.models';
+import { Tailor } from './tailor.models';
+
 export interface HomeLocation {
   city: string;
   state?: string;
@@ -23,43 +26,13 @@ export interface HomeServiceCard {
   route: string;
 }
 
-export interface TopRatedFabric {
-  id: string;
-  name: string;
-  subtitle: string;
-  rating: number;
-  imageUrl: string;
-  imageAlt?: string;
-  startingPrice?: number;
-  material?: string;
-  reviewCount?: number;
-  tag?: string;
-  colors?: string[];
-}
-
-export interface TopRatedTailor {
-  id: string;
-  name: string;
-  specialty: string;
-  experience: string;
-  rating: number;
-  distance: string;
-  imageUrl: string;
-  imageAlt?: string;
-  availability?: string;
-  location?: string;
-  reviewCount?: number;
-  startingPrice?: number;
-  /** Phone shown on assigned bag cards. */
-  contactNumber?: string;
-  badge?: string;
-}
-
 export interface HomeData {
   location: HomeLocation;
   searchPlaceholder: string;
   banners: HomeBanner[];
   services: HomeServiceCard[];
-  topRatedFabrics: TopRatedFabric[];
-  topRatedTailors: TopRatedTailor[];
+  /** Resolved by HomeService from the feed's topRatedFabricIds. */
+  topRatedFabrics: PremiumFabric[];
+  /** Resolved by HomeService from the feed's topRatedTailorIds. */
+  topRatedTailors: Tailor[];
 }

@@ -11,7 +11,8 @@ export interface UserProfile {
 export interface AuthSession {
   token: string;
   user: UserProfile;
-  expiresAt: number;
+  /** ISO 8601 UTC timestamp. */
+  expiresAt: string;
 }
 
 export interface AuthMockData {

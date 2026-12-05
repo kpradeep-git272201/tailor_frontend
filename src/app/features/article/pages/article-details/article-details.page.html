@@ -101,7 +101,7 @@
               role="radio"
               [class.selected]="selected"
               [attr.aria-checked]="selected"
-              [attr.aria-label]="variant.colorName ?? d.fabric.name"
+              [attr.aria-label]="variant.colorName || d.fabric.name"
               (click)="onSelectVariant(variant)"
             >
               <img [src]="variant.images[0]?.url" alt="" (error)="onImageError($event)" />
@@ -157,9 +157,6 @@
           }
           @if (selectedVariant()?.colorName) {
             <div class="spec-row"><dt>Color</dt><dd>{{ selectedVariant()?.colorName }}</dd></div>
-          }
-          @if (d.category?.pricePerMeter; as pricePerMeter) {
-            <div class="spec-row"><dt>Fabric price</dt><dd>₹{{ pricePerMeter }} / meter</dd></div>
           }
         </dl>
       </section>

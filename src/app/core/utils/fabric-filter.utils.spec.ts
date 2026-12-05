@@ -10,10 +10,10 @@ import {
 
 describe('fabric filter utils', () => {
   const fabrics: Fabric[] = [
-    { id: 'f1', articleId: 'a', categoryId: 'cotton', name: 'Mint Shirt', tag: 'Popular' },
-    { id: 'f2', articleId: 'a', categoryId: 'cotton', name: 'White Shirt' },
-    { id: 'f3', articleId: 'a', categoryId: 'linen', name: 'Oxford Blue' },
-    { id: 'f4', articleId: 'a', categoryId: 'silk', name: 'Ivory Silk' },
+    { id: 'f1', articleId: 'a', categoryId: 'cotton', name: 'Mint Shirt', tag: 'Popular', price: 0 },
+    { id: 'f2', articleId: 'a', categoryId: 'cotton', name: 'White Shirt', price: 0 },
+    { id: 'f3', articleId: 'a', categoryId: 'linen', name: 'Oxford Blue', price: 0 },
+    { id: 'f4', articleId: 'a', categoryId: 'silk', name: 'Ivory Silk', price: 0 },
   ];
   const ids = (list: Fabric[]) => list.map((f) => f.id);
 

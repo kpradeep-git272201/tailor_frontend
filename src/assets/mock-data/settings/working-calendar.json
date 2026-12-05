@@ -1,0 +1,36 @@
+{
+  "businessWorkingDays": [
+    "mon",
+    "tue",
+    "wed",
+    "thu",
+    "fri",
+    "sat"
+  ],
+  "holidays": [
+    {
+      "id": "hol_2026_christmas",
+      "date": "2026-12-25",
+      "name": "Christmas"
+    },
+    {
+      "id": "hol_2027_new_year",
+      "date": "2027-01-01",
+      "name": "New Year"
+    },
+    {
+      "id": "hol_2027_republic_day",
+      "date": "2027-01-26",
+      "name": "Republic Day"
+    }
+  ],
+  "tailorLeaves": [
+    {
+      "id": "tl_ananya_dec",
+      "tailorId": "tailor_ananya",
+      "startDate": "2026-12-14",
+      "endDate": "2026-12-16",
+      "reason": "Personal leave"
+    }
+  ]
+}

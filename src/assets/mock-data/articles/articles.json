@@ -2,9 +2,7 @@
   {
     "id": "art_shirt",
     "name": "Shirt",
-    "image": "assets/images/articles/shirt.jpg",
     "category": "shirts",
-    "startingPrice": 399,
     "categoryIds": [
       "cotton",
       "linen",
@@ -13,19 +11,20 @@
       "polyester",
       "denim"
     ],
+    "imageUrl": "assets/images/articles/shirt.jpg",
     "banner": {
       "id": "promo_shirt_summer_winter",
       "title": "Summer vs Winter on Tailoring Services",
       "subtext": "Tailored perfection in 48 hours",
-      "image": "assets/images/articles/summer_winter_banner_ref.png"
-    }
+      "imageUrl": "assets/images/articles/summer_winter_banner_ref.png"
+    },
+    "createdAt": "2026-10-17T08:00:00Z",
+    "updatedAt": "2026-10-17T08:00:00Z"
   },
   {
     "id": "art_pant",
     "name": "Pant",
-    "image": "assets/images/articles/pant.jpg",
     "category": "pants",
-    "startingPrice": 499,
     "categoryIds": [
       "cotton",
       "linen",
@@ -33,83 +32,90 @@
       "denim",
       "polyester"
     ],
+    "imageUrl": "assets/images/articles/pant.jpg",
     "banner": {
       "id": "promo_pant_summer_winter",
       "title": "Summer vs Winter on Tailoring Services",
       "subtext": "Custom fit trousers & chinos",
-      "image": "assets/images/articles/summer_winter_banner_ref.png"
-    }
+      "imageUrl": "assets/images/articles/summer_winter_banner_ref.png"
+    },
+    "createdAt": "2026-10-17T08:00:00Z",
+    "updatedAt": "2026-10-17T08:00:00Z"
   },
   {
     "id": "art_kurta",
     "name": "Kurta",
-    "image": "assets/images/articles/kurta.jpg",
     "category": "kurta",
-    "startingPrice": 599,
     "categoryIds": [
       "cotton",
       "silk",
       "linen"
     ],
+    "imageUrl": "assets/images/articles/kurta.jpg",
     "banner": {
       "id": "promo_kurta_summer_winter",
       "title": "Summer vs Winter on Tailoring Services",
       "subtext": "Traditional festive & casual cuts",
-      "image": "assets/images/articles/summer_winter_banner_ref.png"
-    }
+      "imageUrl": "assets/images/articles/summer_winter_banner_ref.png"
+    },
+    "createdAt": "2026-10-17T08:00:00Z",
+    "updatedAt": "2026-10-17T08:00:00Z"
   },
   {
     "id": "art_blouse",
     "name": "Blouse",
-    "image": "assets/images/articles/blouse.jpg",
     "category": "blouse",
-    "startingPrice": 699,
     "categoryIds": [
       "silk",
       "cotton",
       "polyester"
     ],
+    "imageUrl": "assets/images/articles/blouse.jpg",
     "banner": {
       "id": "promo_blouse_summer_winter",
       "title": "Summer vs Winter on Tailoring Services",
       "subtext": "Designer blouse cutting & latkans",
-      "image": "assets/images/articles/summer_winter_banner_ref.png"
-    }
+      "imageUrl": "assets/images/articles/summer_winter_banner_ref.png"
+    },
+    "createdAt": "2026-10-17T08:00:00Z",
+    "updatedAt": "2026-10-17T08:00:00Z"
   },
   {
     "id": "art_suit",
     "name": "Suit",
-    "image": "assets/images/articles/suit.jpg",
     "category": "suit",
-    "startingPrice": 2499,
     "categoryIds": [
       "wool",
       "linen",
       "silk"
     ],
+    "imageUrl": "assets/images/articles/suit.jpg",
     "banner": {
       "id": "promo_suit_summer_winter",
       "title": "Summer vs Winter on Tailoring Services",
       "subtext": "2-piece & 3-piece bespoke tailoring",
-      "image": "assets/images/articles/summer_winter_banner_ref.png"
-    }
+      "imageUrl": "assets/images/articles/summer_winter_banner_ref.png"
+    },
+    "createdAt": "2026-10-17T08:00:00Z",
+    "updatedAt": "2026-10-17T08:00:00Z"
   },
   {
     "id": "art_sherwani",
     "name": "Sherwani",
-    "image": "assets/images/articles/sherwani.jpg",
     "category": "sherwani",
-    "startingPrice": 3499,
     "categoryIds": [
       "silk",
       "wool",
       "cotton"
     ],
+    "imageUrl": "assets/images/articles/sherwani.jpg",
     "banner": {
       "id": "promo_sherwani_summer_winter",
       "title": "Summer vs Winter on Tailoring Services",
       "subtext": "Royal Groom Wedding Couture",
-      "image": "assets/images/articles/summer_winter_banner_ref.png"
-    }
+      "imageUrl": "assets/images/articles/summer_winter_banner_ref.png"
+    },
+    "createdAt": "2026-10-17T08:00:00Z",
+    "updatedAt": "2026-10-17T08:00:00Z"
   }
 ]

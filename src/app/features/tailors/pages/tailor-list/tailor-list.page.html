@@ -25,6 +25,11 @@
         <span class="pick-text">
           <strong>Choose a tailor</strong>
           for {{ pickCount() }} selected {{ pickCount() === 1 ? 'article' : 'articles' }} in your bag
+          @if (deliveryAddressText()) {
+            <small class="pick-address">Delivering to {{ deliveryAddressText() }}</small>
+          } @else {
+            <small class="pick-address">Add a delivery address in your bag to see distances</small>
+          }
         </span>
       </section>
     }
@@ -66,7 +71,9 @@
     <!-- Tailors Catalog Grid -->
     <main class="tailors-catalog-section">
       <div class="catalog-summary">
-        <span class="count-text">Showing {{ filteredTailors().length }} expert tailors in Agra</span>
+        <span class="count-text">
+          Showing {{ filteredTailors().length }} expert tailors{{ hasDeliveryPoint() ? ' near your delivery address' : '' }}
+        </span>
       </div>
 
       <div class="tailors-grid">
@@ -75,7 +82,7 @@
             <div class="tailor-media">
               <img
                 [src]="tailor.imageUrl"
-                [alt]="tailor.name"
+                [alt]="tailor.imageAlt"
                 class="tailor-img"
                 loading="lazy"
               />
@@ -96,9 +103,14 @@
               </div>
               <p class="tailor-spec">{{ tailor.specialty }}</p>
               <div class="tailor-meta-row">
-                <span class="tailor-exp">{{ tailor.experience }}</span>
-                <span class="meta-dot">&bull;</span>
-                <span class="tailor-dist">{{ tailor.distance }}</span>
+                <span class="tailor-exp">{{ tailor.experienceLabel }}</span>
+                @if (tailor.distanceLabel) {
+                  <span class="meta-dot">&bull;</span>
+                  <span class="tailor-dist">{{ tailor.distanceLabel }}</span>
+                } @else if (deliveryAddress()) {
+                  <span class="meta-dot">&bull;</span>
+                  <span class="tailor-dist unknown">Distance unavailable</span>
+                }
               </div>
               @if (tailor.location) {
                 <p class="tailor-location">
@@ -108,12 +120,41 @@
                   <span>{{ tailor.location }}</span>
                 </p>
               }
-              @if (tailor.availability) {
-                <div class="availability-chip">{{ tailor.availability }}</div>
+              @if (tailor.availabilityLabel) {
+                <div class="availability-chip">{{ tailor.availabilityLabel }}</div>
               }
               @if (isPicking()) {
-                <button type="button" class="select-tailor-btn" (click)="onPickTailor(tailor)" [attr.aria-label]="'Select ' + tailor.name">
-                  Select Tailor
+                @if (quotes().get(tailor.id); as quote) {
+                  <dl class="pick-quote">
+                    <div>
+                      <dt>Stitching</dt>
+                      <dd class="quote-price">
+                        {{ quote.unpricedCount === quote.lineCount ? 'Not offered' : '₹' + (quote.stitchingTotal | number) }}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Delivery by</dt>
+                      <dd class="quote-date">{{ quote.deliveryDate ? (quote.deliveryDate | date: 'd MMM y') : 'To be confirmed' }}</dd>
+                    </div>
+                  </dl>
+                  @if (quote.standardRateCount) {
+                    <p class="pick-quote-note">Standard rate for {{ quote.standardRateCount }} {{ quote.standardRateCount === 1 ? 'article' : 'articles' }}</p>
+                  }
+                  @if (quote.unpricedCount && quote.unpricedCount < quote.lineCount) {
+                    <p class="pick-quote-note warn">Does not stitch {{ quote.unpricedCount }} of the selected articles</p>
+                  }
+                }
+                @if (tailor.deliveryArea === 'outside') {
+                  <p class="pick-quote-note warn out-of-area">Does not deliver to your address</p>
+                }
+                <button
+                  type="button"
+                  class="select-tailor-btn"
+                  (click)="onPickTailor(tailor)"
+                  [disabled]="tailor.deliveryArea === 'outside'"
+                  [attr.aria-label]="'Select ' + tailor.name"
+                >
+                  {{ tailor.deliveryArea === 'outside' ? 'Outside Delivery Area' : 'Select Tailor' }}
                 </button>
               }
             </div>

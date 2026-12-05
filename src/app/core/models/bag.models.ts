@@ -34,7 +34,7 @@ export interface BagEntry {
   addedAt: string;
 }
 
-/** Bill settings (assets/mock-data/bag/bag-charges.json). */
+/** Bill settings in rupees (bag/bag-charges.json sends paise: BagChargesDto). */
 export interface BagCharges {
   currency: string;
   deliveryCharge: number;

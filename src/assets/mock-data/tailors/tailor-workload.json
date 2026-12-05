@@ -1,0 +1,26 @@
+[
+  {
+    "id": "tw_rajesh",
+    "tailorId": "tailor_rajesh",
+    "pendingHours": 12,
+    "updatedAt": "2026-10-17T08:00:00Z"
+  },
+  {
+    "id": "tw_ananya",
+    "tailorId": "tailor_ananya",
+    "pendingHours": 4,
+    "updatedAt": "2026-10-17T08:00:00Z"
+  },
+  {
+    "id": "tw_vikram",
+    "tailorId": "tailor_vikram",
+    "pendingHours": 40,
+    "updatedAt": "2026-10-17T08:00:00Z"
+  },
+  {
+    "id": "tw_modern_cut",
+    "tailorId": "tailor_modern_cut",
+    "pendingHours": 0,
+    "updatedAt": "2026-10-17T08:00:00Z"
+  }
+]

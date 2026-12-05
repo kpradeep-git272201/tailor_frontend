@@ -55,7 +55,7 @@
               >
                 <ion-thumbnail class="articles checked">
                   <img
-                    [src]="category.image"
+                    [src]="category.imageUrl"
                     [alt]="category.name"
                     class="material-img"
                     loading="lazy"
@@ -91,7 +91,7 @@
     <section class="promo-banner-section">
       <div class="promo-banner-card" (click)="onSelectTab('fabric')">
         <img
-          [src]="article()?.banner?.image || 'assets/images/articles/summer_winter_banner_ref.png'"
+          [src]="article()?.banner?.imageUrl || 'assets/images/articles/summer_winter_banner_ref.png'"
           [alt]="article()?.banner?.title || 'Summer vs Winter on Tailoring Services'"
           class="promo-banner-img"
           (error)="onImageError($event, 'assets/images/articles/summer_winter_banner_ref.png')"

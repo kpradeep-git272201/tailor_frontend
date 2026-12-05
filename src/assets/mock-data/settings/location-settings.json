@@ -1,0 +1,14 @@
+{
+  "autoDetectWhenNoAddress": true,
+  "geolocation": {
+    "enableHighAccuracy": true,
+    "timeoutMs": 15000,
+    "maximumAgeMs": 300000
+  },
+  "reverseGeocoding": {
+    "provider": "nominatim",
+    "endpoint": "https://nominatim.openstreetmap.org/reverse",
+    "language": "en"
+  },
+  "defaultCountryCode": "IN"
+}

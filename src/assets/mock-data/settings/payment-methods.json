@@ -1,0 +1,19 @@
+{
+  "methods": [
+    {
+      "id": "online",
+      "label": "Online Payment",
+      "description": "UPI, cards or net banking",
+      "isEnabled": true
+    },
+    {
+      "id": "cod",
+      "label": "Cash on Delivery",
+      "description": "Pay in cash when your order is delivered",
+      "isEnabled": true
+    }
+  ],
+  "gateway": {
+    "provider": null
+  }
+}

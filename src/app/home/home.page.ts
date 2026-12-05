@@ -10,9 +10,9 @@ import {
   HomeBanner,
   HomeData,
   HomeServiceCard,
-  TopRatedFabric,
-  TopRatedTailor,
 } from '../core/models/home.models';
+import { PremiumFabric } from '../core/models/fabric.models';
+import { Tailor } from '../core/models/tailor.models';
 
 @Component({
   selector: 'app-home',
@@ -188,11 +188,11 @@ export class HomePage implements OnInit, OnDestroy {
     }
   }
 
-  public onSelectFabric(fabric: TopRatedFabric): void {
+  public onSelectFabric(fabric: PremiumFabric): void {
     this.router.navigate(['/fabrics']);
   }
 
-  public onSelectTailor(tailor: TopRatedTailor): void {
+  public onSelectTailor(tailor: Tailor): void {
     this.router.navigate(['/tailors']);
   }
 

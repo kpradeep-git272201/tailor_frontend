@@ -2,7 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { Router, ActivatedRoute } from '@angular/router';
 import { IonContent } from '@ionic/angular';
 import { FabricService } from '../../../../core/services/fabric.service';
-import { TopRatedFabric } from '../../../../core/models/home.models';
+import { PremiumFabric } from '../../../../core/models/fabric.models';
 
 @Component({
   selector: 'app-fabric-list',
@@ -16,8 +16,8 @@ export class FabricListPage implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly fabricService = inject(FabricService);
 
-  public readonly fabrics = signal<TopRatedFabric[]>([]);
-  public readonly filteredFabrics = signal<TopRatedFabric[]>([]);
+  public readonly fabrics = signal<PremiumFabric[]>([]);
+  public readonly filteredFabrics = signal<PremiumFabric[]>([]);
   public readonly selectedCategory = signal<string>('all');
   public readonly searchQuery = signal<string>('');
   public readonly isLoading = signal<boolean>(true);
@@ -70,12 +70,7 @@ export class FabricListPage implements OnInit {
     const cat = this.selectedCategory();
 
     if (cat !== 'all') {
-      result = result.filter(
-        (f) =>
-          f.name.toLowerCase().includes(cat) ||
-          f.subtitle.toLowerCase().includes(cat) ||
-          (f.material && f.material.toLowerCase().includes(cat))
-      );
+      result = result.filter((f) => f.categoryId === cat);
     }
 
     if (query) {

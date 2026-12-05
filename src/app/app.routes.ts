@@ -62,6 +62,23 @@ export const routes: Routes = [
       import('./features/bag/pages/shopping-bag/shopping-bag.page').then((m) => m.ShoppingBagPage),
   },
   {
+    path: 'addresses',
+    loadComponent: () =>
+      import('./features/address/pages/address-book/address-book.page').then((m) => m.AddressBookPage),
+  },
+  {
+    path: 'checkout/review',
+    loadComponent: () =>
+      import('./features/checkout/pages/order-review/order-review.page').then((m) => m.OrderReviewPage),
+  },
+  {
+    path: 'orders/:id/confirmation',
+    loadComponent: () =>
+      import('./features/checkout/pages/order-confirmation/order-confirmation.page').then(
+        (m) => m.OrderConfirmationPage
+      ),
+  },
+  {
     path: '**',
     redirectTo: 'login',
   },

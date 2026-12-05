@@ -1,5 +1,6 @@
 import { Article } from '../models/article.models';
 import {
+  BagArticleOption,
   BagCharges,
   BagEntry,
   BagGroup,
@@ -189,16 +190,19 @@ export function buildBagView(entries: readonly BagEntry[], catalog: BagCatalog):
     const article = entry.articleId === null ? undefined : articles.get(entry.articleId);
     if (!fabric || !variant || (entry.articleId !== null && !article)) continue;
 
+    // Only articles that offer the fabric's category can be stitched from it.
+    const compatible = catalog.articles.filter((a) => a.categoryIds.includes(fabric.categoryId));
     const taken = takenArticleIds(entries, entry.fabricId, entry.variantId, entry.id);
     const pendingSiblings = entries.filter(
       (e) => e.id !== entry.id && e.articleId === null && sameFabricAndColour(e, entry)
     ).length;
     // Articles still free for this fabric + colour once other confirmed lines,
     // this line itself and the open pending cards each take one.
-    const freeArticles = catalog.articles.length - taken.size - 1 - pendingSiblings;
+    const takenCompatible = compatible.filter((a) => taken.has(a.id)).length;
+    const freeArticles = compatible.length - takenCompatible - 1 - pendingSiblings;
 
     const cover = variant.images[0];
-    const unitPrice = fabric.price ?? 0;
+    const unitPrice = fabric.price;
     lines.push({
       entryId: entry.id,
       fabricId: fabric.id,
@@ -217,7 +221,7 @@ export function buildBagView(entries: readonly BagEntry[], catalog: BagCatalog):
       quantity: entry.quantity,
       lineTotal: calculateFabricTotal(unitPrice, entry.quantity),
       variants: variants.map((v) => ({ id: v.id, colorName: v.colorName, image: v.images[0]?.url ?? '' })),
-      articleOptions: catalog.articles.map((a) => ({ id: a.id, name: a.name, disabled: taken.has(a.id) })),
+      articleOptions: articleOptionsFor(compatible, article, taken),
       canAddMore: freeArticles > 0,
     });
   }
@@ -233,4 +237,18 @@ export function buildBagView(entries: readonly BagEntry[], catalog: BagCatalog):
   }
 
   return { lines, groups, totals: calculateBagTotals(lines, catalog.charges) };
+}
+
+/**
+ * The Article dropdown: articles that offer the fabric's category, plus the
+ * line's own article if an older bag saved one that is no longer compatible
+ * (so the line still shows what it is). Articles used by other lines are disabled.
+ */
+function articleOptionsFor(
+  compatible: readonly Article[],
+  current: Article | undefined,
+  taken: ReadonlySet<string>
+): BagArticleOption[] {
+  const list = current && !compatible.includes(current) ? [...compatible, current] : compatible;
+  return list.map((a) => ({ id: a.id, name: a.name, disabled: taken.has(a.id) }));
 }

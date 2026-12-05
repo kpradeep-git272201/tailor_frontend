@@ -1,0 +1,79 @@
+<section class="address-card" aria-labelledby="delivery-address-title">
+  <div class="address-head">
+    <span class="address-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+        <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 110-5 2.5 2.5 0 010 5z"/>
+      </svg>
+    </span>
+    <h2 class="address-title" id="delivery-address-title">Delivery Address</h2>
+    @if (address()) {
+      <button type="button" class="address-change" (click)="onChange()" aria-label="Change delivery address">Change</button>
+    }
+  </div>
+
+  @if (address() === undefined) {
+    <p class="address-status" role="status">Loading your address…</p>
+  } @else if (address(); as a) {
+    <p class="address-name">
+      <span class="address-label">{{ labelText() }}</span>
+      <strong>{{ a.recipientName || 'Name not added' }}</strong>
+    </p>
+    <div class="address-lines">
+      @for (line of lines(); track $index) {
+        <p class="address-line">{{ line }}</p>
+      }
+    </div>
+    @if (missing()) {
+      <p class="address-alert" role="alert">
+        Missing: {{ missing() }}.
+        <button type="button" class="address-link" (click)="onEdit(a)">Complete address</button>
+      </p>
+    } @else if (!a.coordinates) {
+      <p class="address-note">
+        Map location not set, so distances to tailors can't be shown.
+        <button type="button" class="address-link" (click)="onEdit(a)">Set location</button>
+      </p>
+    }
+  } @else {
+    @switch (detection().status) {
+      @case ('locating') {
+        <p class="address-status" role="status"><span class="spinner" aria-hidden="true"></span> Finding your current location…</p>
+      }
+      @case ('found') {
+        <p class="address-detected"><span>Current location</span> {{ detectedText() }}</p>
+        <div class="address-actions">
+          <button type="button" class="address-btn primary" (click)="onConfirmDetected()">Confirm address</button>
+          <button type="button" class="address-btn" (click)="onEnterManually()">Enter manually</button>
+        </div>
+      }
+      @case ('denied') {
+        <p class="address-alert" role="alert">Location access is turned off. Enter your address to see nearby tailors.</p>
+        <div class="address-actions">
+          <button type="button" class="address-btn primary" (click)="onEnterManually()">Enter address</button>
+        </div>
+      }
+      @case ('unsupported') {
+        <p class="address-alert" role="alert">Location isn't available on this device or connection. Please enter your address.</p>
+        <div class="address-actions">
+          <button type="button" class="address-btn primary" (click)="onEnterManually()">Enter address</button>
+        </div>
+      }
+      @case ('idle') {
+        <p class="address-note">Add a delivery address to see tailors near you.</p>
+        <div class="address-actions">
+          <button type="button" class="address-btn primary" (click)="onUseCurrentLocation()">Use current location</button>
+          <button type="button" class="address-btn" (click)="onEnterManually()">Enter address</button>
+        </div>
+      }
+      @default {
+        <!-- unavailable / timeout -->
+        <p class="address-alert" role="alert">We couldn't get your location. Check that location (GPS) is on, or enter your address.</p>
+        <div class="address-actions">
+          <button type="button" class="address-btn primary" (click)="onUseCurrentLocation()">Try again</button>
+          <button type="button" class="address-btn" (click)="onEnterManually()">Enter address</button>
+        </div>
+      }
+    }
+    <p class="address-privacy">Your location is used only to fill in your address and measure the distance to tailors.</p>
+  }
+</section>

@@ -3,20 +3,22 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { FabricService } from './fabric.service';
-import { TopRatedFabric } from '../models/home.models';
+import { PremiumFabricDto } from '../models/api.dto';
+import { PremiumFabric } from '../models/fabric.models';
 import { Fabric, FabricListItem, FabricVariantView } from '../models/fabric.models';
-import { MOCK, URLS } from '../testing/mock-catalog';
+import { FABRIC_DTOS, MOCK, URLS } from '../testing/mock-catalog';
 
 describe('FabricService', () => {
   let service: FabricService;
   let httpMock: HttpTestingController;
 
   const premiumUrl = 'assets/mock-data/fabric/premium-fabrics.json';
-  const premium: TopRatedFabric[] = [
-    { id: 'fab_cotton', name: 'Cotton', subtitle: 'Premium Quality', rating: 4.9, imageUrl: 'c.jpg' },
+  const premium: PremiumFabricDto[] = [
+    { id: 'pf_cotton', categoryId: 'cotton', name: 'Cotton', subtitle: 'Premium Quality', material: 'Cotton', rating: 4.9, reviewCount: 3,
+      imageUrl: 'c.jpg', imageAlt: 'Cotton', pricePerMeterMinor: 49950, isTrending: true, isFeatured: false, colors: ['Blue'] },
   ];
   const flushFabricData = () => {
-    httpMock.expectOne(URLS.fabrics).flush(MOCK.fabrics);
+    httpMock.expectOne(URLS.fabrics).flush(FABRIC_DTOS);
     httpMock.expectOne(URLS.variants).flush(MOCK.variants);
     httpMock.expectOne(URLS.images).flush(MOCK.images);
   };
@@ -65,7 +67,7 @@ describe('FabricService', () => {
   it('should get a fabric by id', () => {
     let result: Fabric | undefined;
     service.getFabricById('f3').subscribe((f) => (result = f));
-    httpMock.expectOne(URLS.fabrics).flush(MOCK.fabrics);
+    httpMock.expectOne(URLS.fabrics).flush(FABRIC_DTOS);
     expect(result?.name).toBe('Wool Pant');
   });
 
@@ -79,19 +81,20 @@ describe('FabricService', () => {
   });
 
   it('should load and cache the premium fabrics catalog, and refresh it', () => {
-    let result: TopRatedFabric[] | undefined;
+    let result: PremiumFabric[] | undefined;
     service.getPremiumFabrics().subscribe((f) => (result = f));
     httpMock.expectOne(premiumUrl).flush(premium);
     service.getPremiumFabrics().subscribe();
     httpMock.expectNone(premiumUrl);
-    expect(result).toEqual(premium);
+    const { pricePerMeterMinor, ...rest } = premium[0];
+    expect(result).toEqual([{ ...rest, pricePerMeter: pricePerMeterMinor / 100 }]); // paise → rupees (499.5)
 
     service.refreshPremiumFabrics().subscribe();
     httpMock.expectOne(premiumUrl).flush(premium);
   });
 
   it('should emit an empty catalog on HTTP failure', () => {
-    let result: TopRatedFabric[] | undefined;
+    let result: PremiumFabric[] | undefined;
     service.getPremiumFabrics().subscribe((f) => (result = f));
     httpMock.expectOne(premiumUrl).error(new ProgressEvent('Network error'));
     expect(result).toEqual([]);

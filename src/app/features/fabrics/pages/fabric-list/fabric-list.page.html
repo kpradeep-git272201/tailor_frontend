@@ -58,7 +58,7 @@
             <div class="fabric-media">
               <img
                 [src]="fabric.imageUrl"
-                [alt]="fabric.name"
+                [alt]="fabric.imageAlt"
                 class="fabric-img"
                 loading="lazy"
               />
@@ -74,8 +74,8 @@
             <div class="fabric-info">
               <div class="title-row">
                 <h2 class="fabric-title">{{ fabric.name }}</h2>
-                @if (fabric.startingPrice) {
-                  <span class="fabric-price">&#8377;{{ fabric.startingPrice }}/m</span>
+                @if (fabric.pricePerMeter) {
+                  <span class="fabric-price">&#8377;{{ fabric.pricePerMeter }}/m</span>
                 }
               </div>
               <p class="fabric-subtitle">{{ fabric.subtitle }}</p>

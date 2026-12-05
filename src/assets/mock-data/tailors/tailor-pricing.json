@@ -3,192 +3,240 @@
     "id": "tp_rajesh_shirt",
     "tailorId": "tailor_rajesh",
     "articleId": "art_shirt",
-    "stitchingPrice": 799,
+    "stitchingPriceMinor": 79900,
     "currency": "INR",
-    "isActive": true
+    "isActive": true,
+    "createdAt": "2026-10-17T08:00:00Z",
+    "updatedAt": "2026-10-17T08:00:00Z"
   },
   {
     "id": "tp_rajesh_pant",
     "tailorId": "tailor_rajesh",
     "articleId": "art_pant",
-    "stitchingPrice": 849,
+    "stitchingPriceMinor": 84900,
     "currency": "INR",
-    "isActive": true
+    "isActive": true,
+    "createdAt": "2026-10-17T08:00:00Z",
+    "updatedAt": "2026-10-17T08:00:00Z"
   },
   {
     "id": "tp_rajesh_kurta",
     "tailorId": "tailor_rajesh",
     "articleId": "art_kurta",
-    "stitchingPrice": 999,
+    "stitchingPriceMinor": 99900,
     "currency": "INR",
-    "isActive": true
+    "isActive": true,
+    "createdAt": "2026-10-17T08:00:00Z",
+    "updatedAt": "2026-10-17T08:00:00Z"
   },
   {
     "id": "tp_rajesh_blouse",
     "tailorId": "tailor_rajesh",
     "articleId": "art_blouse",
-    "stitchingPrice": 899,
+    "stitchingPriceMinor": 89900,
     "currency": "INR",
-    "isActive": true
+    "isActive": true,
+    "createdAt": "2026-10-17T08:00:00Z",
+    "updatedAt": "2026-10-17T08:00:00Z"
   },
   {
     "id": "tp_rajesh_suit",
     "tailorId": "tailor_rajesh",
     "articleId": "art_suit",
-    "stitchingPrice": 4499,
+    "stitchingPriceMinor": 449900,
     "currency": "INR",
-    "isActive": true
+    "isActive": true,
+    "createdAt": "2026-10-17T08:00:00Z",
+    "updatedAt": "2026-10-17T08:00:00Z"
   },
   {
     "id": "tp_rajesh_sherwani",
     "tailorId": "tailor_rajesh",
     "articleId": "art_sherwani",
-    "stitchingPrice": 5999,
+    "stitchingPriceMinor": 599900,
     "currency": "INR",
-    "isActive": true
+    "isActive": true,
+    "createdAt": "2026-10-17T08:00:00Z",
+    "updatedAt": "2026-10-17T08:00:00Z"
   },
   {
     "id": "tp_ananya_shirt",
     "tailorId": "tailor_ananya",
     "articleId": "art_shirt",
-    "stitchingPrice": 699,
+    "stitchingPriceMinor": 69900,
     "currency": "INR",
-    "isActive": true
+    "isActive": true,
+    "createdAt": "2026-10-17T08:00:00Z",
+    "updatedAt": "2026-10-17T08:00:00Z"
   },
   {
     "id": "tp_ananya_pant",
     "tailorId": "tailor_ananya",
     "articleId": "art_pant",
-    "stitchingPrice": 749,
+    "stitchingPriceMinor": 74900,
     "currency": "INR",
-    "isActive": true
+    "isActive": true,
+    "createdAt": "2026-10-17T08:00:00Z",
+    "updatedAt": "2026-10-17T08:00:00Z"
   },
   {
     "id": "tp_ananya_kurta",
     "tailorId": "tailor_ananya",
     "articleId": "art_kurta",
-    "stitchingPrice": 849,
+    "stitchingPriceMinor": 84900,
     "currency": "INR",
-    "isActive": true
+    "isActive": true,
+    "createdAt": "2026-10-17T08:00:00Z",
+    "updatedAt": "2026-10-17T08:00:00Z"
   },
   {
     "id": "tp_ananya_blouse",
     "tailorId": "tailor_ananya",
     "articleId": "art_blouse",
-    "stitchingPrice": 649,
+    "stitchingPriceMinor": 64900,
     "currency": "INR",
-    "isActive": true
+    "isActive": true,
+    "createdAt": "2026-10-17T08:00:00Z",
+    "updatedAt": "2026-10-17T08:00:00Z"
   },
   {
     "id": "tp_ananya_suit",
     "tailorId": "tailor_ananya",
     "articleId": "art_suit",
-    "stitchingPrice": 3999,
+    "stitchingPriceMinor": 399900,
     "currency": "INR",
-    "isActive": true
+    "isActive": true,
+    "createdAt": "2026-10-17T08:00:00Z",
+    "updatedAt": "2026-10-17T08:00:00Z"
   },
   {
     "id": "tp_ananya_sherwani",
     "tailorId": "tailor_ananya",
     "articleId": "art_sherwani",
-    "stitchingPrice": 5499,
+    "stitchingPriceMinor": 549900,
     "currency": "INR",
-    "isActive": true
+    "isActive": true,
+    "createdAt": "2026-10-17T08:00:00Z",
+    "updatedAt": "2026-10-17T08:00:00Z"
   },
   {
     "id": "tp_vikram_shirt",
     "tailorId": "tailor_vikram",
     "articleId": "art_shirt",
-    "stitchingPrice": 1499,
+    "stitchingPriceMinor": 149900,
     "currency": "INR",
-    "isActive": true
+    "isActive": true,
+    "createdAt": "2026-10-17T08:00:00Z",
+    "updatedAt": "2026-10-17T08:00:00Z"
   },
   {
     "id": "tp_vikram_pant",
     "tailorId": "tailor_vikram",
     "articleId": "art_pant",
-    "stitchingPrice": 1599,
+    "stitchingPriceMinor": 159900,
     "currency": "INR",
-    "isActive": true
+    "isActive": true,
+    "createdAt": "2026-10-17T08:00:00Z",
+    "updatedAt": "2026-10-17T08:00:00Z"
   },
   {
     "id": "tp_vikram_kurta",
     "tailorId": "tailor_vikram",
     "articleId": "art_kurta",
-    "stitchingPrice": 1799,
+    "stitchingPriceMinor": 179900,
     "currency": "INR",
-    "isActive": true
+    "isActive": true,
+    "createdAt": "2026-10-17T08:00:00Z",
+    "updatedAt": "2026-10-17T08:00:00Z"
   },
   {
     "id": "tp_vikram_blouse",
     "tailorId": "tailor_vikram",
     "articleId": "art_blouse",
-    "stitchingPrice": 1499,
+    "stitchingPriceMinor": 149900,
     "currency": "INR",
-    "isActive": false
+    "isActive": false,
+    "createdAt": "2026-10-17T08:00:00Z",
+    "updatedAt": "2026-10-17T08:00:00Z"
   },
   {
     "id": "tp_vikram_suit",
     "tailorId": "tailor_vikram",
     "articleId": "art_suit",
-    "stitchingPrice": 6999,
+    "stitchingPriceMinor": 699900,
     "currency": "INR",
-    "isActive": true
+    "isActive": true,
+    "createdAt": "2026-10-17T08:00:00Z",
+    "updatedAt": "2026-10-17T08:00:00Z"
   },
   {
     "id": "tp_vikram_sherwani",
     "tailorId": "tailor_vikram",
     "articleId": "art_sherwani",
-    "stitchingPrice": 8999,
+    "stitchingPriceMinor": 899900,
     "currency": "INR",
-    "isActive": true
+    "isActive": true,
+    "createdAt": "2026-10-17T08:00:00Z",
+    "updatedAt": "2026-10-17T08:00:00Z"
   },
   {
     "id": "tp_modern_cut_shirt",
     "tailorId": "tailor_modern_cut",
     "articleId": "art_shirt",
-    "stitchingPrice": 899,
+    "stitchingPriceMinor": 89900,
     "currency": "INR",
-    "isActive": true
+    "isActive": true,
+    "createdAt": "2026-10-17T08:00:00Z",
+    "updatedAt": "2026-10-17T08:00:00Z"
   },
   {
     "id": "tp_modern_cut_pant",
     "tailorId": "tailor_modern_cut",
     "articleId": "art_pant",
-    "stitchingPrice": 949,
+    "stitchingPriceMinor": 94900,
     "currency": "INR",
-    "isActive": true
+    "isActive": true,
+    "createdAt": "2026-10-17T08:00:00Z",
+    "updatedAt": "2026-10-17T08:00:00Z"
   },
   {
     "id": "tp_modern_cut_kurta",
     "tailorId": "tailor_modern_cut",
     "articleId": "art_kurta",
-    "stitchingPrice": 1099,
+    "stitchingPriceMinor": 109900,
     "currency": "INR",
-    "isActive": true
+    "isActive": true,
+    "createdAt": "2026-10-17T08:00:00Z",
+    "updatedAt": "2026-10-17T08:00:00Z"
   },
   {
     "id": "tp_modern_cut_blouse",
     "tailorId": "tailor_modern_cut",
     "articleId": "art_blouse",
-    "stitchingPrice": 999,
+    "stitchingPriceMinor": 99900,
     "currency": "INR",
-    "isActive": true
+    "isActive": true,
+    "createdAt": "2026-10-17T08:00:00Z",
+    "updatedAt": "2026-10-17T08:00:00Z"
   },
   {
     "id": "tp_modern_cut_suit",
     "tailorId": "tailor_modern_cut",
     "articleId": "art_suit",
-    "stitchingPrice": 4999,
+    "stitchingPriceMinor": 499900,
     "currency": "INR",
-    "isActive": true
+    "isActive": true,
+    "createdAt": "2026-10-17T08:00:00Z",
+    "updatedAt": "2026-10-17T08:00:00Z"
   },
   {
     "id": "tp_modern_cut_sherwani",
     "tailorId": "tailor_modern_cut",
     "articleId": "art_sherwani",
-    "stitchingPrice": 6499,
+    "stitchingPriceMinor": 649900,
     "currency": "INR",
-    "isActive": true
+    "isActive": true,
+    "createdAt": "2026-10-17T08:00:00Z",
+    "updatedAt": "2026-10-17T08:00:00Z"
   }
 ]

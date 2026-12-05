@@ -1,0 +1,368 @@
+@use '../../../../shared/styles/page';
+
+.review-section {
+  padding: 14px 16px;
+}
+
+.section-count {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--app-color-text-muted);
+}
+
+/* ---------------------------------------------------------------- Products */
+.review-item {
+  display: flex;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--app-color-border-subtle);
+
+  &:first-of-type {
+    border-top: none;
+    padding-top: 0;
+  }
+}
+
+.review-item-img {
+  width: 64px;
+  height: 64px;
+  flex: none;
+  border-radius: 12px;
+  object-fit: cover;
+  background: var(--app-color-bg);
+}
+
+.review-item-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.review-item-name {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--app-color-text-title);
+
+  span {
+    font-weight: 500;
+    color: var(--app-color-text-muted);
+  }
+}
+
+.review-item-meta {
+  margin: 2px 0 6px;
+  font-size: 12px;
+  color: var(--app-color-text-muted);
+}
+
+.review-item-prices,
+.tailor-facts {
+  margin: 0;
+
+  div {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 2px 0;
+    font-size: 12.5px;
+  }
+
+  dt {
+    color: var(--app-color-text-body);
+
+    small {
+      margin-left: 4px;
+      color: var(--app-color-text-muted);
+    }
+  }
+
+  dd {
+    margin: 0;
+    font-weight: 700;
+    color: var(--app-color-text-title);
+  }
+}
+
+.review-item-total {
+  margin-top: 2px;
+  padding-top: 4px !important;
+  border-top: 1px dashed var(--app-color-border);
+}
+
+.rate-standard {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--app-color-marigold-tint);
+  color: #7a5410 !important;
+  font-weight: 700;
+}
+
+/* ---------------------------------------------------------------- Tailors */
+.review-tailor {
+  display: flex;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--app-color-border-subtle);
+
+  &:first-of-type {
+    border-top: none;
+    padding-top: 0;
+  }
+}
+
+.tailor-avatar {
+  width: 48px;
+  height: 48px;
+  flex: none;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.tailor-initial {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--app-color-teal-tint);
+  color: var(--app-color-teal);
+  font-weight: 800;
+}
+
+.review-tailor-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.tailor-name {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--app-color-text-title);
+}
+
+.tailor-sub,
+.tailor-distance {
+  margin: 1px 0 0;
+  font-size: 12px;
+  color: var(--app-color-text-muted);
+}
+
+.tailor-distance {
+  color: var(--app-color-teal);
+  font-weight: 700;
+}
+
+.tailor-warn {
+  margin: 4px 0 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--app-color-danger);
+}
+
+.tailor-facts {
+  margin-top: 6px;
+}
+
+.review-empty-note {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--app-color-text-muted);
+}
+
+/* ---------------------------------------------------------------- Bill */
+.bill-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 5px 0;
+  font-size: 13px;
+  color: var(--app-color-text-body);
+
+  .free {
+    color: var(--app-color-teal);
+    font-weight: 700;
+  }
+
+  &.grand {
+    margin-top: 6px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--app-color-border);
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--app-color-primary);
+  }
+}
+
+.bill-eta {
+  margin: 8px 0 0;
+  font-size: 12.5px;
+  color: var(--app-color-text-muted);
+
+  strong {
+    color: var(--app-color-text-title);
+  }
+}
+
+/* ---------------------------------------------------------------- Payment */
+.payment-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.payment-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px;
+  border: 1.5px solid var(--app-color-border);
+  border-radius: 12px;
+  background: var(--app-color-surface);
+  font-family: var(--font-body);
+  text-align: left;
+  cursor: pointer;
+
+  &.selected {
+    border-color: var(--app-color-teal);
+    background: var(--app-color-teal-tint);
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  .radio {
+    width: 18px;
+    height: 18px;
+    flex: none;
+    border: 2px solid var(--app-color-border);
+    border-radius: 50%;
+  }
+
+  &.selected .radio {
+    border-color: var(--app-color-teal);
+    background: var(--app-color-teal);
+    box-shadow: inset 0 0 0 3px var(--app-color-teal-tint);
+  }
+}
+
+.payment-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+
+  strong {
+    font-size: 13.5px;
+    color: var(--app-color-text-title);
+  }
+
+  small {
+    font-size: 11.5px;
+    color: var(--app-color-text-muted);
+  }
+}
+
+.payment-selected {
+  margin: 10px 0 0;
+  font-size: 12.5px;
+  color: var(--app-color-text-body);
+}
+
+.payment-pending-note {
+  margin: 8px 0 0;
+}
+
+/* ---------------------------------------------------------------- Empty */
+.empty-review {
+  padding: 56px 32px;
+  text-align: center;
+
+  h2 {
+    margin: 0 0 6px;
+    font-family: var(--font-heading);
+    color: var(--app-color-primary);
+  }
+
+  p {
+    margin: 0 0 18px;
+    font-size: 13px;
+    color: var(--app-color-text-muted);
+  }
+}
+
+/* ---------------------------------------------------------------- Footer */
+.footer-spacer {
+  height: 170px;
+}
+
+.review-footer {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  max-width: 480px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  background: var(--app-color-surface);
+  border-radius: 20px 20px 0 0;
+  box-shadow: 0 -8px 24px rgba(20, 43, 74, 0.1);
+}
+
+.footer-issues {
+  margin: 0;
+  padding: 8px 10px 8px 26px;
+  border-radius: 10px;
+  background: var(--app-color-marigold-tint);
+  color: #7a5410;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.footer-issue.error {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--app-color-danger-bg);
+  color: #9f1239;
+  font-size: 12.5px;
+}
+
+.footer-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.footer-total {
+  display: flex;
+  flex-direction: column;
+
+  span {
+    font-size: 11.5px;
+    color: var(--app-color-text-muted);
+  }
+
+  strong {
+    font-size: 19px;
+    font-weight: 800;
+    color: var(--app-color-primary);
+  }
+}
+
+.confirm-btn {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.spinner.light {
+  border-color: rgba(255, 255, 255, 0.35);
+  border-top-color: #ffffff;
+}

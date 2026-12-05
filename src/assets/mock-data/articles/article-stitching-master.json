@@ -1,0 +1,62 @@
+[
+  {
+    "id": "asm_shirt",
+    "articleId": "art_shirt",
+    "standardStitchingPriceMinor": 79900,
+    "currency": "INR",
+    "standardStitchingHours": 8,
+    "isActive": true,
+    "createdAt": "2026-10-17T08:00:00Z",
+    "updatedAt": "2026-10-17T08:00:00Z"
+  },
+  {
+    "id": "asm_pant",
+    "articleId": "art_pant",
+    "standardStitchingPriceMinor": 84900,
+    "currency": "INR",
+    "standardStitchingHours": 6,
+    "isActive": true,
+    "createdAt": "2026-10-17T08:00:00Z",
+    "updatedAt": "2026-10-17T08:00:00Z"
+  },
+  {
+    "id": "asm_kurta",
+    "articleId": "art_kurta",
+    "standardStitchingPriceMinor": 99900,
+    "currency": "INR",
+    "standardStitchingHours": 8,
+    "isActive": true,
+    "createdAt": "2026-10-17T08:00:00Z",
+    "updatedAt": "2026-10-17T08:00:00Z"
+  },
+  {
+    "id": "asm_blouse",
+    "articleId": "art_blouse",
+    "standardStitchingPriceMinor": 89900,
+    "currency": "INR",
+    "standardStitchingHours": 6,
+    "isActive": true,
+    "createdAt": "2026-10-17T08:00:00Z",
+    "updatedAt": "2026-10-17T08:00:00Z"
+  },
+  {
+    "id": "asm_suit",
+    "articleId": "art_suit",
+    "standardStitchingPriceMinor": 449900,
+    "currency": "INR",
+    "standardStitchingHours": 24,
+    "isActive": true,
+    "createdAt": "2026-10-17T08:00:00Z",
+    "updatedAt": "2026-10-17T08:00:00Z"
+  },
+  {
+    "id": "asm_sherwani",
+    "articleId": "art_sherwani",
+    "standardStitchingPriceMinor": 599900,
+    "currency": "INR",
+    "standardStitchingHours": 32,
+    "isActive": true,
+    "createdAt": "2026-10-17T08:00:00Z",
+    "updatedAt": "2026-10-17T08:00:00Z"
+  }
+]

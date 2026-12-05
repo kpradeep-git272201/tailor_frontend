@@ -10,10 +10,10 @@ describe('FabricCategoryService', () => {
   let httpMock: HttpTestingController;
   const url = 'assets/mock-data/fabric/fabric-categories.json';
   const categories: FabricCategory[] = [
-    { id: 'cotton', name: 'Cotton', image: 'c.png', isVisible: true },
-    { id: 'linen', name: 'Linen', image: 'l.png' },
-    { id: 'silk', name: 'Silk', image: 's.png', isVisible: false },
-    { id: 'wool', name: 'Wool', image: 'w.png' },
+    { id: 'cotton', name: 'Cotton', imageUrl: 'c.png', isVisible: true },
+    { id: 'linen', name: 'Linen', imageUrl: 'l.png' },
+    { id: 'silk', name: 'Silk', imageUrl: 's.png', isVisible: false },
+    { id: 'wool', name: 'Wool', imageUrl: 'w.png' },
   ];
 
   beforeEach(() => {

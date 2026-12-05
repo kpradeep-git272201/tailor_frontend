@@ -1,0 +1,176 @@
+<ion-content [fullscreen]="true" class="page-ion-content">
+  <div class="page-viewport">
+    <header class="page-topbar">
+      <button type="button" class="back-btn" (click)="onBack()" aria-label="Go back">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="19" y1="12" x2="5" y2="12"></line>
+          <polyline points="12 19 5 12 12 5"></polyline>
+        </svg>
+      </button>
+      <h1 class="topbar-title">Review Order</h1>
+    </header>
+
+    @if (draft(); as d) {
+      @if (d.items.length) {
+        <!-- A. Products -->
+        <section class="card review-section" aria-labelledby="review-products">
+          <h2 class="section-title" id="review-products">Products <span class="section-count">{{ d.billing.itemCount }} {{ d.billing.itemCount === 1 ? 'item' : 'items' }}</span></h2>
+          @for (item of d.items; track item.cartItemId) {
+            <article class="review-item" [attr.data-cart-item]="item.cartItemId">
+              <img class="review-item-img" [src]="item.image" alt="" loading="lazy" (error)="onImageError($event)" />
+              <div class="review-item-body">
+                <h3 class="review-item-name">{{ item.articleName }} <span>· {{ item.fabricName }}</span></h3>
+                <p class="review-item-meta">
+                  Fabric: {{ item.categoryName }}{{ item.colorName ? ' · ' + item.colorName : '' }} · Qty {{ item.quantity }}
+                </p>
+                <dl class="review-item-prices">
+                  <div><dt>Fabric <small>₹{{ item.fabricUnitPrice | number }} × {{ item.quantity }}</small></dt><dd>₹{{ item.fabricTotal | number }}</dd></div>
+                  <div>
+                    <dt>
+                      Stitching
+                      @if (item.stitchingUnitPrice !== null) {
+                        <small>₹{{ item.stitchingUnitPrice | number }} × {{ item.quantity }}</small>
+                      }
+                      @if (item.stitchingPriceSource === 'standard') {
+                        <small class="rate-standard">Standard rate</small>
+                      }
+                    </dt>
+                    <dd class="review-stitching">{{ item.tailorId ? (item.stitchingUnitPrice !== null ? '₹' + (item.stitchingTotal | number) : 'Not available') : 'No tailor' }}</dd>
+                  </div>
+                  <div class="review-item-total"><dt>Item Total</dt><dd>₹{{ item.itemTotal | number }}</dd></div>
+                </dl>
+              </div>
+            </article>
+          }
+        </section>
+
+        <!-- B. Delivery address -->
+        <app-delivery-address-card />
+
+        <!-- C. Tailors -->
+        <section class="card review-section" aria-labelledby="review-tailors">
+          <h2 class="section-title" id="review-tailors">
+            {{ d.tailors.length > 1 ? 'Tailors' : 'Tailor' }}
+            <button type="button" class="link-btn" (click)="onChangeTailor()">Change</button>
+          </h2>
+          @for (t of d.tailors; track t.tailorId) {
+            <article class="review-tailor" [class.outside]="t.deliveryArea === 'outside'">
+              @if (t.imageUrl) {
+                <img class="tailor-avatar" [src]="t.imageUrl" alt="" loading="lazy" />
+              } @else {
+                <span class="tailor-avatar tailor-initial" aria-hidden="true">{{ t.name.charAt(0) }}</span>
+              }
+              <div class="review-tailor-body">
+                <h3 class="tailor-name">{{ t.name }}</h3>
+                <p class="tailor-sub">
+                  @if (t.specialty) { {{ t.specialty }} · }
+                  @if (t.rating) { ★ {{ t.rating }} }
+                </p>
+                <p class="tailor-distance">{{ t.distanceLabel || 'Distance unavailable' }}</p>
+                @if (t.deliveryArea === 'outside') {
+                  <p class="tailor-warn" role="alert">Does not deliver to this address</p>
+                }
+                <dl class="tailor-facts">
+                  <div><dt>Articles</dt><dd>{{ t.articleCount }}</dd></div>
+                  <div><dt>Stitching</dt><dd class="tailor-stitching">₹{{ t.stitchingTotal | number }}</dd></div>
+                  <div><dt>Delivery by</dt><dd class="tailor-date">{{ t.deliveryDate ? (t.deliveryDate | date: 'd MMM y') : 'To be confirmed' }}</dd></div>
+                </dl>
+              </div>
+            </article>
+          } @empty {
+            <p class="review-empty-note">No tailor selected yet.</p>
+          }
+        </section>
+
+        <!-- D. Bill -->
+        <section class="card review-section bill" aria-labelledby="review-bill">
+          <h2 class="section-title" id="review-bill">Bill Details</h2>
+          <div class="bill-row"><span>Fabric Total</span><span class="bill-fabric">₹{{ d.billing.fabricTotal | number }}</span></div>
+          <div class="bill-row"><span>Stitching Total</span><span class="bill-stitching">₹{{ d.billing.stitchingTotal | number }}</span></div>
+          <div class="bill-row">
+            <span>Delivery Charge</span>
+            @if (d.billing.deliveryCharge === 0) { <span class="free">FREE</span> } @else { <span>₹{{ d.billing.deliveryCharge | number }}</span> }
+          </div>
+          <div class="bill-row"><span>Handling Charge</span><span>₹{{ d.billing.handlingCharge | number }}</span></div>
+          <div class="bill-row grand"><span>Grand Total</span><span class="bill-grand">₹{{ d.billing.grandTotal | number }}</span></div>
+          <p class="bill-eta">
+            Estimated delivery:
+            <strong>{{ d.estimatedDeliveryDate ? (d.estimatedDeliveryDate | date: 'd MMM y') : 'To be confirmed' }}</strong>
+          </p>
+        </section>
+
+        <!-- E. Payment -->
+        <section class="card review-section" aria-labelledby="review-payment">
+          <h2 class="section-title" id="review-payment">Payment Method</h2>
+          @if (paymentSettings(); as ps) {
+            <div class="payment-options" role="radiogroup" aria-labelledby="review-payment">
+              @for (m of ps.methods; track m.id) {
+                <button
+                  type="button"
+                  class="payment-option"
+                  role="radio"
+                  [attr.data-method]="m.id"
+                  [class.selected]="paymentMethod() === m.id"
+                  [attr.aria-checked]="paymentMethod() === m.id"
+                  [disabled]="!m.isEnabled || isSubmitting()"
+                  (click)="onSelectPayment(m.id)"
+                >
+                  <span class="radio" aria-hidden="true"></span>
+                  <span class="payment-text">
+                    <strong>{{ m.label }}</strong>
+                    <small>{{ m.isEnabled ? m.description : 'Not available right now' }}</small>
+                  </span>
+                </button>
+              } @empty {
+                <p class="review-empty-note">No payment methods are available right now.</p>
+              }
+            </div>
+            @if (selectedMethod(); as m) {
+              <p class="payment-selected">Selected: <strong>{{ m.label }}</strong></p>
+              @if (m.id === 'online' && !gatewayReady()) {
+                <p class="notice warn payment-pending-note">
+                  Online payment is not connected yet. Your order will be saved with <strong>payment pending</strong>, and no money is taken now.
+                </p>
+              }
+            }
+          } @else {
+            <p class="review-empty-note">Loading payment options…</p>
+          }
+        </section>
+
+        <div class="footer-spacer"></div>
+      } @else {
+        <section class="empty-review">
+          <h2>Nothing to review</h2>
+          <p>Your bag has no articles ready to order.</p>
+          <button type="button" class="btn-primary" (click)="onChangeTailor()">Go to Bag</button>
+        </section>
+      }
+    } @else {
+      <p class="loading" role="status">Preparing your order…</p>
+    }
+  </div>
+</ion-content>
+
+@if (draft()?.items?.length) {
+  <footer class="review-footer">
+    @if (submitError(); as e) {
+      <p class="footer-issue error" role="alert">{{ e }}</p>
+    } @else if (issues().length) {
+      <ul class="footer-issues" aria-label="Before you confirm">
+        @for (issue of issues(); track issue.code) {
+          <li>{{ issue.message }}</li>
+        }
+      </ul>
+    }
+    <div class="footer-row">
+      <div class="footer-total">
+        <span>Grand Total</span>
+        <strong>₹{{ (draft()?.billing?.grandTotal ?? 0) | number }}</strong>
+      </div>
+      <button type="button" class="btn-primary confirm-btn" (click)="onConfirm()" [disabled]="!canConfirm()" [attr.aria-busy]="isSubmitting()">
+        @if (isSubmitting()) { <span class="spinner light" aria-hidden="true"></span> Placing… } @else { Confirm Order }
+      </button>
+    </div>
+  </footer>
+}

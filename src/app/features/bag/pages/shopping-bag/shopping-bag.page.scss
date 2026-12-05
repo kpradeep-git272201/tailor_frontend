@@ -362,6 +362,11 @@
       font-weight: 600;
       color: #9a6a12;
     }
+
+    .rate-standard {
+      font-weight: 600;
+      color: #9a6a12;
+    }
   }
 
   .item-total-row {
@@ -763,7 +768,7 @@
 }
 
 .footer-spacer {
-  height: 140px;
+  height: 196px;
 }
 
 /* ---------------------------------------------------------------- Buttons */
@@ -787,7 +792,8 @@
     transform: scale(0.97);
   }
 
-  &:disabled {
+  &:disabled,
+  &[aria-disabled='true'] {
     opacity: 0.5;
     box-shadow: none;
     cursor: not-allowed;
@@ -877,6 +883,10 @@
       text-wrap: balance;
     }
   }
+
+  .place-order-btn {
+    width: 100%;
+  }
 }
 
 /* ---------------------------------------------------------------- Undo */
@@ -901,7 +911,7 @@
   animation: item-in 0.25s ease both;
 
   &.raised {
-    bottom: calc(132px + env(safe-area-inset-bottom));
+    bottom: calc(188px + env(safe-area-inset-bottom));
   }
 
   span {

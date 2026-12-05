@@ -17,6 +17,9 @@
 
     @if (view(); as bag) {
       @if (!isEmpty()) {
+        <!-- Delivery address (AddressService); asks for the current location when there is none -->
+        <app-delivery-address-card [autoDetect]="true" />
+
         <!-- Items grouped by fabric -->
         @for (group of bag.groups; track group.categoryId) {
           <section class="bag-group" [attr.aria-label]="'Fabric: ' + group.categoryName">
@@ -174,6 +177,9 @@
                             @if (price.stitchingUnitPrice !== null) {
                               <small>₹{{ price.stitchingUnitPrice | number }} × {{ price.quantity }}</small>
                             }
+                            @if (price.stitchingPriceSource === 'standard') {
+                              <small class="rate-standard" title="This tailor has no own price for this article">Standard rate</small>
+                            }
                           </span>
                           @if (price.stitchingStatus === 'priced') {
                             <strong class="stitching-total">₹{{ price.stitchingTotal | number }}</strong>
@@ -297,9 +303,18 @@
         <span class="footer-amount">₹{{ (bill()?.grandTotal ?? 0) | number }}</span>
       </div>
       <div class="footer-actions">
-        <button type="button" class="btn-secondary" (click)="onAutoAssignTailor()">Auto Assign Tailor</button>
-        <button type="button" class="btn-primary" (click)="onBookTailor()">Book Tailor</button>
+        <button type="button" class="btn-secondary auto-assign-btn" (click)="onAutoAssignTailor()">Auto Assign Tailor</button>
+        <button type="button" class="btn-secondary book-tailor-btn" (click)="onBookTailor()">Book Tailor</button>
       </div>
+      <!-- Looks disabled until the order can be placed; a tap then explains what is missing. -->
+      <button
+        type="button"
+        class="btn-primary place-order-btn"
+        [attr.aria-disabled]="!canPlaceOrder()"
+        (click)="onPlaceOrder()"
+      >
+        Place Order
+      </button>
     </footer>
   }
 }

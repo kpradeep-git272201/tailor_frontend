@@ -11,6 +11,7 @@ import { ArticleService } from '../core/services/article.service';
 import { ShoppingBagService } from '../core/services/shopping-bag.service';
 import { HomeData } from '../core/models/home.models';
 import { Article } from '../core/models/article.models';
+import { makePremiumFabric, makeTailor } from '../core/testing/mock-tailors';
 
 describe('HomePage', () => {
   let component: HomePage;
@@ -21,8 +22,8 @@ describe('HomePage', () => {
   let articleService: ArticleService;
 
   const mockArticles: Article[] = [
-    { id: 'art_shirt', name: 'Shirt', image: 'assets/images/articles/shirt.jpg', category: 'shirts', categoryIds: ['cotton'] },
-    { id: 'art_pant', name: 'Pant', image: 'assets/images/articles/pant.jpg', category: 'pants', categoryIds: ['cotton'] },
+    { id: 'art_shirt', name: 'Shirt', imageUrl: 'assets/images/articles/shirt.jpg', category: 'shirts', categoryIds: ['cotton'] },
+    { id: 'art_pant', name: 'Pant', imageUrl: 'assets/images/articles/pant.jpg', category: 'pants', categoryIds: ['cotton'] },
   ];
 
   const mockHomeData: HomeData = {
@@ -73,31 +74,14 @@ describe('HomePage', () => {
       },
     ],
     topRatedFabrics: [
-      {
-        id: 'fab_cotton',
-        name: 'Cotton',
-        subtitle: 'Premium Quality',
-        rating: 4.9,
-        imageUrl: 'assets/images/home/fabric_cotton_blue.jpg',
-      },
-      {
-        id: 'fab_silk',
-        name: 'Silk',
-        subtitle: 'Premium Quality',
-        rating: 4.8,
-        imageUrl: 'assets/images/home/fabric_silk_green.jpg',
-      },
+      makePremiumFabric({ id: 'pf_cotton', name: 'Cotton', rating: 4.9, imageUrl: 'assets/images/home/fabric_cotton_blue.jpg' }),
+      makePremiumFabric({ id: 'pf_silk', name: 'Silk', categoryId: 'silk', rating: 4.8, imageUrl: 'assets/images/home/fabric_silk_green.jpg' }),
     ],
     topRatedTailors: [
-      {
-        id: 'tailor_rajesh',
-        name: 'Master Rajesh',
-        specialty: 'Suits, Shirts & Kurtas',
-        experience: '18+ yrs exp',
-        rating: 4.9,
-        distance: '1.2 km away',
+      makeTailor({
+        id: 'tailor_rajesh', name: 'Master Rajesh', specialty: 'Suits, Shirts & Kurtas', experienceYears: 18, rating: 4.9,
         imageUrl: 'assets/images/home/tailor_expert_1.jpg',
-      },
+      }),
     ],
   };
 

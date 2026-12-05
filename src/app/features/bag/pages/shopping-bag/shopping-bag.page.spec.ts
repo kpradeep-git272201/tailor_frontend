@@ -1,8 +1,9 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { signal } from '@angular/core';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
-import { of } from 'rxjs';
+import { BehaviorSubject, of } from 'rxjs';
 import { NavController } from '@ionic/angular';
 import { ShoppingBagPage } from './shopping-bag.page';
 import { ShoppingBagService } from '../../../../core/services/shopping-bag.service';
@@ -14,6 +15,12 @@ import { TailorService } from '../../../../core/services/tailor.service';
 import { TailorAssignmentService } from '../../../../core/services/tailor-assignment.service';
 import { FabricVariantView } from '../../../../core/models/fabric.models';
 import { MOCK } from '../../../../core/testing/mock-catalog';
+import { makePricingDto, makeTailor } from '../../../../core/testing/mock-tailors';
+import { toTailorPricing } from '../../../../core/utils/api-mappers';
+import { makeCapacity } from '../../../../core/testing/mock-schedule';
+import { AddressService } from '../../../../core/services/address.service';
+import { Address, LocationDetection } from '../../../../core/models/location.models';
+import { makeAddress } from '../../../../core/testing/mock-checkout';
 
 describe('ShoppingBagPage', () => {
   let fixture: ComponentFixture<ShoppingBagPage>;
@@ -21,38 +28,49 @@ describe('ShoppingBagPage', () => {
   let bag: ShoppingBagService;
   let navCtrl: { navigateForward: ReturnType<typeof vi.fn>; navigateBack: ReturnType<typeof vi.fn>; back: ReturnType<typeof vi.fn> };
 
-  const articles = [...MOCK.articles, { id: 'art_kurta', name: 'Kurta', image: 'k.jpg', category: 'kurta', categoryIds: ['cotton'] }];
+  // Pant and Kurta also offer cotton and wool here, so both fixture fabrics (f1 cotton, f3 wool) have several articles.
+  const articles = [...MOCK.articles.map((a) => (a.id === 'art_pant' ? { ...a, categoryIds: ['wool', 'cotton'] } : a)), { id: 'art_kurta', name: 'Kurta', imageUrl: 'k.jpg', category: 'kurta', categoryIds: ['cotton', 'wool'] }];
   const variantsByFabric = new Map<string, FabricVariantView[]>();
   for (const v of MOCK.variants) {
     const images = MOCK.images.filter((i) => i.variantId === v.id).sort((a, b) => a.sortOrder - b.sortOrder);
     variantsByFabric.set(v.fabricId, [...(variantsByFabric.get(v.fabricId) ?? []), { ...v, images }]);
   }
 
-  // Mock data files by path (charges, tailor schedules, auto-assign rules, stitching prices).
+  // Mock data files by path (charges, scheduling data, auto-assign rules). Missing files load as empty.
+  // Both tailors: 8 h/day Mon–Sat, nothing pending. Shirt 8 h → from Sat 2026-12-05: stitched Mon, trial Tue + Wed, buffer Thu 10 Dec.
   const mockFiles: Record<string, unknown> = {
-    'bag/bag-charges.json': { currency: 'INR', deliveryCharge: 0, handlingCharge: 9 },
-    'tailors/tailor-schedules.json': [
-      { tailorId: 't_rajesh', tentativeDeliveryDate: '2026-12-15' },
-      { tailorId: 't_modern', tentativeDeliveryDate: '2026-12-15' },
+    'bag/bag-charges.json': { currency: 'INR', deliveryChargeMinor: 0, handlingChargeMinor: 900 },
+    'tailors/tailor-capacity.json': [makeCapacity('t_rajesh'), makeCapacity('t_modern')],
+    'articles/article-stitching-master.json': [
+      { id: 'asm_shirt', articleId: 'art_shirt', standardStitchingPriceMinor: 30000, currency: 'INR', standardStitchingHours: 8, isActive: true },
+      { id: 'asm_pant', articleId: 'art_pant', standardStitchingPriceMinor: 20000, currency: 'INR', standardStitchingHours: 6, isActive: true },
+      { id: 'asm_kurta', articleId: 'art_kurta', standardStitchingPriceMinor: 35000, currency: 'INR', standardStitchingHours: 8, isActive: true },
     ],
     'tailors/auto-assign-rules.json': {
       defaultTailorId: 't_rajesh',
       rules: [{ articleId: 'art_shirt', tailorId: 't_rajesh' }, { articleId: 'art_pant', tailorId: 't_modern' }],
     },
-    'tailors/tailor-pricing.json': [
-      { id: 'p1', tailorId: 't_rajesh', articleId: 'art_shirt', stitchingPrice: 300, currency: 'INR', isActive: true },
-      { id: 'p2', tailorId: 't_rajesh', articleId: 'art_pant', stitchingPrice: 200, currency: 'INR', isActive: true },
-      { id: 'p3', tailorId: 't_modern', articleId: 'art_shirt', stitchingPrice: 450, currency: 'INR', isActive: true },
-      { id: 'p4', tailorId: 't_modern', articleId: 'art_pant', stitchingPrice: 250, currency: 'INR', isActive: true },
-    ],
   };
+  const pricing = [
+    makePricingDto('t_rajesh', 'art_shirt', 300),
+    makePricingDto('t_rajesh', 'art_pant', 200),
+    makePricingDto('t_modern', 'art_shirt', 450),
+    makePricingDto('t_modern', 'art_pant', 250),
+    makePricingDto('t_rajesh', 'art_kurta', 500, false), // Rajesh does not stitch kurtas; Modern Cut has no kurta price (standard ₹350)
+  ];
   const tailors = [
-    { id: 't_rajesh', name: 'Master Rajesh', specialty: '', experience: '', rating: 4.9, distance: '', imageUrl: 'rajesh.jpg', contactNumber: '+91 90000 10001' },
-    { id: 't_modern', name: 'Modern Cut Studio', specialty: '', experience: '', rating: 4.7, distance: '', imageUrl: 'modern.jpg' },
+    makeTailor({ id: 't_rajesh', name: 'Master Rajesh', imageUrl: 'rajesh.jpg', contactNumber: '+919000010001' }, pricing),
+    makeTailor({ id: 't_modern', name: 'Modern Cut Studio', imageUrl: 'modern.jpg', contactNumber: '' }, pricing),
   ];
 
-  async function setup(seed: (bag: ShoppingBagService) => void = () => undefined) {
+  // Delivery address (AddressService stub). Fixture tailors have no coordinates: distances are unknown.
+  let deliveryAddress$: BehaviorSubject<Address | null>;
+  let addressStub: { detection: ReturnType<typeof signal<LocationDetection>>; autoDetectIfNeeded: ReturnType<typeof vi.fn> };
+
+  async function setup(seed: (bag: ShoppingBagService) => void = () => undefined, address: Address | null = makeAddress()) {
     navCtrl = { navigateForward: vi.fn(), navigateBack: vi.fn(), back: vi.fn() };
+    deliveryAddress$ = new BehaviorSubject(address);
+    addressStub = { detection: signal<LocationDetection>({ status: 'idle' }), autoDetectIfNeeded: vi.fn() };
     await TestBed.configureTestingModule({
       imports: [ShoppingBagPage],
       providers: [
@@ -62,8 +80,18 @@ describe('ShoppingBagPage', () => {
         { provide: ArticleService, useValue: { getArticles: () => of(articles) } },
         { provide: FabricCategoryService, useValue: { getCategories: () => of(MOCK.categories) } },
         { provide: FabricService, useValue: { getFabrics: () => of(MOCK.fabrics), getVariantsByFabric: () => of(variantsByFabric) } },
-        { provide: MockDataService, useValue: { load: (path: string) => of(mockFiles[path]) } },
-        { provide: TailorService, useValue: { getTailors: () => of(tailors) } },
+        { provide: MockDataService, useValue: { load: (path: string, empty: unknown) => of(mockFiles[path] ?? empty) } },
+        { provide: TailorService, useValue: { getTailors: () => of(tailors), getTailorPricing: () => of(pricing.map(toTailorPricing)) } },
+        {
+          provide: AddressService,
+          useValue: {
+            selectedAddress$: deliveryAddress$,
+            deliveryPoint$: of(null),
+            detection: addressStub.detection,
+            autoDetectIfNeeded: addressStub.autoDetectIfNeeded,
+            detectCurrentLocation: vi.fn(() => of({ status: 'idle' })),
+          },
+        },
       ],
     }).compileComponents();
     bag = TestBed.inject(ShoppingBagService);
@@ -120,7 +148,15 @@ describe('ShoppingBagPage', () => {
       expect(text('.item-color')).toBe('Color: Mint');
       expect(el().querySelector('.item-media img')?.getAttribute('src')).toBe('f1-front.png');
       expect(all('.qty-value')).toEqual(['2', '1']);
-      expect(el().querySelector('.delivery-card')).toBeNull();
+      expect(el().querySelector('.delivery-card')).toBeNull(); // the old hardcoded card stays gone
+    });
+
+    it('should show the selected delivery address at the top, with Change', () => {
+      expect(text('.address-card .address-name strong')).toBe('Test Customer');
+      expect(text('.address-card .address-line')).toBe('Flat 302, Shanti Apartments');
+      click('.address-change');
+      expect(navCtrl.navigateForward).toHaveBeenCalledWith(['/addresses']);
+      expect(addressStub.autoDetectIfNeeded).toHaveBeenCalledTimes(1);
     });
 
     it('should show line prices and the bill', () => {
@@ -278,14 +314,17 @@ describe('ShoppingBagPage', () => {
     });
   });
   describe('Tailor selection & assignment', () => {
-    // Cotton Shirt (f1) + Cotton Pant (f1) + Linen Shirt (f2)
-    beforeEach(() =>
-      setup((b) => {
+    // Cotton Shirt (f1) + Cotton Pant (f1) + Linen Shirt (f2); "today" is Saturday 2026-12-05.
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date('2026-12-05T10:00:00'));
+      return setup((b) => {
         b.addItem('f1', 'v1', 'art_shirt', 1);
         b.addItem('f1', 'v1', 'art_pant', 1);
         b.addItem('f2', 'v2', 'art_shirt', 1);
-      })
-    );
+      });
+    });
+    afterEach(() => vi.useRealTimers());
 
     const boxes = () => [...el().querySelectorAll<HTMLInputElement>('.item-checkbox')];
     const tick = (i: number) => {
@@ -316,10 +355,10 @@ describe('ShoppingBagPage', () => {
     });
 
     it('should show the validation message for Book Tailor and Auto Assign without a selection', () => {
-      click('.bag-footer .btn-primary');
+      click('.bag-footer .book-tailor-btn');
       expect(text('.notice-bar')).toBe(NO_SELECTION);
       expect(el().querySelector('.notice-bar')?.getAttribute('role')).toBe('alert');
-      click('.bag-footer .btn-secondary');
+      click('.bag-footer .auto-assign-btn');
       expect(text('.notice-bar')).toBe(NO_SELECTION);
       expect(navCtrl.navigateForward).not.toHaveBeenCalled();
       expect(el().querySelector('.item-tailor')).toBeNull();
@@ -327,20 +366,20 @@ describe('ShoppingBagPage', () => {
 
     it('should open the Tailors page in pick mode for Book Tailor when a card is selected', () => {
       tick(1);
-      click('.bag-footer .btn-primary');
+      click('.bag-footer .book-tailor-btn');
       expect(navCtrl.navigateForward).toHaveBeenCalledWith(['/tailors'], { queryParams: { assign: 'manual' } });
       expect(el().querySelector('.notice-bar')).toBeNull();
     });
 
     it('should auto-assign only the selected card and show its tailor and delivery date', () => {
       tick(0);
-      click('.bag-footer .btn-secondary');
+      click('.bag-footer .auto-assign-btn');
       expect(tailorText(0, '.tailor-name')).toBe('Master Rajesh');
       expect(tailorText(0, '.tailor-phone')).toBe('+91 90000 10001');
       expect(tailorOf(0)?.querySelector('.tailor-phone')?.getAttribute('href')).toBe('tel:+919000010001');
       expect(tailorOf(0)?.querySelector('.tailor-avatar')?.getAttribute('src')).toBe('rajesh.jpg');
       expect(tailorText(0, '.tailor-status')).toBe('Assigned · Auto');
-      expect(tailorText(0, '.tailor-delivery')).toBe('Tentative Delivery Date: 15 Dec 2026');
+      expect(tailorText(0, '.tailor-delivery')).toBe('Tentative Delivery Date: 10 Dec 2026');
       expect(tailorOf(1)).toBeNull();
       expect(tailorOf(2)).toBeNull();
       expect(cards()[0].classList).toContain('assigned');
@@ -351,7 +390,7 @@ describe('ShoppingBagPage', () => {
     it('should process several selected cards and leave the others unchanged', () => {
       tick(1);
       tick(2);
-      click('.bag-footer .btn-secondary');
+      click('.bag-footer .auto-assign-btn');
       expect(tailorOf(0)).toBeNull();
       expect(tailorText(1, '.tailor-name')).toBe('Modern Cut Studio');
       expect(tailorOf(1)?.querySelector('.tailor-phone')).toBeNull(); // no contact number in the profile
@@ -369,7 +408,7 @@ describe('ShoppingBagPage', () => {
 
     it('should show the stitching charge and item total in an assigned card, following quantity and tailor changes', () => {
       tick(0);
-      click('.bag-footer .btn-secondary'); // Cotton Shirt → Master Rajesh (₹300)
+      click('.bag-footer .auto-assign-btn'); // Cotton Shirt → Master Rajesh (₹300)
       expect(tailorText(0, '.stitching-row small')).toBe('₹300 × 1');
       expect(tailorText(0, '.stitching-total')).toBe('₹300');
       expect(tailorText(0, '.item-total')).toBe('₹799');
@@ -381,6 +420,7 @@ describe('ShoppingBagPage', () => {
       expect(tailorText(0, '.stitching-total')).toBe('₹600');
       expect(tailorText(0, '.item-total')).toBe('₹1,598');
       expect(text('.bill-grand-total')).toBe('₹2,106'); // 998 + 499 + 600 + 9
+      expect(tailorText(0, '.tailor-delivery')).toBe('Tentative Delivery Date: 11 Dec 2026'); // 16 h: one more stitching day
 
       TestBed.inject(TailorAssignmentService).assignTailor('t_modern', [bag.entries()[0].id]).subscribe();
       fixture.detectChanges();
@@ -395,14 +435,85 @@ describe('ShoppingBagPage', () => {
       expect(text('.bill-grand-total')).toBe('₹1,506');
     });
 
-    it('should not charge stitching when the tailor has no price for the article', () => {
+    it('should not charge stitching (or give a date) when the tailor does not stitch the article', () => {
       click('.add-more-btn', 0);
-      choose(1, 'art_kurta'); // no tailor prices Kurta
+      choose(1, 'art_kurta'); // Rajesh's Kurta price is inactive: no fallback
       TestBed.inject(TailorAssignmentService).assignTailor('t_rajesh', [bag.entries()[1].id]).subscribe();
       fixture.detectChanges();
       expect(tailorText(1, '.charge-na')).toBe('Price not available');
+      expect(tailorText(1, '.tailor-delivery')).toBe('Tentative Delivery Date: To be confirmed');
       expect(text('.bill-hint.warn')).toBe('Stitching price not available for 1 article with the chosen tailor.');
       expect(text('.bill-stitching-total')).toBe('₹0');
+    });
+
+    it('should charge the standard rate, and say so, when the tailor has no own price for the article', () => {
+      click('.add-more-btn', 0);
+      choose(1, 'art_kurta');
+      TestBed.inject(TailorAssignmentService).assignTailor('t_modern', [bag.entries()[1].id]).subscribe();
+      fixture.detectChanges();
+      expect(tailorText(1, '.stitching-row small')).toBe('₹350 × 1');
+      expect(tailorText(1, '.rate-standard')).toBe('Standard rate');
+      expect(tailorText(1, '.stitching-total')).toBe('₹350');
+      expect(text('.bill-stitching-total')).toBe('₹350');
+    });
+
+    it('should say when Auto Assign finds no tailor for a selected card', () => {
+      mockFiles['tailors/tailor-capacity.json'] = [makeCapacity('t_rajesh', 8, { isAcceptingOrders: false }), makeCapacity('t_modern')];
+      try {
+        tick(0); // Shirt → Modern Cut instead of Rajesh
+        click('.bag-footer .auto-assign-btn');
+        expect(tailorText(0, '.tailor-name')).toBe('Modern Cut Studio');
+        mockFiles['tailors/tailor-capacity.json'] = [];
+        tick(2);
+        click('.bag-footer .auto-assign-btn');
+        expect(tailorOf(2)).toBeNull();
+        expect(text('.notice-bar')).toBe('No tailor can take the selected articles right now.');
+      } finally {
+        mockFiles['tailors/tailor-capacity.json'] = [makeCapacity('t_rajesh'), makeCapacity('t_modern')];
+      }
+    });
+
+    const assignAll = (tailorId: string) => {
+      TestBed.inject(TailorAssignmentService).assignTailor(tailorId, bag.entries().map((e) => e.id)).subscribe();
+      fixture.detectChanges();
+    };
+    const placeOrderBtn = () => el().querySelector<HTMLButtonElement>('.place-order-btn')!;
+
+    it('should block Place Order until every article has a tailor, with a clear message', () => {
+      expect(placeOrderBtn().getAttribute('aria-disabled')).toBe('true');
+      click('.place-order-btn');
+      expect(text('.notice-bar')).toBe('Please select a tailor before placing your order.');
+      expect(el().querySelector('.notice-bar')?.getAttribute('role')).toBe('alert');
+
+      TestBed.inject(TailorAssignmentService).assignTailor('t_rajesh', [bag.entries()[0].id]).subscribe();
+      fixture.detectChanges();
+      click('.place-order-btn');
+      expect(text('.notice-bar')).toBe('Please select a tailor for 2 more articles before placing your order.');
+      expect(navCtrl.navigateForward).not.toHaveBeenCalled();
+    });
+
+    it('should open the Order Review once every article has a priced tailor and the address is set', () => {
+      assignAll('t_rajesh');
+      expect(placeOrderBtn().getAttribute('aria-disabled')).toBe('false');
+      click('.place-order-btn');
+      expect(navCtrl.navigateForward).toHaveBeenCalledWith('/checkout/review');
+      expect(el().querySelector('.notice-bar')).toBeNull();
+    });
+
+    it('should ask for a delivery address before placing the order', () => {
+      assignAll('t_rajesh');
+      deliveryAddress$.next(null);
+      fixture.detectChanges();
+      expect(text('.address-card .address-note')).toBe('Add a delivery address to see tailors near you.');
+      click('.place-order-btn');
+      expect(text('.notice-bar')).toBe('Please add a delivery address to place your order.');
+      expect(navCtrl.navigateForward).not.toHaveBeenCalledWith('/checkout/review');
+    });
+
+    it('should keep the bill and selections working with the new footer', () => {
+      tick(0);
+      expect(text('.footer-selection')).toBe('· 1 selected');
+      expect(all('.bag-footer button')).toEqual(['Auto Assign Tailor', 'Book Tailor', 'Place Order']);
     });
 
     it('should show a tailor booked from the Tailors page in the right card', () => {

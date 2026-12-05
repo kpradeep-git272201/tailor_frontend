@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable, combineLatest, map } from 'rxjs';
-import { BagBillBreakdown, BagItemPricing, TailorPricing } from '../models/bag-pricing.models';
+import { BagBillBreakdown, BagItemPricing, ResolvedStitchingPrice, TailorPricing } from '../models/bag-pricing.models';
+import { ArticleStitchingStandard } from '../models/stitching-schedule.models';
 import { BagCharges, BagLine } from '../models/bag.models';
 import { TailorAssignment } from '../models/tailor-assignment.models';
 import {
@@ -9,10 +10,11 @@ import {
   calculateGrandTotal,
   calculateItemTotal,
   calculateStitchingTotal,
-  findStitchingPrice,
   priceBagItem,
+  resolveStitchingPrice,
 } from '../utils/bag-pricing.utils';
-import { MockDataService } from './mock-data.service';
+import { StitchingMasterService } from './stitching-master.service';
+import { TailorService } from './tailor.service';
 import { ShoppingBagService } from './shopping-bag.service';
 import { TailorAssignmentService } from './tailor-assignment.service';
 
@@ -21,36 +23,49 @@ import { TailorAssignmentService } from './tailor-assignment.service';
  * tailor's article-wise stitching charges.
  *
  * - Fabric Total    = fabric unit price × quantity
- * - Stitching Total = assigned tailor's price for the line's article × quantity
+ * - Stitching Total = stitching price for the line's article × quantity, where the
+ *   price is the assigned tailor's own active price; when the tailor has no price
+ *   record for the article, the article's standard price (stitching master).
+ *   A tailor whose record is inactive does not stitch the article: no charge.
  * - Item Total      = Fabric Total + Stitching Total
  * - Grand Total     = item totals + delivery + handling (bag/bag-charges.json)
  *
- * Only confirmed lines are billed. A line without a tailor, or whose tailor has
- * no active price for its article, gets no stitching charge. Prices are looked up
- * live from tailors/tailor-pricing.json (like fabric prices from the catalog), so
+ * Only confirmed lines are billed. A line without a tailor, or without a
+ * resolvable price (see resolveStitchingPrice), gets no stitching charge. Prices are looked up
+ * live through TailorService (tailors/tailor-pricing.json, like fabric prices from the catalog), so
  * a change of quantity, article, colour or tailor is reflected at once.
  * The formulas live in bag-pricing.utils; components only display the result.
  *
- * Future API: replace `getTailorPricing()` with an HttpClient call
- * (GET /api/v1/tailors/pricing); the public methods stay the same.
+ * Future API: TailorService.getTailorPricing() becomes GET /api/v1/tailors/pricing;
+ * the public methods stay the same.
  */
 @Injectable({
   providedIn: 'root',
 })
 export class ShoppingBagPricingService {
-  private readonly mockData = inject(MockDataService);
+  private readonly tailors = inject(TailorService);
   private readonly bag = inject(ShoppingBagService);
   private readonly assignment = inject(TailorAssignmentService);
-  private readonly pricingPath = 'tailors/tailor-pricing.json';
+  private readonly master = inject(StitchingMasterService);
 
-  /** All stitching price records (active and inactive). */
+  /** All stitching price records (active and inactive), in rupees. */
   public getTailorPricing(): Observable<TailorPricing[]> {
-    return this.mockData.load<TailorPricing[]>(this.pricingPath, []);
+    return this.tailors.getTailorPricing();
   }
 
-  /** Stitching price of one piece for a tailor + article; null when the tailor has no active price. */
-  public getStitchingPrice(tailorId: string, articleId: string): Observable<number | null> {
-    return this.getTailorPricing().pipe(map((pricing) => findStitchingPrice(pricing, tailorId, articleId)));
+  /** Standard (master) stitching prices and hours per article. */
+  public getStitchingStandards(): Observable<ArticleStitchingStandard[]> {
+    return this.master.getStandards();
+  }
+
+  /**
+   * Stitching price of one piece for a tailor + article, with its source
+   * (tailor or standard); null when the tailor does not stitch the article.
+   */
+  public getStitchingPrice(tailorId: string, articleId: string): Observable<ResolvedStitchingPrice | null> {
+    return combineLatest([this.getTailorPricing(), this.getStitchingStandards()]).pipe(
+      map(([pricing, standards]) => resolveStitchingPrice(pricing, standards, tailorId, articleId))
+    );
   }
 
   public calculateFabricTotal(fabricUnitPrice: number, quantity: number): number {
@@ -73,9 +88,10 @@ export class ShoppingBagPricingService {
   public priceItem(
     line: BagLine & { articleId: string },
     assignment: Pick<TailorAssignment, 'tailorId'> | undefined,
-    pricing: readonly TailorPricing[]
+    pricing: readonly TailorPricing[],
+    standards: readonly ArticleStitchingStandard[]
   ): BagItemPricing {
-    return priceBagItem(line, assignment, pricing);
+    return priceBagItem(line, assignment, pricing, standards);
   }
 
   /**
@@ -87,7 +103,12 @@ export class ShoppingBagPricingService {
       this.bag.getBagView(),
       this.assignment.assignments$,
       this.getTailorPricing(),
+      this.getStitchingStandards(),
       this.bag.getCharges(),
-    ]).pipe(map(([view, assignments, pricing, charges]) => buildBillBreakdown(view.lines, assignments, pricing, charges)));
+    ]).pipe(
+      map(([view, assignments, pricing, standards, charges]) =>
+        buildBillBreakdown(view.lines, assignments, pricing, standards, charges)
+      )
+    );
   }
 }

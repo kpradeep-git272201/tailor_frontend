@@ -1,0 +1,6 @@
+{
+  "trialWorkingDays": 2,
+  "deliveryBufferWorkingDays": 1,
+  "startOnBookingDay": false,
+  "maxSchedulingDays": 180
+}

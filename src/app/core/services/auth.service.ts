@@ -109,7 +109,7 @@ export class AuthService {
           );
         }
 
-        const isMatch = cleanOtp === mockConfig.testOtp || cleanOtp === '123456';
+        const isMatch = cleanOtp === mockConfig.testOtp;
         if (!isMatch) {
           return throwError(
             () =>
@@ -123,7 +123,7 @@ export class AuthService {
         const session: AuthSession = {
           token: mockConfig.mockAuthToken,
           user: mockConfig.mockUser,
-          expiresAt: Date.now() + mockConfig.mockSessionDurationSeconds * 1000,
+          expiresAt: new Date(Date.now() + mockConfig.mockSessionDurationSeconds * 1000).toISOString(),
         };
 
         this.saveSession(session);
@@ -163,7 +163,10 @@ export class AuthService {
   public isAuthenticated(): boolean {
     const session = this.getStoredSession();
     if (!session) return false;
-    if (Date.now() > session.expiresAt) {
+    // Sessions saved before expiresAt became an ISO string hold epoch milliseconds.
+    const expiresAt: unknown = session.expiresAt;
+    const expiresMs = typeof expiresAt === 'number' ? expiresAt : Date.parse(String(expiresAt));
+    if (!Number.isFinite(expiresMs) || Date.now() > expiresMs) {
       this.logout();
       return false;
     }

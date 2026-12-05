@@ -1,7 +1,9 @@
 import { Injectable, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { BehaviorSubject, Observable, forkJoin, map, switchMap, take } from 'rxjs';
+import { BagChargesDto } from '../models/api.dto';
 import { BagCharges, BagEntry, BagView } from '../models/bag.models';
+import { toBagCharges } from '../utils/api-mappers';
 import {
   BagItemKey,
   addToEntries,
@@ -19,7 +21,7 @@ import { ArticleService } from './article.service';
 import { FabricService } from './fabric.service';
 import { FabricCategoryService } from './fabric-category.service';
 
-const EMPTY_CHARGES: BagCharges = { currency: 'INR', deliveryCharge: 0, handlingCharge: 0 };
+const EMPTY_CHARGES: BagChargesDto = { currency: 'INR', deliveryChargeMinor: 0, handlingChargeMinor: 0 };
 
 /** A line saved before articles were selectable per line (no `articleId`). */
 interface LegacyEntry {
@@ -60,6 +62,8 @@ export class ShoppingBagService {
 
   /** Current entries (references only), pending lines included. */
   public readonly entries = toSignal(this.entries$, { requireSync: true });
+  /** Entries as a stream: emits on every change (quantity, article, colour, add/remove). */
+  public readonly entryChanges$: Observable<BagEntry[]> = this.entries$.asObservable();
 
   /** Total quantity of confirmed lines, e.g. for the Cart tab badge. */
   public readonly itemCount = computed(() =>
@@ -84,7 +88,7 @@ export class ShoppingBagService {
   }
 
   public getCharges(): Observable<BagCharges> {
-    return this.mockData.load<BagCharges>(this.chargesPath, EMPTY_CHARGES);
+    return this.mockData.load<BagChargesDto>(this.chargesPath, EMPTY_CHARGES).pipe(map(toBagCharges));
   }
 
   /**

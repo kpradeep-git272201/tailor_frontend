@@ -16,7 +16,9 @@ import {
 } from './bag.utils';
 
 const NOW = '2026-12-04T00:00:00.000Z';
-const KURTA = { id: 'art_kurta', name: 'Kurta', image: 'k.jpg', category: 'kurta', categoryIds: ['cotton'] };
+const KURTA = { id: 'art_kurta', name: 'Kurta', imageUrl: 'k.jpg', category: 'kurta', categoryIds: ['cotton'] };
+// Pant also offers cotton here, so the cotton fabric f1 can be made into Shirt, Pant and Kurta.
+const ARTICLES = MOCK.articles.map((a) => (a.id === 'art_pant' ? { ...a, categoryIds: ['wool', 'cotton'] } : a));
 
 function catalog(): BagCatalog {
   const variantsByFabric = new Map<string, FabricVariantView[]>();
@@ -25,7 +27,7 @@ function catalog(): BagCatalog {
     variantsByFabric.set(v.fabricId, [...(variantsByFabric.get(v.fabricId) ?? []), { ...v, images }]);
   }
   return {
-    articles: [...MOCK.articles, KURTA],
+    articles: [...ARTICLES, KURTA],
     categories: MOCK.categories,
     fabrics: MOCK.fabrics.map((f) => (f.id === 'f2' ? { ...f, price: 649 } : f)),
     variantsByFabric,
@@ -197,6 +199,29 @@ describe('bag utils', () => {
         itemCount: 0, itemTotal: 0, deliveryCharge: 0, handlingCharge: 0, grandTotal: 0,
       });
       expect(calculateBagTotals([], { currency: 'INR', deliveryCharge: 40, handlingCharge: 9 }).grandTotal).toBe(0);
+    });
+  });
+
+  describe('fabric → article compatibility', () => {
+    const SUIT = { id: 'art_suit', name: 'Suit', imageUrl: 's.jpg', category: 'suit', categoryIds: ['wool'] };
+    const withSuit = (): BagCatalog => ({ ...catalog(), articles: [...ARTICLES, KURTA, SUIT] });
+
+    it('should offer only articles that offer the fabric’s category', () => {
+      const view = buildBagView([line('a', 'f1', 'v1', 'art_shirt'), line('b', 'f3', 'v3', 'art_pant')], withSuit());
+      expect(view.lines[0].articleOptions.map((o) => o.id)).toEqual(['art_shirt', 'art_pant', 'art_kurta']); // cotton: no Suit
+      expect(view.lines[1].articleOptions.map((o) => o.id)).toEqual(['art_pant', 'art_suit']); // wool
+    });
+
+    it('should count only compatible articles for Add More Item', () => {
+      // Wool fabric f3: Pant and Suit. With Pant taken, one pending card uses up the last free article.
+      const view = buildBagView([line('a', 'f3', 'v3', 'art_pant'), line('p', 'f3', 'v3', null)], withSuit());
+      expect(view.lines.map((l) => l.canAddMore)).toEqual([false, false]);
+    });
+
+    it('should still show the article of an older line that is no longer compatible', () => {
+      const view = buildBagView([line('a', 'f3', 'v3', 'art_shirt')], withSuit()); // wool fabric saved as a Shirt
+      expect(view.lines[0].articleName).toBe('Shirt');
+      expect(view.lines[0].articleOptions.map((o) => o.id)).toEqual(['art_pant', 'art_suit', 'art_shirt']);
     });
   });
 });

@@ -1,20 +1,24 @@
 import { Injectable, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { BehaviorSubject, Observable, combineLatest, forkJoin, map, of } from 'rxjs';
+import { BehaviorSubject, Observable, combineLatest, defer, forkJoin, map, of } from 'rxjs';
+import { TailorQuote } from '../models/stitching-schedule.models';
 import {
   AssignedTailorView,
   AutoAssignRules,
   TailorAssignment,
   TailorAssignmentState,
-  TailorSchedule,
 } from '../models/tailor-assignment.models';
 import { isConfirmed } from '../utils/bag.utils';
+import { buildScheduleJobs, estimateDeliveries, stitchableJobs } from '../utils/delivery-schedule.utils';
 import {
-  autoAssignTailorId,
+  AutoAssignLine,
   buildAssignedTailorViews,
+  chooseAutoAssignTailors,
   createAssignments,
+  quoteTailor,
   upsertAssignments,
 } from '../utils/tailor-assignment.utils';
+import { DeliveryScheduleService } from './delivery-schedule.service';
 import { MockDataService } from './mock-data.service';
 import { ShoppingBagService } from './shopping-bag.service';
 import { TailorService } from './tailor.service';
@@ -27,9 +31,15 @@ const EMPTY_RULES: AutoAssignRules = { defaultTailorId: '', rules: [] };
  * - Selection: which bag lines (cartItemIds) the user ticked. Only confirmed
  *   lines (an article is selected) are eligible.
  * - Book Tailor: `assignTailor(tailorId)` assigns the chosen tailor to the selected lines.
- * - Auto Assign: `autoAssign()` picks the tailor for each selected line from
- *   tailors/auto-assign-rules.json (mock data, no availability algorithm).
- * - Tentative delivery dates come from tailors/tailor-schedules.json.
+ * - Auto Assign: `autoAssign()` picks the tailor for each selected line: the
+ *   preferred tailor from tailors/auto-assign-rules.json when they can price and
+ *   deliver the article, otherwise the eligible tailor with the earliest
+ *   delivery (chooseAutoAssignTailors). Tailors who do not deliver to the
+ *   selected delivery address (outside their service radius) are never picked.
+ * - Tentative delivery dates are worked out live by DeliveryScheduleService from
+ *   each tailor's capacity, pending workload and queue of assigned bag lines.
+ * - `getTailorQuotes()` gives each tailor's stitching total and delivery date
+ *   for the selected lines (shown while picking a tailor).
  *
  * Selection and assignments are saved in localStorage (like the bag) so they
  * survive navigation and refresh. Future API: replace the mock loads and the
@@ -45,7 +55,7 @@ export class TailorAssignmentService {
   private readonly mockData = inject(MockDataService);
   private readonly tailorService = inject(TailorService);
   private readonly bag = inject(ShoppingBagService);
-  private readonly schedulesPath = 'tailors/tailor-schedules.json';
+  private readonly schedule = inject(DeliveryScheduleService);
   private readonly rulesPath = 'tailors/auto-assign-rules.json';
   private idSeq = 0;
 
@@ -96,15 +106,42 @@ export class TailorAssignmentService {
     this.commit({ ...this.state$.value, selectedIds: [] });
   }
 
-  /** Assigned tailor per cartItemId, joined with tailor profiles; re-emits on every change. */
+  /**
+   * Assigned tailor per cartItemId, joined with tailor profiles and the live
+   * tentative delivery date; re-emits on every assignment or bag change.
+   */
   public getAssignedTailors(): Observable<Map<string, AssignedTailorView>> {
-    return combineLatest([this.tailorService.getTailors(), this.state$]).pipe(
-      map(([tailors]) => buildAssignedTailorViews(this.assignments(), tailors))
+    return combineLatest([
+      this.tailorService.getTailors(),
+      this.tailorService.getTailorPricing(),
+      this.schedule.getContext(),
+      this.state$,
+      this.bag.entryChanges$,
+    ]).pipe(
+      map(([tailors, pricing, ctx, , entries]) => {
+        const assignments = this.assignments();
+        const jobs = stitchableJobs(buildScheduleJobs(entries, assignments), pricing, ctx.standards);
+        return buildAssignedTailorViews(assignments, tailors, estimateDeliveries(jobs, ctx));
+      })
     );
   }
 
-  public getSchedules(): Observable<TailorSchedule[]> {
-    return this.mockData.load<TailorSchedule[]>(this.schedulesPath, []);
+  /**
+   * For each tailor in the directory: the stitching total and delivery date if
+   * they were booked for the selected cards (or the given ones), keyed by tailorId.
+   */
+  public getTailorQuotes(cartItemIds: string[] = this.selectedCartItemIds()): Observable<Map<string, TailorQuote>> {
+    const lines = this.linesOf(this.eligible(cartItemIds));
+    return forkJoin({
+      tailors: this.tailorService.getTailors(),
+      pricing: this.tailorService.getTailorPricing(),
+      ctx: this.schedule.getContext(),
+    }).pipe(
+      map(({ tailors, pricing, ctx }) => {
+        const queued = this.queuedJobsExcept(lines);
+        return new Map(tailors.map((t) => [t.id, quoteTailor(t.id, lines, queued, pricing, ctx)]));
+      })
+    );
   }
 
   public getAutoAssignRules(): Observable<AutoAssignRules> {
@@ -118,27 +155,30 @@ export class TailorAssignmentService {
   public assignTailor(tailorId: string, cartItemIds: string[] = this.selectedCartItemIds()): Observable<TailorAssignment[]> {
     const ids = this.eligible(cartItemIds);
     if (!ids.length) return of([]);
-    return this.getSchedules().pipe(
-      map((schedules) =>
-        this.apply(createAssignments(ids.map((cartItemId) => ({ cartItemId, tailorId })), schedules, 'manual', this.now(), () => this.newId()))
-      )
-    );
+    const items = ids.map((cartItemId) => ({ cartItemId, tailorId }));
+    return defer(() => of(this.apply(createAssignments(items, 'manual', this.now(), () => this.newId()))));
   }
 
   /**
-   * Auto Assign: assigns each selected card (or the given ones) the tailor that
-   * the mock rules give for its article. Emits the new assignments.
+   * Auto Assign: picks a tailor for each selected card (or the given ones), in
+   * bag order, with chooseAutoAssignTailors, among the tailors who deliver to the
+   * selected address. Emits the new assignments; cards no tailor can price and
+   * deliver are left unassigned (and stay selected).
    */
   public autoAssign(cartItemIds: string[] = this.selectedCartItemIds()): Observable<TailorAssignment[]> {
-    const ids = this.eligible(cartItemIds);
-    if (!ids.length) return of([]);
-    const articleOf = new Map(this.bag.entries().map((e) => [e.id, e.articleId]));
-    return forkJoin({ rules: this.getAutoAssignRules(), schedules: this.getSchedules() }).pipe(
-      map(({ rules, schedules }) => {
-        const items = ids
-          .map((cartItemId) => ({ cartItemId, tailorId: autoAssignTailorId(articleOf.get(cartItemId)!, rules) }))
-          .filter((item) => !!item.tailorId);
-        return this.apply(createAssignments(items, schedules, 'auto', this.now(), () => this.newId()));
+    const lines = this.linesOf(this.eligible(cartItemIds));
+    if (!lines.length) return of([]);
+    return forkJoin({
+      rules: this.getAutoAssignRules(),
+      tailors: this.tailorService.getTailors(),
+      pricing: this.tailorService.getTailorPricing(),
+      ctx: this.schedule.getContext(),
+    }).pipe(
+      map(({ rules, tailors, pricing, ctx }) => {
+        // Only tailors who deliver to the selected address (an unknown distance is allowed).
+        const tailorIds = tailors.filter((t) => t.deliveryArea !== 'outside').map((t) => t.id);
+        const picks = chooseAutoAssignTailors(lines, rules, tailorIds, this.queuedJobsExcept(lines), pricing, ctx);
+        return this.apply(createAssignments(picks, 'auto', this.now(), () => this.newId()));
       })
     );
   }
@@ -150,6 +190,21 @@ export class TailorAssignmentService {
 
   private eligible(cartItemIds: string[]): string[] {
     return [...new Set(cartItemIds)].filter((id) => this.confirmedIds().has(id));
+  }
+
+  /** The given confirmed lines with article and quantity, in bag order. */
+  private linesOf(cartItemIds: string[]): AutoAssignLine[] {
+    const ids = new Set(cartItemIds);
+    return this.bag
+      .entries()
+      .filter((e) => ids.has(e.id) && e.articleId)
+      .map((e) => ({ cartItemId: e.id, articleId: e.articleId!, quantity: e.quantity }));
+  }
+
+  /** Queue of the lines that keep their tailor (all assigned lines except `lines`). */
+  private queuedJobsExcept(lines: readonly AutoAssignLine[]) {
+    const moving = new Set(lines.map((l) => l.cartItemId));
+    return buildScheduleJobs(this.bag.entries(), this.assignments().filter((a) => !moving.has(a.cartItemId)));
   }
 
   /** Saves new assignments and unticks the assigned cards. */
@@ -207,6 +262,10 @@ export class TailorAssignmentService {
               (a.mode === 'manual' || a.mode === 'auto') &&
               a.status === 'assigned'
           )
+          // Keep only the known fields (older saves also held a fixed tentativeDeliveryDate).
+          .map(({ id, cartItemId, tailorId, mode, status, assignedAt }: TailorAssignment) => ({
+            id, cartItemId, tailorId, mode, status, assignedAt: typeof assignedAt === 'string' ? assignedAt : '',
+          }))
         : [];
       return { selectedIds, assignments };
     } catch {

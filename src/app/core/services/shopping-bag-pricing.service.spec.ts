@@ -12,6 +12,8 @@ import { TailorService } from './tailor.service';
 import { BagBillBreakdown, TailorPricing } from '../models/bag-pricing.models';
 import { FabricVariantView } from '../models/fabric.models';
 import { MOCK } from '../testing/mock-catalog';
+import { makeCapacity } from '../testing/mock-schedule';
+import { makeTailor } from '../testing/mock-tailors';
 
 describe('ShoppingBagPricingService', () => {
   let pricing: ShoppingBagPricingService;
@@ -33,12 +35,20 @@ describe('ShoppingBagPricingService', () => {
     id: `${tailorId}_${articleId}`, tailorId, articleId, stitchingPrice, currency: 'INR', isActive,
   });
   const files: Record<string, unknown> = {
-    'bag/bag-charges.json': { currency: 'INR', deliveryCharge: 0, handlingCharge: 9 },
-    'tailors/tailor-pricing.json': [
+    'bag/bag-charges.json': { currency: 'INR', deliveryChargeMinor: 0, handlingChargeMinor: 900 },
+  };
+  const stitchingPrices: TailorPricing[] = [
       p('t_a', 'art_shirt', 300), p('t_a', 'art_pant', 200), p('t_a', 'art_kurta', 350),
       p('t_b', 'art_shirt', 450), p('t_b', 'art_pant', 250), p('t_b', 'art_kurta', 500, false),
+  ];
+  const scheduleFiles: Record<string, unknown> = {
+    // Standard prices (paise, as in the JSON): the fallback for a tailor without an own price.
+    'articles/article-stitching-master.json': [
+      { id: 'asm_shirt', articleId: 'art_shirt', standardStitchingPriceMinor: 40000, currency: 'INR', standardStitchingHours: 8, isActive: true },
+      { id: 'asm_pant', articleId: 'art_pant', standardStitchingPriceMinor: 30000, currency: 'INR', standardStitchingHours: 6, isActive: true },
+      { id: 'asm_kurta', articleId: 'art_kurta', standardStitchingPriceMinor: 60000, currency: 'INR', standardStitchingHours: 8, isActive: true },
     ],
-    'tailors/tailor-schedules.json': [{ tailorId: 't_a', tentativeDeliveryDate: '2026-12-15' }],
+    'tailors/tailor-capacity.json': [makeCapacity('t_a'), makeCapacity('t_b')],
     'tailors/auto-assign-rules.json': { defaultTailorId: 't_a', rules: [{ articleId: 'art_pant', tailorId: 't_b' }] },
   };
 
@@ -48,8 +58,8 @@ describe('ShoppingBagPricingService', () => {
         { provide: ArticleService, useValue: { getArticles: () => of(articles) } },
         { provide: FabricCategoryService, useValue: { getCategories: () => of(MOCK.categories) } },
         { provide: FabricService, useValue: { getFabrics: () => of(fabrics), getVariantsByFabric: () => of(variantsByFabric) } },
-        { provide: MockDataService, useValue: { load: (path: string, empty: unknown) => of(files[path] ?? empty) } },
-        { provide: TailorService, useValue: { getTailors: () => of([]) } },
+        { provide: MockDataService, useValue: { load: (path: string, empty: unknown) => of(files[path] ?? scheduleFiles[path] ?? empty) } },
+        { provide: TailorService, useValue: { getTailors: () => of([makeTailor({ id: 't_a', name: 'A' }), makeTailor({ id: 't_b', name: 'B' })]), getTailorPricing: () => of(stitchingPrices) } },
       ],
     });
     pricing = TestBed.inject(ShoppingBagPricingService);
@@ -167,11 +177,11 @@ describe('ShoppingBagPricingService', () => {
   });
 
   it('should expose the stitching price lookup and formulas', () => {
-    let shirtA: number | null | undefined;
-    let kurtaB: number | null | undefined;
-    pricing.getStitchingPrice('t_a', 'art_shirt').subscribe((v) => (shirtA = v));
-    pricing.getStitchingPrice('t_b', 'art_kurta').subscribe((v) => (kurtaB = v));
-    expect([shirtA, kurtaB]).toEqual([300, null]);
+    const prices: unknown[] = [];
+    pricing.getStitchingPrice('t_a', 'art_shirt').subscribe((v) => prices.push(v));
+    pricing.getStitchingPrice('t_c', 'art_shirt').subscribe((v) => prices.push(v)); // no own price → standard
+    pricing.getStitchingPrice('t_b', 'art_kurta').subscribe((v) => prices.push(v)); // inactive → no fallback
+    expect(prices).toEqual([{ price: 300, source: 'tailor' }, { price: 400, source: 'standard' }, null]);
     expect(pricing.calculateFabricTotal(400, 2)).toBe(800);
     expect(pricing.calculateStitchingTotal(200, 2)).toBe(400);
     expect(pricing.calculateItemTotal(800, 400)).toBe(1200);

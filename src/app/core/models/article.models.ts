@@ -11,19 +11,21 @@ import { FabricCategory, FabricListItem } from './fabric.models';
 export interface Article {
   id: string;
   name: string;
-  image: string;
+  imageUrl: string;
   category: string;
-  startingPrice?: number;
   /** Fabric categories offered for this article, in display order. */
   categoryIds: string[];
   banner?: ArticlePromoBanner;
+  /** ISO 8601 UTC timestamps. */
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface ArticlePromoBanner {
   id: string;
   title: string;
   subtext?: string;
-  image: string;
+  imageUrl: string;
 }
 
 /** Everything the article listing page needs, resolved for one article. */

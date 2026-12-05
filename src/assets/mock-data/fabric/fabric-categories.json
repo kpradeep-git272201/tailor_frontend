@@ -2,49 +2,55 @@
   {
     "id": "cotton",
     "name": "Cotton",
-    "image": "assets/images/articles/cotton-fabric.png",
     "description": "100% Breathable Organic Cotton",
-    "pricePerMeter": 349,
-    "isVisible": true
+    "imageUrl": "assets/images/articles/cotton-fabric.png",
+    "isVisible": true,
+    "createdAt": "2026-10-17T08:00:00Z",
+    "updatedAt": "2026-10-17T08:00:00Z"
   },
   {
     "id": "linen",
     "name": "Linen",
-    "image": "assets/images/articles/linen-fabric.png",
     "description": "Premium French Flax Linen",
-    "pricePerMeter": 499,
-    "isVisible": true
+    "imageUrl": "assets/images/articles/linen-fabric.png",
+    "isVisible": true,
+    "createdAt": "2026-10-17T08:00:00Z",
+    "updatedAt": "2026-10-17T08:00:00Z"
   },
   {
     "id": "silk",
     "name": "Silk",
-    "image": "assets/images/articles/slik-fabric.png",
     "description": "Mulberry Natural Raw Silk",
-    "pricePerMeter": 899,
-    "isVisible": true
+    "imageUrl": "assets/images/articles/slik-fabric.png",
+    "isVisible": true,
+    "createdAt": "2026-10-17T08:00:00Z",
+    "updatedAt": "2026-10-17T08:00:00Z"
   },
   {
     "id": "wool",
     "name": "Wool",
-    "image": "assets/images/articles/wool-fabric.png",
     "description": "Fine Soft Heather Grey Wool",
-    "pricePerMeter": 699,
-    "isVisible": true
+    "imageUrl": "assets/images/articles/wool-fabric.png",
+    "isVisible": true,
+    "createdAt": "2026-10-17T08:00:00Z",
+    "updatedAt": "2026-10-17T08:00:00Z"
   },
   {
     "id": "polyester",
     "name": "Polyester",
-    "image": "assets/images/articles/polyester-fabric.png",
     "description": "Durable Wrinkle-Resistant Smooth Blend",
-    "pricePerMeter": 299,
-    "isVisible": true
+    "imageUrl": "assets/images/articles/polyester-fabric.png",
+    "isVisible": true,
+    "createdAt": "2026-10-17T08:00:00Z",
+    "updatedAt": "2026-10-17T08:00:00Z"
   },
   {
     "id": "denim",
     "name": "Denim",
-    "image": "assets/images/articles/material_denim.png",
     "description": "Durable Twill Indigo Denim",
-    "pricePerMeter": 449,
-    "isVisible": true
+    "imageUrl": "assets/images/articles/material_denim.png",
+    "isVisible": true,
+    "createdAt": "2026-10-17T08:00:00Z",
+    "updatedAt": "2026-10-17T08:00:00Z"
   }
 ]

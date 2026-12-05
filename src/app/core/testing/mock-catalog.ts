@@ -1,21 +1,22 @@
 /** Shared mock catalog for service specs (test-only). */
 import { Article } from '../models/article.models';
+import { FabricDto } from '../models/api.dto';
 import { Fabric, FabricCategory, FabricImage, FabricVariant } from '../models/fabric.models';
 
 export const MOCK = {
   articles: [
-    { id: 'art_shirt', name: 'Shirt', image: 'shirt.jpg', category: 'shirts', categoryIds: ['cotton', 'linen'] },
-    { id: 'art_pant', name: 'Pant', image: 'pant.jpg', category: 'pants', categoryIds: ['wool'] },
+    { id: 'art_shirt', name: 'Shirt', imageUrl: 'shirt.jpg', category: 'shirts', categoryIds: ['cotton', 'linen'] },
+    { id: 'art_pant', name: 'Pant', imageUrl: 'pant.jpg', category: 'pants', categoryIds: ['wool'] },
   ] as Article[],
   categories: [
-    { id: 'cotton', name: 'Cotton', image: 'cotton.png', description: 'Organic cotton' },
-    { id: 'linen', name: 'Linen', image: 'linen.png' },
-    { id: 'wool', name: 'Wool', image: 'wool.png' },
+    { id: 'cotton', name: 'Cotton', imageUrl: 'cotton.png', description: 'Organic cotton' },
+    { id: 'linen', name: 'Linen', imageUrl: 'linen.png' },
+    { id: 'wool', name: 'Wool', imageUrl: 'wool.png' },
   ] as FabricCategory[],
   fabrics: [
     { id: 'f1', articleId: 'art_shirt', categoryId: 'cotton', name: 'Cotton Shirt', price: 499 },
-    { id: 'f2', articleId: 'art_shirt', categoryId: 'linen', name: 'Linen Shirt' },
-    { id: 'f3', articleId: 'art_pant', categoryId: 'wool', name: 'Wool Pant' },
+    { id: 'f2', articleId: 'art_shirt', categoryId: 'linen', name: 'Linen Shirt', price: 0 },
+    { id: 'f3', articleId: 'art_pant', categoryId: 'wool', name: 'Wool Pant', price: 0 },
   ] as Fabric[],
   variants: [
     { id: 'v1', fabricId: 'f1', colorName: 'Mint', isDefault: true },
@@ -31,6 +32,9 @@ export const MOCK = {
     { id: 'i3', variantId: 'v3', url: 'f3.png', alt: 'wool', sortOrder: 1 },
   ] as FabricImage[],
 };
+
+/** MOCK.fabrics as the JSON/API sends them (price in paise). */
+export const FABRIC_DTOS: FabricDto[] = MOCK.fabrics.map(({ price, ...f }) => ({ ...f, priceMinor: Math.round(price * 100) }));
 
 export const URLS = {
   articles: 'assets/mock-data/articles/articles.json',

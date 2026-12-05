@@ -1,13 +1,15 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable, forkJoin, map, of } from 'rxjs';
-import { TopRatedFabric } from '../models/home.models';
+import { FabricDto, PremiumFabricDto } from '../models/api.dto';
 import {
   Fabric,
   FabricImage,
   FabricListItem,
   FabricVariant,
   FabricVariantView,
+  PremiumFabric,
 } from '../models/fabric.models';
+import { toFabric, toPremiumFabric } from '../utils/api-mappers';
 import { filterFabricsByCategories } from '../utils/fabric-filter.utils';
 import { MockDataService } from './mock-data.service';
 
@@ -92,11 +94,13 @@ export class FabricService {
   }
 
   /** Premium Fabrics catalog (/fabrics page). */
-  public getPremiumFabrics(): Observable<TopRatedFabric[]> {
-    return this.mockData.load<TopRatedFabric[]>(this.premiumFabricsPath, []);
+  public getPremiumFabrics(): Observable<PremiumFabric[]> {
+    return this.mockData
+      .load<PremiumFabricDto[]>(this.premiumFabricsPath, [])
+      .pipe(map((records) => records.map(toPremiumFabric)));
   }
 
-  public refreshPremiumFabrics(): Observable<TopRatedFabric[]> {
+  public refreshPremiumFabrics(): Observable<PremiumFabric[]> {
     this.mockData.invalidate(this.premiumFabricsPath);
     return this.getPremiumFabrics();
   }
@@ -113,7 +117,7 @@ export class FabricService {
   }
 
   private getAllFabrics(): Observable<Fabric[]> {
-    return this.mockData.load<Fabric[]>(this.fabricsPath, []);
+    return this.mockData.load<FabricDto[]>(this.fabricsPath, []).pipe(map((records) => records.map(toFabric)));
   }
 
   private getAllVariants(): Observable<FabricVariant[]> {

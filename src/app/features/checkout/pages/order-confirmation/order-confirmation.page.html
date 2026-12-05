@@ -1,0 +1,73 @@
+<ion-content [fullscreen]="true" class="page-ion-content">
+  <div class="page-viewport">
+    @if (order(); as o) {
+      <section class="confirm-hero" [class.pending]="isPaymentPending()" role="status">
+        <span class="confirm-icon" aria-hidden="true">
+          @if (isPaymentPending()) {
+            <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9"></circle>
+              <polyline points="12 7 12 12 15 14"></polyline>
+            </svg>
+          } @else {
+            <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+          }
+        </span>
+        <h1 class="confirm-title">{{ isPaymentPending() ? 'Order placed, payment pending' : 'Order confirmed' }}</h1>
+        <p class="confirm-number">Order <strong>{{ o.orderNumber }}</strong></p>
+        <p class="confirm-id">ID: {{ o.id }}</p>
+        <p class="confirm-date">Placed on {{ o.createdAt | date: 'd MMM y, h:mm a' }}</p>
+      </section>
+
+      @if (isPaymentPending()) {
+        <p class="notice warn payment-pending">
+          Online payment is not connected yet, so no money has been taken. Your order is saved and waiting for payment.
+          You will be able to pay once online payment is available.
+        </p>
+      }
+
+      <section class="card summary" aria-label="Order summary">
+        <div class="summary-row"><span>Payment</span><strong class="summary-payment">{{ o.payment.methodLabel }} · {{ isPaymentPending() ? 'Pending' : 'Pay on delivery' }}</strong></div>
+        <div class="summary-row">
+          <span>Estimated delivery</span>
+          <strong class="summary-eta">{{ o.estimatedDeliveryDate ? (o.estimatedDeliveryDate | date: 'd MMM y') : 'To be confirmed' }}</strong>
+        </div>
+        <div class="summary-row block">
+          <span>Deliver to</span>
+          <strong>{{ addressLabel() }} · {{ o.deliveryAddress.recipientName }}</strong>
+          <small class="summary-address">{{ addressText() }}</small>
+        </div>
+        <div class="summary-row block">
+          <span>{{ o.tailors.length > 1 ? 'Tailors' : 'Tailor' }}</span>
+          @for (t of o.tailors; track t.tailorId) {
+            <small class="summary-tailor">{{ t.name }}{{ t.distanceLabel ? ' · ' + t.distanceLabel : '' }} · {{ t.articleCount }} {{ t.articleCount === 1 ? 'article' : 'articles' }}</small>
+          }
+        </div>
+      </section>
+
+      <section class="card summary" aria-label="Items">
+        @for (item of o.items; track item.cartItemId) {
+          <div class="summary-row item">
+            <span>{{ item.articleName }} · {{ item.fabricName }} × {{ item.quantity }}</span>
+            <strong>₹{{ item.itemTotal | number }}</strong>
+          </div>
+        }
+        <div class="summary-row"><span>Fabric</span><span>₹{{ o.billing.fabricTotal | number }}</span></div>
+        <div class="summary-row"><span>Stitching</span><span>₹{{ o.billing.stitchingTotal | number }}</span></div>
+        <div class="summary-row"><span>Delivery + Handling</span><span>₹{{ (o.billing.deliveryCharge + o.billing.handlingCharge) | number }}</span></div>
+        <div class="summary-row grand"><span>{{ isPaymentPending() ? 'Amount due' : 'Total' }}</span><strong class="summary-total">₹{{ o.billing.grandTotal | number }}</strong></div>
+      </section>
+
+      <button type="button" class="btn-primary continue-btn" (click)="onContinueShopping()">Continue Shopping</button>
+    } @else if (order() === null) {
+      <section class="confirm-hero missing" role="alert">
+        <h1 class="confirm-title">Order not found</h1>
+        <p class="confirm-date">This order is not available on this device.</p>
+      </section>
+      <button type="button" class="btn-primary continue-btn" (click)="onContinueShopping()">Go to Home</button>
+    } @else {
+      <p class="loading" role="status">Loading your order…</p>
+    }
+  </div>
+</ion-content>

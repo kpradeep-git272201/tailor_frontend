@@ -2,13 +2,16 @@
  * Card-wise tailor assignment models.
  *
  * Independent datasets, linked only by ids:
- * - tailors/tailors.json             — tailor profiles (TopRatedTailor, `id` = tailorId)
- * - tailors/tailor-schedules.json    — tentative delivery date per tailor
- * - tailors/auto-assign-rules.json   — which tailor Auto Assign picks per article
+ * - tailors/tailors.json             — tailor profiles (Tailor, `id` = tailorId)
+ * - tailors/auto-assign-rules.json   — preferred tailor per article for Auto Assign
  * - assignments (localStorage)       — the user's assignments per bag line (cartItemId)
  *
- * Future API: GET /api/v1/tailors/schedules, POST /api/v1/cart/items/{cartItemId}/tailor
- * (manual) and POST /api/v1/cart/tailor-assignments/auto (auto) return TailorAssignment.
+ * The tentative delivery date is not stored on the assignment: it depends on the
+ * line's quantity and on the tailor's queue, so it is worked out live from the
+ * capacity data (see stitching-schedule.models.ts and DeliveryScheduleService).
+ *
+ * Future API: PUT /api/v1/cart/items/{cartItemId}/tailor (manual) and
+ * POST /api/v1/cart/tailor-assignments/auto (auto) return TailorAssignment.
  */
 
 export type TailorAssignmentMode = 'manual' | 'auto';
@@ -25,21 +28,17 @@ export interface TailorAssignment {
   tailorId: string;
   mode: TailorAssignmentMode;
   status: TailorAssignmentStatus;
-  /** ISO date (yyyy-MM-dd) from the tailor's schedule; null when the tailor has none. */
-  tentativeDeliveryDate: string | null;
-  /** ISO timestamp. */
+  /** ISO timestamp. Lines assigned to the same tailor are queued in this order. */
   assignedAt: string;
 }
 
-/** tailors/tailor-schedules.json */
-export interface TailorSchedule {
-  tailorId: string;
-  tentativeDeliveryDate: string;
-}
-
-/** tailors/auto-assign-rules.json */
+/**
+ * tailors/auto-assign-rules.json — the preferred tailor per article. Auto Assign
+ * uses it when that tailor can price and deliver the article; otherwise it picks
+ * the eligible tailor with the earliest delivery (chooseAutoAssignTailors).
+ */
 export interface AutoAssignRules {
-  /** Tailor used for articles without a rule. */
+  /** Preferred tailor for articles without a rule. */
   defaultTailorId: string;
   rules: { articleId: string; tailorId: string }[];
 }
@@ -58,6 +57,7 @@ export interface AssignedTailorView {
   status: TailorAssignmentStatus;
   /** e.g. "Assigned · Auto" */
   statusLabel: string;
+  /** yyyy-MM-dd, worked out live; null when the line cannot be scheduled. */
   tentativeDeliveryDate: string | null;
 }
 

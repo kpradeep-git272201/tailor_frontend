@@ -1,0 +1,65 @@
+[
+  {
+    "id": "tc_rajesh",
+    "tailorId": "tailor_rajesh",
+    "dailyCapacityHours": 8,
+    "workingDays": [
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri",
+      "sat"
+    ],
+    "isAcceptingOrders": true,
+    "createdAt": "2026-10-17T08:00:00Z",
+    "updatedAt": "2026-10-17T08:00:00Z"
+  },
+  {
+    "id": "tc_ananya",
+    "tailorId": "tailor_ananya",
+    "dailyCapacityHours": 6,
+    "workingDays": [
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri"
+    ],
+    "isAcceptingOrders": true,
+    "createdAt": "2026-10-17T08:00:00Z",
+    "updatedAt": "2026-10-17T08:00:00Z"
+  },
+  {
+    "id": "tc_vikram",
+    "tailorId": "tailor_vikram",
+    "dailyCapacityHours": 10,
+    "workingDays": [
+      "tue",
+      "wed",
+      "thu",
+      "fri",
+      "sat",
+      "sun"
+    ],
+    "isAcceptingOrders": true,
+    "createdAt": "2026-10-17T08:00:00Z",
+    "updatedAt": "2026-10-17T08:00:00Z"
+  },
+  {
+    "id": "tc_modern_cut",
+    "tailorId": "tailor_modern_cut",
+    "dailyCapacityHours": 16,
+    "workingDays": [
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri",
+      "sat"
+    ],
+    "isAcceptingOrders": true,
+    "createdAt": "2026-10-17T08:00:00Z",
+    "updatedAt": "2026-10-17T08:00:00Z"
+  }
+]

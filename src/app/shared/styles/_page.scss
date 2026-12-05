@@ -1,0 +1,180 @@
+// Shared page chrome for the checkout pages (Address, Order Review, Order Confirmation):
+// the same top bar, cards and buttons as the Shopping Bag. Use with `@use '.../shared/styles/page';`.
+
+:host {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.page-ion-content {
+  --background: var(--app-color-bg);
+  background-color: var(--app-color-bg);
+  font-family: var(--font-body);
+  color: var(--app-color-text-title);
+}
+
+.page-viewport {
+  max-width: 480px;
+  min-height: 100%;
+  margin: 0 auto;
+  background-color: var(--app-color-bg);
+  padding-bottom: 24px;
+}
+
+.page-topbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 14px 16px 10px;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background-color: var(--app-color-bg);
+
+  .back-btn {
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--app-color-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    cursor: pointer;
+  }
+
+  .topbar-title {
+    flex: 1;
+    font-family: var(--font-heading);
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--app-color-primary);
+    margin: 0;
+  }
+}
+
+.card {
+  background: var(--app-color-surface);
+  border-radius: 16px;
+  box-shadow: var(--app-shadow-card);
+  margin: 0 16px 12px;
+}
+
+.section-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 10px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--app-color-primary);
+}
+
+.btn-primary,
+.btn-secondary {
+  height: 46px;
+  padding: 0 22px;
+  border-radius: 12px;
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: transform 0.15s ease;
+
+  &:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+
+  &:disabled,
+  &[aria-disabled='true'] {
+    opacity: 0.5;
+    box-shadow: none;
+    cursor: not-allowed;
+  }
+}
+
+.btn-primary {
+  border: none;
+  background: var(--app-color-teal);
+  color: #ffffff;
+  box-shadow: 0 6px 16px rgba(var(--app-color-teal-rgb), 0.3);
+}
+
+.btn-secondary {
+  border: 1.5px solid var(--app-color-teal);
+  background: var(--app-color-surface);
+  color: var(--app-color-teal);
+}
+
+.link-btn {
+  padding: 4px 6px;
+  border: none;
+  background: transparent;
+  color: var(--app-color-teal);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.notice {
+  margin: 0 16px 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  background: var(--app-color-teal-tint);
+  color: var(--app-color-text-body);
+
+  &.warn {
+    background: var(--app-color-marigold-tint);
+    color: #7a5410;
+  }
+
+  &.error {
+    background: var(--app-color-danger-bg);
+    color: #9f1239;
+  }
+}
+
+.loading {
+  padding: 48px 16px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--app-color-text-muted);
+}
+
+.spinner {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--app-color-teal-tint);
+  border-top-color: var(--app-color-teal);
+  border-radius: 50%;
+  animation: page-spin 0.8s linear infinite;
+  vertical-align: middle;
+}
+
+@keyframes page-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 2.4s;
+  }
+}
+
+@media (min-width: 768px) {
+  .page-viewport {
+    box-shadow: 0 0 40px rgba(0, 0, 0, 0.08);
+  }
+}

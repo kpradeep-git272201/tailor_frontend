@@ -4,12 +4,15 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { HomeService } from './home.service';
 import { HomeData } from '../models/home.models';
+import { HomeFeedDto, PremiumFabricDto } from '../models/api.dto';
+import { makePricingDto, makeTailorDto } from '../testing/mock-tailors';
 
 describe('HomeService', () => {
   let service: HomeService;
   let httpMock: HttpTestingController;
+  const FEED_URL = 'assets/mock-data/home/home-data.json';
 
-  const mockFeed: HomeData = {
+  const feed: HomeFeedDto = {
     location: { city: 'Agra', state: 'Uttar Pradesh', country: 'India' },
     searchPlaceholder: 'Search for Shirts, Kurta, etc.',
     banners: [
@@ -32,95 +35,66 @@ describe('HomeService', () => {
         route: '/book-tailor',
       },
     ],
-    topRatedFabrics: [
-      {
-        id: 'fab_cotton',
-        name: 'Cotton',
-        subtitle: 'Premium Quality',
-        rating: 4.9,
-        imageUrl: 'assets/images/home/fabric_cotton_blue.jpg',
-      },
-    ],
-    topRatedTailors: [
-      {
-        id: 'tailor_rajesh',
-        name: 'Master Rajesh',
-        specialty: 'Suits, Shirts & Kurtas',
-        experience: '18+ yrs exp',
-        rating: 4.9,
-        distance: '1.2 km away',
-        imageUrl: 'assets/images/home/tailor_expert_1.jpg',
-      },
-    ],
+    topRatedFabricIds: ['pf_silk', 'pf_missing', 'pf_cotton'],
+    topRatedTailorIds: ['tailor_rajesh'],
   };
+  const premium: PremiumFabricDto[] = [
+    { id: 'pf_cotton', categoryId: 'cotton', name: 'Cotton', subtitle: 'Premium Quality', material: 'Cotton', rating: 4.9, reviewCount: 1,
+      imageUrl: 'c.jpg', imageAlt: 'Cotton', pricePerMeterMinor: 49900, isTrending: true, isFeatured: true, colors: [] },
+    { id: 'pf_silk', categoryId: 'silk', name: 'Silk', subtitle: 'Premium Quality', material: 'Silk', rating: 4.8, reviewCount: 1,
+      imageUrl: 's.jpg', imageAlt: 'Silk', pricePerMeterMinor: 129900, isTrending: false, isFeatured: true, colors: [] },
+  ];
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [
-        HomeService,
-        provideHttpClient(),
-        provideHttpClientTesting(),
-      ],
+      providers: [HomeService, provideHttpClient(), provideHttpClientTesting()],
     });
-
     service = TestBed.inject(HomeService);
     httpMock = TestBed.inject(HttpTestingController);
   });
 
-  afterEach(() => {
-    httpMock.verify();
-  });
+  afterEach(() => httpMock.verify());
 
-  it('should be created', () => {
-    expect(service).toBeTruthy();
-  });
+  function flushAll(feedBody: HomeFeedDto | 'error' = feed): void {
+    const feedReq = httpMock.expectOne(FEED_URL);
+    if (feedBody === 'error') feedReq.error(new ProgressEvent('Network error'));
+    else feedReq.flush(feedBody);
+    httpMock.expectOne('assets/mock-data/fabric/premium-fabrics.json').flush(premium);
+    httpMock.expectOne('assets/mock-data/tailors/tailors.json').flush([makeTailorDto({ id: 'tailor_rajesh', name: 'Master Rajesh' })]);
+    httpMock.expectOne('assets/mock-data/tailors/tailor-pricing.json').flush([makePricingDto('tailor_rajesh', 'art_shirt', 799)]);
+  }
 
-  it('should fetch home feed data and cache the result', () => {
+  it('should resolve the feed’s fabric and tailor ids to records, in feed order', () => {
     let result: HomeData | null | undefined;
+    service.getHomeData().subscribe((data) => (result = data));
+    flushAll();
 
-    service.getHomeData().subscribe((data) => {
-      result = data;
-    });
-
-    const req = httpMock.expectOne('assets/mock-data/home/home-data.json');
-    expect(req.request.method).toBe('GET');
-    req.flush(mockFeed);
-
-    expect(result).toEqual(mockFeed);
-    expect(result?.banners.length).toBe(1);
     expect(result?.banners[0].title).toBe('Linen Lux - Up to 50% OFF!');
-
-    // Second call should return cached observable without firing another HTTP request
-    let cachedResult: HomeData | null | undefined;
-    service.getHomeData().subscribe((data) => {
-      cachedResult = data;
-    });
-    httpMock.expectNone('assets/mock-data/home/home-data.json');
-    expect(cachedResult).toEqual(mockFeed);
+    expect(result?.topRatedFabrics.map((f) => [f.id, f.pricePerMeter])).toEqual([['pf_silk', 1299], ['pf_cotton', 499]]);
+    expect(result?.topRatedTailors.map((t) => [t.name, t.startingPrice])).toEqual([['Master Rajesh', 799]]);
+    expect(result).not.toHaveProperty('topRatedFabricIds');
   });
 
-  it('should emit null if the HTTP request fails', () => {
+  it('should cache the feed', () => {
+    service.getHomeData().subscribe();
+    flushAll();
+    let cached: HomeData | null | undefined;
+    service.getHomeData().subscribe((data) => (cached = data));
+    httpMock.expectNone(FEED_URL);
+    expect(cached?.topRatedTailors.length).toBe(1);
+  });
+
+  it('should emit null if the feed request fails', () => {
     let result: HomeData | null | undefined;
-
-    service.getHomeData().subscribe((data) => {
-      result = data;
-    });
-
-    const req = httpMock.expectOne('assets/mock-data/home/home-data.json');
-    req.error(new ProgressEvent('Network error'));
-
+    service.getHomeData().subscribe((data) => (result = data));
+    flushAll('error');
     expect(result).toBeNull();
   });
 
-  it('should reset cache and make a new request on refreshHomeData', () => {
-    // Prime cache
+  it('should reload the feed on refreshHomeData', () => {
     service.getHomeData().subscribe();
-    const req1 = httpMock.expectOne('assets/mock-data/home/home-data.json');
-    req1.flush(mockFeed);
-
-    // Refresh
+    flushAll();
     service.refreshHomeData().subscribe();
-    const req2 = httpMock.expectOne('assets/mock-data/home/home-data.json');
-    req2.flush(mockFeed);
+    httpMock.expectOne(FEED_URL).flush(feed);
   });
 });

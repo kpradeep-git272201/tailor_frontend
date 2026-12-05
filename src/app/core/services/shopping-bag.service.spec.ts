@@ -4,7 +4,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ShoppingBagService } from './shopping-bag.service';
 import { BagView } from '../models/bag.models';
-import { MOCK, URLS } from '../testing/mock-catalog';
+import { FABRIC_DTOS, MOCK, URLS } from '../testing/mock-catalog';
 
 describe('ShoppingBagService', () => {
   let httpMock: HttpTestingController;
@@ -20,10 +20,10 @@ describe('ShoppingBagService', () => {
   function flushCatalog() {
     httpMock.expectOne(URLS.articles).flush(MOCK.articles);
     httpMock.expectOne(URLS.categories).flush(MOCK.categories);
-    httpMock.expectOne(URLS.fabrics).flush(MOCK.fabrics);
+    httpMock.expectOne(URLS.fabrics).flush(FABRIC_DTOS);
     httpMock.expectOne(URLS.variants).flush(MOCK.variants);
     httpMock.expectOne(URLS.images).flush(MOCK.images);
-    httpMock.expectOne(chargesUrl).flush({ currency: 'INR', deliveryCharge: 0, handlingCharge: 9 });
+    httpMock.expectOne(chargesUrl).flush({ currency: 'INR', deliveryChargeMinor: 0, handlingChargeMinor: 900 });
   }
 
   const stored = () => JSON.parse(localStorage.getItem(KEY) ?? '[]') as Record<string, unknown>[];
@@ -83,7 +83,7 @@ describe('ShoppingBagService', () => {
       { id: 'f3__v3', fabricId: 'f3', variantId: 'v3', quantity: 1, addedAt: 'y' },
     ]));
     const bag = create();
-    httpMock.expectOne(URLS.fabrics).flush(MOCK.fabrics);
+    httpMock.expectOne(URLS.fabrics).flush(FABRIC_DTOS);
     expect(summary(bag)).toEqual([['f1', 'art_shirt', 2], ['f3', 'art_pant', 1]]);
     expect(stored().map((e) => e['articleId'])).toEqual(['art_shirt', 'art_pant']);
   });

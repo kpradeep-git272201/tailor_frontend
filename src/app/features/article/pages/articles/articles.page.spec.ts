@@ -23,7 +23,7 @@ describe('ArticlesPage', () => {
   let queryParamMap$: BehaviorSubject<ParamMap>;
   let snapshotQuery: ParamMap;
 
-  const category = (id: string, name: string): FabricCategory => ({ id, name, image: `${id}.png` });
+  const category = (id: string, name: string): FabricCategory => ({ id, name, imageUrl: `${id}.png` });
   const cotton = category('cotton', 'Cotton');
   const linen = category('linen', 'Linen');
   const silk = category('silk', 'Silk');
@@ -35,7 +35,7 @@ describe('ArticlesPage', () => {
 
   const catalogs: Record<string, ArticleCatalog> = {
     art_shirt: {
-      article: { id: 'art_shirt', name: 'Shirt', image: 'shirt.jpg', category: 'shirts', categoryIds: ['cotton', 'linen', 'silk', 'wool'] },
+      article: { id: 'art_shirt', name: 'Shirt', imageUrl: 'shirt.jpg', category: 'shirts', categoryIds: ['cotton', 'linen', 'silk', 'wool'] },
       categories: [cotton, linen, silk, wool],
       fabrics: [
         fabric('s1', 'art_shirt', 'cotton', 'Mint Mandarin Shirt'),
@@ -45,7 +45,7 @@ describe('ArticlesPage', () => {
       ],
     },
     art_pant: {
-      article: { id: 'art_pant', name: 'Pant', image: 'pant.jpg', category: 'pants', categoryIds: ['cotton', 'wool'] },
+      article: { id: 'art_pant', name: 'Pant', imageUrl: 'pant.jpg', category: 'pants', categoryIds: ['cotton', 'wool'] },
       categories: [cotton, wool],
       fabrics: [fabric('p1', 'art_pant', 'cotton', 'Slim Chino'), fabric('p2', 'art_pant', 'wool', 'Wool Trouser')],
     },

@@ -1,104 +1,133 @@
 [
   {
-    "id": "fab_cotton",
+    "id": "pf_cotton",
+    "categoryId": "cotton",
     "name": "Cotton",
     "subtitle": "Premium Quality",
     "material": "100% Pure Organic Cotton",
     "rating": 4.9,
     "reviewCount": 128,
-    "imagePath": "assets/images/home/fabric_cotton_blue.jpg",
     "imageUrl": "assets/images/home/fabric_cotton_blue.jpg",
-    "price": 499,
-    "pricePerMeter": 499,
-    "startingPrice": 499,
+    "imageAlt": "Royal Blue Cotton Fabric",
+    "pricePerMeterMinor": 49900,
     "isTrending": true,
     "isFeatured": true,
     "tag": "Bestseller",
-    "colors": ["Royal Blue", "Crisp White", "Charcoal Black"]
+    "colors": [
+      "Royal Blue",
+      "Crisp White",
+      "Charcoal Black"
+    ],
+    "createdAt": "2026-10-17T08:00:00Z",
+    "updatedAt": "2026-10-17T08:00:00Z"
   },
   {
-    "id": "fab_silk",
+    "id": "pf_silk",
+    "categoryId": "silk",
     "name": "Silk",
     "subtitle": "Premium Quality",
     "material": "Pure Mulberry Raw Silk",
     "rating": 4.8,
     "reviewCount": 94,
-    "imagePath": "assets/images/home/fabric_silk_green.jpg",
     "imageUrl": "assets/images/home/fabric_silk_green.jpg",
-    "price": 1299,
-    "pricePerMeter": 1299,
-    "startingPrice": 1299,
+    "imageAlt": "Emerald Green Silk Fabric",
+    "pricePerMeterMinor": 129900,
     "isTrending": false,
     "isFeatured": true,
     "tag": "Luxury",
-    "colors": ["Emerald Green", "Royal Gold", "Ruby Red"]
+    "colors": [
+      "Emerald Green",
+      "Royal Gold",
+      "Ruby Red"
+    ],
+    "createdAt": "2026-10-17T08:00:00Z",
+    "updatedAt": "2026-10-17T08:00:00Z"
   },
   {
-    "id": "fab_linen",
+    "id": "pf_linen",
+    "categoryId": "linen",
     "name": "Pure Linen",
     "subtitle": "Breathable Luxury",
     "material": "Imported French Flax",
     "rating": 4.9,
     "reviewCount": 112,
-    "imagePath": "assets/images/home/hero_banner_linen.jpg",
     "imageUrl": "assets/images/home/hero_banner_linen.jpg",
-    "price": 899,
-    "pricePerMeter": 899,
-    "startingPrice": 899,
+    "imageAlt": "Pure Linen",
+    "pricePerMeterMinor": 89900,
     "isTrending": true,
     "isFeatured": false,
     "tag": "Festival Special",
-    "colors": ["Warm Mustard", "Navy Indigo", "Natural Beige"]
+    "colors": [
+      "Warm Mustard",
+      "Navy Indigo",
+      "Natural Beige"
+    ],
+    "createdAt": "2026-10-17T08:00:00Z",
+    "updatedAt": "2026-10-17T08:00:00Z"
   },
   {
-    "id": "fab_giza",
+    "id": "pf_giza",
+    "categoryId": "cotton",
     "name": "Giza Cotton",
     "subtitle": "Formal & Crisp",
     "material": "Long-Staple Egyptian Cotton",
-    "rating": 5.0,
+    "rating": 5,
     "reviewCount": 76,
-    "imagePath": "assets/images/home/fabric_cotton_blue.jpg",
     "imageUrl": "assets/images/home/fabric_cotton_blue.jpg",
-    "price": 999,
-    "pricePerMeter": 999,
-    "startingPrice": 999,
+    "imageAlt": "Giza Cotton",
+    "pricePerMeterMinor": 99900,
     "isTrending": false,
     "isFeatured": false,
     "tag": "Premium",
-    "colors": ["Sky Blue", "Pale Lavender", "Starch White"]
+    "colors": [
+      "Sky Blue",
+      "Pale Lavender",
+      "Starch White"
+    ],
+    "createdAt": "2026-10-17T08:00:00Z",
+    "updatedAt": "2026-10-17T08:00:00Z"
   },
   {
-    "id": "fab_brocade",
+    "id": "pf_brocade",
+    "categoryId": "silk",
     "name": "Banarasi Silk",
     "subtitle": "Traditional Brocade",
     "material": "Zari Embellished Woven Silk",
     "rating": 4.7,
     "reviewCount": 63,
-    "imagePath": "assets/images/home/fabric_silk_green.jpg",
     "imageUrl": "assets/images/home/fabric_silk_green.jpg",
-    "price": 1699,
-    "pricePerMeter": 1699,
-    "startingPrice": 1699,
+    "imageAlt": "Banarasi Silk",
+    "pricePerMeterMinor": 169900,
     "isTrending": false,
     "isFeatured": true,
     "tag": "Bridal",
-    "colors": ["Forest Green & Gold", "Crimson & Gold"]
+    "colors": [
+      "Forest Green & Gold",
+      "Crimson & Gold"
+    ],
+    "createdAt": "2026-10-17T08:00:00Z",
+    "updatedAt": "2026-10-17T08:00:00Z"
   },
   {
-    "id": "fab_khadi",
+    "id": "pf_khadi",
+    "categoryId": "cotton",
     "name": "Khadi Handspun",
     "subtitle": "Sustainable & Light",
     "material": "Handwoven Indian Cotton",
     "rating": 4.8,
     "reviewCount": 85,
-    "imagePath": "assets/images/home/hero_banner_linen.jpg",
     "imageUrl": "assets/images/home/hero_banner_linen.jpg",
-    "price": 649,
-    "pricePerMeter": 649,
-    "startingPrice": 649,
+    "imageAlt": "Khadi Handspun",
+    "pricePerMeterMinor": 64900,
     "isTrending": false,
     "isFeatured": false,
     "tag": "Heritage",
-    "colors": ["Earthy Ochre", "Natural Ecru", "Olive"]
+    "colors": [
+      "Earthy Ochre",
+      "Natural Ecru",
+      "Olive"
+    ],
+    "createdAt": "2026-10-17T08:00:00Z",
+    "updatedAt": "2026-10-17T08:00:00Z"
   }
 ]

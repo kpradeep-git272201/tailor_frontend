@@ -6,7 +6,8 @@ import { provideRouter, Router } from '@angular/router';
 import { of } from 'rxjs';
 import { FabricListPage } from './fabric-list.page';
 import { FabricService } from '../../../../core/services/fabric.service';
-import { TopRatedFabric } from '../../../../core/models/home.models';
+import { PremiumFabric } from '../../../../core/models/fabric.models';
+import { makePremiumFabric } from '../../../../core/testing/mock-tailors';
 
 describe('FabricListPage', () => {
   let component: FabricListPage;
@@ -14,25 +15,15 @@ describe('FabricListPage', () => {
   let router: Router;
   let fabricService: FabricService;
 
-  const mockFabrics: TopRatedFabric[] = [
-    {
-      id: 'fab_cotton',
-      name: 'Cotton',
-      subtitle: 'Premium Quality',
-      material: '100% Pure Organic Cotton',
-      rating: 4.9,
-      imageUrl: 'assets/images/home/fabric_cotton_blue.jpg',
-      startingPrice: 499,
-    },
-    {
-      id: 'fab_silk',
-      name: 'Silk',
-      subtitle: 'Premium Quality',
-      material: 'Pure Mulberry Raw Silk',
-      rating: 4.8,
-      imageUrl: 'assets/images/home/fabric_silk_green.jpg',
-      startingPrice: 1299,
-    },
+  const mockFabrics: PremiumFabric[] = [
+    makePremiumFabric({
+      id: 'pf_cotton', categoryId: 'cotton', name: 'Cotton', material: '100% Pure Organic Cotton', rating: 4.9,
+      imageUrl: 'assets/images/home/fabric_cotton_blue.jpg', pricePerMeter: 499,
+    }),
+    makePremiumFabric({
+      id: 'pf_silk', categoryId: 'silk', name: 'Silk', material: 'Pure Mulberry Raw Silk', rating: 4.8,
+      imageUrl: 'assets/images/home/fabric_silk_green.jpg', pricePerMeter: 1299,
+    }),
   ];
 
   beforeEach(async () => {

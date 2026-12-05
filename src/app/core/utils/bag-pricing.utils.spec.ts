@@ -9,8 +9,10 @@ import {
   calculateStitchingTotal,
   findStitchingPrice,
   priceBagItem,
+  resolveStitchingPrice,
   sumAmounts,
 } from './bag-pricing.utils';
+import { makeStandard } from '../testing/mock-schedule';
 
 const NO_CHARGES: BagCharges = { currency: 'INR', deliveryCharge: 0, handlingCharge: 0 };
 const CHARGES: BagCharges = { currency: 'INR', deliveryCharge: 40, handlingCharge: 9 };
@@ -25,6 +27,9 @@ const PRICING: TailorPricing[] = [
   price('t2', 'art_pant', 250),
   price('t2', 'art_blouse', 400, false), // not offered right now
 ];
+
+// Standard (master) prices: the fallback when a tailor has no record for the article.
+const STANDARDS = [makeStandard('art_shirt', 300, 8), makeStandard('art_kurta', 350, 8), makeStandard('art_suit', 4000, 24, false)];
 
 const line = (entryId: string, articleId: string | null, unitPrice: number, quantity: number): BagLine =>
   ({
@@ -60,15 +65,38 @@ describe('bag pricing utils', () => {
     expect(findStitchingPrice(PRICING, 'nobody', 'art_shirt')).toBeNull();
   });
 
-  it('should price an item by its status', () => {
-    expect(priceBagItem({ entryId: 'c1', articleId: 'art_pant', unitPrice: 400, quantity: 2 }, { tailorId: 't1' }, PRICING)).toEqual({
-      cartItemId: 'c1', articleId: 'art_pant', quantity: 2, fabricUnitPrice: 400, fabricTotal: 800,
-      tailorId: 't1', stitchingUnitPrice: 200, stitchingTotal: 400, itemTotal: 1200, stitchingStatus: 'priced',
+  describe('resolveStitchingPrice (fallback rule)', () => {
+    // Reference example: master Shirt ₹300, Tailor A ₹200, Tailor B ₹250.
+    const pricing = [price('A', 'art_shirt', 200), price('B', 'art_shirt', 250), price('B', 'art_kurta', 500, false)];
+
+    it('should use the tailor’s own active price', () => {
+      expect(resolveStitchingPrice(pricing, STANDARDS, 'A', 'art_shirt')).toEqual({ price: 200, source: 'tailor' });
+      expect(resolveStitchingPrice(pricing, STANDARDS, 'B', 'art_shirt')).toEqual({ price: 250, source: 'tailor' });
     });
-    const unassigned = priceBagItem({ entryId: 'c2', articleId: 'art_pant', unitPrice: 400, quantity: 2 }, undefined, PRICING);
+
+    it('should fall back to the standard price only when the tailor has no record for the article', () => {
+      expect(resolveStitchingPrice(pricing, STANDARDS, 'A', 'art_kurta')).toEqual({ price: 350, source: 'standard' });
+      expect(resolveStitchingPrice(pricing, STANDARDS, 'C', 'art_shirt')).toEqual({ price: 300, source: 'standard' });
+    });
+
+    it('should never fall back when the tailor’s record is inactive, or when there is no active standard', () => {
+      expect(resolveStitchingPrice(pricing, STANDARDS, 'B', 'art_kurta')).toBeNull(); // B does not stitch kurtas
+      expect(resolveStitchingPrice(pricing, STANDARDS, 'A', 'art_suit')).toBeNull(); // inactive standard
+      expect(resolveStitchingPrice(pricing, STANDARDS, 'A', 'art_blouse')).toBeNull(); // no standard
+    });
+  });
+
+  it('should price an item by its status', () => {
+    expect(priceBagItem({ entryId: 'c1', articleId: 'art_pant', unitPrice: 400, quantity: 2 }, { tailorId: 't1' }, PRICING, STANDARDS)).toEqual({
+      cartItemId: 'c1', articleId: 'art_pant', quantity: 2, fabricUnitPrice: 400, fabricTotal: 800,
+      tailorId: 't1', stitchingUnitPrice: 200, stitchingPriceSource: 'tailor', stitchingTotal: 400, itemTotal: 1200, stitchingStatus: 'priced',
+    });
+    const unassigned = priceBagItem({ entryId: 'c2', articleId: 'art_pant', unitPrice: 400, quantity: 2 }, undefined, PRICING, STANDARDS);
     expect([unassigned.stitchingStatus, unassigned.stitchingTotal, unassigned.itemTotal]).toEqual(['unassigned', 0, 800]);
-    const unavailable = priceBagItem({ entryId: 'c3', articleId: 'art_blouse', unitPrice: 400, quantity: 1 }, { tailorId: 't2' }, PRICING);
+    const unavailable = priceBagItem({ entryId: 'c3', articleId: 'art_blouse', unitPrice: 400, quantity: 1 }, { tailorId: 't2' }, PRICING, STANDARDS);
     expect([unavailable.stitchingStatus, unavailable.stitchingUnitPrice, unavailable.itemTotal]).toEqual(['unavailable', null, 400]);
+    const standard = priceBagItem({ entryId: 'c4', articleId: 'art_kurta', unitPrice: 400, quantity: 2 }, { tailorId: 't1' }, PRICING, STANDARDS);
+    expect([standard.stitchingStatus, standard.stitchingPriceSource, standard.stitchingTotal, standard.itemTotal]).toEqual(['priced', 'standard', 700, 1500]);
   });
 
   describe('buildBillBreakdown', () => {
@@ -77,6 +105,7 @@ describe('bag pricing utils', () => {
         [line('shirt', 'art_shirt', 500, 1), line('pant', 'art_pant', 400, 2)],
         [{ cartItemId: 'shirt', tailorId: 't1' }, { cartItemId: 'pant', tailorId: 't1' }],
         PRICING,
+        STANDARDS,
         NO_CHARGES
       );
       expect(bill.items.map((i) => i.itemTotal)).toEqual([800, 1200]);
@@ -101,6 +130,7 @@ describe('bag pricing utils', () => {
           { cartItemId: 'gone', tailorId: 't1' }, // line no longer in the bag
         ],
         PRICING,
+        STANDARDS,
         CHARGES
       );
       expect(bill.items.map((i) => [i.cartItemId, i.stitchingTotal])).toEqual([['a', 450], ['b', 400], ['c', 0], ['e', 0]]);
@@ -110,7 +140,7 @@ describe('bag pricing utils', () => {
     });
 
     it('should be zero with no charges for an empty or all-pending bag', () => {
-      const bill = buildBillBreakdown([line('p', null, 499, 1)], [], PRICING, CHARGES);
+      const bill = buildBillBreakdown([line('p', null, 499, 1)], [], PRICING, STANDARDS, CHARGES);
       expect(bill.items).toEqual([]);
       expect([bill.fabricTotal, bill.stitchingTotal, bill.deliveryCharge, bill.handlingCharge, bill.grandTotal]).toEqual([0, 0, 0, 0, 0]);
     });

@@ -1,0 +1,22 @@
+[
+  {
+    "id": "addr_home_99999",
+    "userId": "usr_tailor_99999",
+    "label": "home",
+    "recipientName": "Test Customer",
+    "phoneNumber": "+919999999999",
+    "line1": "Flat 302, Shanti Apartments",
+    "line2": "MG Road, Pratap Pura",
+    "landmark": "Collectorate",
+    "city": "Agra",
+    "state": "Uttar Pradesh",
+    "postalCode": "282001",
+    "countryCode": "IN",
+    "coordinates": { "latitude": 27.187, "longitude": 78.012 },
+    "coordinatesAccuracyM": null,
+    "source": "manual",
+    "isDefault": true,
+    "createdAt": "2026-10-17T08:00:00Z",
+    "updatedAt": "2026-10-17T08:00:00Z"
+  }
+]
