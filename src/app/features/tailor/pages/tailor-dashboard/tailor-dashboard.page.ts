@@ -4,20 +4,20 @@ import { DatePipe } from '@angular/common';
 import { IonContent, NavController } from '@ionic/angular';
 import { Subject, catchError, merge, of, startWith } from 'rxjs';
 import { ApiError, errorMessage } from '../../../../core/api/api.models';
-import { TailorOrderDto, RejectTailorOrderRequest } from '../../../../core/models/tailor-portal.models';
-import { AuthService } from '../../../../core/services/auth.service';
-import { TailorAccountService } from '../../../../core/services/tailor-account.service';
-import { TailorDashboardService } from '../../../../core/services/tailor-dashboard.service';
-import { TailorOrderService } from '../../../../core/services/tailor-order.service';
-import { initials } from '../../../../core/utils/account.utils';
-import { toLocalDateString } from '../../../../core/utils/delivery-schedule.utils';
-import { LOADING, dataOf, loadOnEach } from '../../../../core/utils/load-state.utils';
-import { itemsSummary } from '../../../../core/utils/tailor-order.utils';
+import { TailorOrderDto, RejectTailorOrderRequest } from '../../models/tailor-portal.models';
+import { AuthService } from '../../../../core/auth/auth.service';
+import { TailorAccountService } from '../../services/tailor-account.service';
+import { TailorDashboardService } from '../../services/tailor-dashboard.service';
+import { TailorOrderService } from '../../services/tailor-order.service';
+import { initials } from '../../../customer/utils/account.utils';
+import { toLocalDateString } from '../../../../shared/utils/date.utils';
+import { LOADING, dataOf, loadOnEach } from '../../../../shared/utils/load-state.utils';
+import { itemsSummary } from '../../utils/tailor-order.utils';
 import { AppIconComponent } from '../../../../shared/components/app-icon/app-icon.component';
 import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
-import { RejectSheetComponent } from '../../components/reject-sheet.component';
-import { TailorOrderCardComponent } from '../../components/tailor-order-card.component';
-import { TailorTabBarComponent } from '../../components/tailor-tab-bar.component';
+import { RejectSheetComponent } from '../../components/reject-sheet/reject-sheet.component';
+import { TailorOrderCardComponent } from '../../components/tailor-order-card/tailor-order-card.component';
+import { TailorTabBarComponent } from '../../components/tailor-tab-bar/tailor-tab-bar.component';
 
 /**
  * Tailor Dashboard — /tailor/dashboard.

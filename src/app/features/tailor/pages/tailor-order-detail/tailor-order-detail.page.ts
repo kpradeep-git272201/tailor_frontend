@@ -9,11 +9,11 @@ import {
   RejectTailorOrderRequest,
   ScheduleTrialRequest,
   TailorProgressStatus,
-} from '../../../../core/models/tailor-portal.models';
-import { TailorAccountService } from '../../../../core/services/tailor-account.service';
-import { TailorOrderService } from '../../../../core/services/tailor-order.service';
-import { toLocalDateString } from '../../../../core/utils/delivery-schedule.utils';
-import { LOADING, dataOf, loadOnEach } from '../../../../core/utils/load-state.utils';
+} from '../../models/tailor-portal.models';
+import { TailorAccountService } from '../../services/tailor-account.service';
+import { TailorOrderService } from '../../services/tailor-order.service';
+import { toLocalDateString } from '../../../../shared/utils/date.utils';
+import { LOADING, dataOf, loadOnEach } from '../../../../shared/utils/load-state.utils';
 import {
   PROGRESS_LABEL,
   PROGRESS_TRANSITIONS,
@@ -22,12 +22,12 @@ import {
   dueLabel,
   isOverdue,
   itemCount,
-} from '../../../../core/utils/tailor-order.utils';
+} from '../../utils/tailor-order.utils';
 import { AppIconComponent } from '../../../../shared/components/app-icon/app-icon.component';
 import { ConfirmDialogComponent } from '../../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
-import { RejectSheetComponent } from '../../components/reject-sheet.component';
-import { TrialSheetComponent } from '../../components/trial-sheet.component';
+import { RejectSheetComponent } from '../../components/reject-sheet/reject-sheet.component';
+import { TrialSheetComponent } from '../../components/trial-sheet/trial-sheet.component';
 
 const PROGRESS_CONFIRM: Record<TailorProgressStatus, string> = {
   in_progress: 'The customer will see that stitching has started.',

@@ -14,7 +14,7 @@ import {
 import { Router, ActivatedRoute } from '@angular/router';
 import { IonContent, IonSpinner } from '@ionic/angular';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { AuthService } from '../../../../core/services/auth.service';
+import { AuthService } from '../../../../core/auth/auth.service';
 
 @Component({
   selector: 'app-otp',

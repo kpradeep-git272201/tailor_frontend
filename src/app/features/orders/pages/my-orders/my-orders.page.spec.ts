@@ -3,9 +3,9 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { BehaviorSubject, Observable, Subject, of } from 'rxjs';
 import { NavController } from '@ionic/angular';
 import { MyOrdersPage } from './my-orders.page';
-import { MyOrders, OrderService } from '../../../../core/services/order.service';
-import { OrderStatusSettings } from '../../../../core/models/order.models';
-import { makeOrder, makeOrderStatusSettings } from '../../../../core/testing/mock-checkout';
+import { MyOrders, OrderService } from '../../services/order.service';
+import { OrderStatusSettings } from '../../models/order.models';
+import { makeOrder, makeOrderStatusSettings } from '../../../../testing/mock-checkout';
 
 describe('MyOrdersPage', () => {
   let fixture: ComponentFixture<MyOrdersPage>;

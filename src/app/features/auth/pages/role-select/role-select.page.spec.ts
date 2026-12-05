@@ -5,9 +5,9 @@ import { of, throwError } from 'rxjs';
 import { NavController } from '@ionic/angular';
 import { RoleSelectPage } from './role-select.page';
 import { ApiError } from '../../../../core/api/api.models';
-import { UserRole } from '../../../../core/models/auth.models';
-import { AccountService } from '../../../../core/services/account.service';
-import { AuthService } from '../../../../core/services/auth.service';
+import { UserRole } from '../../../../core/auth/auth.models';
+import { AccountService } from '../../../customer/services/account.service';
+import { AuthService } from '../../../../core/auth/auth.service';
 
 describe('RoleSelectPage', () => {
   let fixture: ComponentFixture<RoleSelectPage>;

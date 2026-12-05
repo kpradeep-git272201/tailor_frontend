@@ -3,11 +3,11 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { IonContent, IonRouterOutlet, NavController } from '@ionic/angular';
 import { map, switchMap } from 'rxjs';
-import { PaymentMethodId } from '../../../../core/models/order.models';
-import { CheckoutValidationError, OrderService } from '../../../../core/services/order.service';
-import { PaymentService } from '../../../../core/services/payment.service';
-import { confirmationIssues } from '../../../../core/utils/order.utils';
-import { DeliveryAddressCardComponent } from '../../../../shared/components/delivery-address-card/delivery-address-card.component';
+import { PaymentMethodId } from '../../../orders/models/order.models';
+import { CheckoutValidationError, OrderService } from '../../../orders/services/order.service';
+import { PaymentService } from '../../../payments/services/payment.service';
+import { confirmationIssues } from '../../../orders/utils/order.utils';
+import { DeliveryAddressCardComponent } from '../../../customer/components/delivery-address-card/delivery-address-card.component';
 
 /**
  * Order Review — /checkout/review

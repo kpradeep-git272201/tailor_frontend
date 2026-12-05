@@ -4,11 +4,11 @@ import { signal } from '@angular/core';
 import { BehaviorSubject, Subject, of, throwError } from 'rxjs';
 import { NavController } from '@ionic/angular';
 import { OrderReviewPage } from './order-review.page';
-import { CheckoutValidationError, OrderService } from '../../../../core/services/order.service';
-import { PaymentService } from '../../../../core/services/payment.service';
-import { AddressService } from '../../../../core/services/address.service';
-import { CheckoutDraft, CheckoutItem, Order } from '../../../../core/models/order.models';
-import { makeAddress, makePaymentSettings } from '../../../../core/testing/mock-checkout';
+import { CheckoutValidationError, OrderService } from '../../../orders/services/order.service';
+import { PaymentService } from '../../../payments/services/payment.service';
+import { AddressService } from '../../../customer/services/address.service';
+import { CheckoutDraft, CheckoutItem, Order } from '../../../orders/models/order.models';
+import { makeAddress, makePaymentSettings } from '../../../../testing/mock-checkout';
 
 describe('OrderReviewPage', () => {
   let fixture: ComponentFixture<OrderReviewPage>;

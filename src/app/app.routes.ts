@@ -17,13 +17,13 @@ export const routes: Routes = [
     path: 'home',
     canActivate: [customerAreaGuard],
     loadComponent: () =>
-      import('./home/home.page').then((m) => m.HomePage),
+      import('./features/home/pages/home/home.page').then((m) => m.HomePage),
   },
   {
     path: 'fabrics',
     canActivate: [customerAreaGuard],
     loadComponent: () =>
-      import('./features/fabrics/pages/fabric-list/fabric-list.page').then(
+      import('./features/products/pages/fabric-list/fabric-list.page').then(
         (m) => m.FabricListPage
       ),
   },
@@ -31,7 +31,7 @@ export const routes: Routes = [
     path: 'tailors',
     canActivate: [customerAreaGuard],
     loadComponent: () =>
-      import('./features/tailors/pages/tailor-list/tailor-list.page').then(
+      import('./features/booking/pages/tailor-list/tailor-list.page').then(
         (m) => m.TailorListPage
       ),
   },
@@ -44,7 +44,7 @@ export const routes: Routes = [
     path: 'articles/:id/fabrics/:fabricId',
     canActivate: [customerAreaGuard],
     loadComponent: () =>
-      import('./features/article/pages/article-details/article-details.page').then(
+      import('./features/products/pages/article-details/article-details.page').then(
         (m) => m.ArticleDetailsPage
       ),
   },
@@ -52,7 +52,7 @@ export const routes: Routes = [
     path: 'articles/:id',
     canActivate: [customerAreaGuard],
     loadComponent: () =>
-      import('./features/article/pages/articles/articles.page').then(
+      import('./features/products/pages/articles/articles.page').then(
         (m) => m.ArticlesPage
       ),
   },
@@ -60,7 +60,7 @@ export const routes: Routes = [
     path: 'articles',
     canActivate: [customerAreaGuard],
     loadComponent: () =>
-      import('./features/article/pages/articles/articles.page').then(
+      import('./features/products/pages/articles/articles.page').then(
         (m) => m.ArticlesPage
       ),
   },
@@ -68,13 +68,13 @@ export const routes: Routes = [
     path: 'bag',
     canActivate: [customerAreaGuard],
     loadComponent: () =>
-      import('./features/bag/pages/shopping-bag/shopping-bag.page').then((m) => m.ShoppingBagPage),
+      import('./features/shopping-bag/pages/shopping-bag/shopping-bag.page').then((m) => m.ShoppingBagPage),
   },
   {
     path: 'addresses',
     canActivate: [customerAreaGuard],
     loadComponent: () =>
-      import('./features/address/pages/address-book/address-book.page').then((m) => m.AddressBookPage),
+      import('./features/customer/pages/address-book/address-book.page').then((m) => m.AddressBookPage),
   },
   {
     path: 'checkout/review',
@@ -106,72 +106,72 @@ export const routes: Routes = [
     path: 'account',
     canActivate: [customerAreaGuard],
     loadComponent: () =>
-      import('./features/account/pages/account-menu/account-menu.page').then((m) => m.AccountMenuPage),
+      import('./features/customer/pages/account-menu/account-menu.page').then((m) => m.AccountMenuPage),
   },
   {
     path: 'account/profile',
     canActivate: [customerAreaGuard, authGuard],
     loadComponent: () =>
-      import('./features/account/pages/profile/profile.page').then((m) => m.ProfilePage),
+      import('./features/customer/pages/profile/profile.page').then((m) => m.ProfilePage),
   },
   {
     path: 'account/measurements',
     canActivate: [customerAreaGuard, authGuard],
     loadComponent: () =>
-      import('./features/account/pages/measurements/measurements.page').then((m) => m.MeasurementsPage),
+      import('./features/customer/pages/measurements/measurements.page').then((m) => m.MeasurementsPage),
   },
   {
     path: 'account/measurements/new',
     canActivate: [customerAreaGuard, authGuard],
     loadComponent: () =>
-      import('./features/account/pages/measurement-form/measurement-form.page').then((m) => m.MeasurementFormPage),
+      import('./features/customer/pages/measurement-form/measurement-form.page').then((m) => m.MeasurementFormPage),
   },
   {
     path: 'account/measurements/:id',
     canActivate: [customerAreaGuard, authGuard],
     loadComponent: () =>
-      import('./features/account/pages/measurement-form/measurement-form.page').then((m) => m.MeasurementFormPage),
+      import('./features/customer/pages/measurement-form/measurement-form.page').then((m) => m.MeasurementFormPage),
   },
   {
     path: 'account/payments',
     canActivate: [customerAreaGuard],
     loadComponent: () =>
-      import('./features/account/pages/payments/payments.page').then((m) => m.PaymentsPage),
+      import('./features/payments/pages/payments/payments.page').then((m) => m.PaymentsPage),
   },
   {
     path: 'account/notifications',
     canActivate: [customerAreaGuard],
     loadComponent: () =>
-      import('./features/account/pages/notifications/notifications.page').then((m) => m.NotificationsPage),
+      import('./features/customer/pages/notifications/notifications.page').then((m) => m.NotificationsPage),
   },
   {
     path: 'account/help',
     canActivate: [customerAreaGuard],
     loadComponent: () =>
-      import('./features/account/pages/help-support/help-support.page').then((m) => m.HelpSupportPage),
+      import('./features/customer/pages/help-support/help-support.page').then((m) => m.HelpSupportPage),
   },
   {
     path: 'account/help/complaint',
     canActivate: [customerAreaGuard, authGuard],
     loadComponent: () =>
-      import('./features/account/pages/complaint/complaint.page').then((m) => m.ComplaintPage),
+      import('./features/customer/pages/complaint/complaint.page').then((m) => m.ComplaintPage),
   },
   {
     path: 'account/settings',
     canActivate: [customerAreaGuard],
     loadComponent: () =>
-      import('./features/account/pages/settings/settings.page').then((m) => m.SettingsPage),
+      import('./features/customer/pages/settings/settings.page').then((m) => m.SettingsPage),
   },
   {
     path: 'account/privacy',
     canActivate: [customerAreaGuard],
     loadComponent: () =>
-      import('./features/account/pages/privacy-legal/privacy-legal.page').then((m) => m.PrivacyLegalPage),
+      import('./features/customer/pages/privacy-legal/privacy-legal.page').then((m) => m.PrivacyLegalPage),
   },
   {
     path: 'account/legal/:id',
     loadComponent: () =>
-      import('./features/account/pages/legal-document/legal-document.page').then((m) => m.LegalDocumentPage),
+      import('./features/customer/pages/legal-document/legal-document.page').then((m) => m.LegalDocumentPage),
   },
   {
     path: 'select-role',

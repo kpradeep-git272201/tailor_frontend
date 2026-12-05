@@ -1,0 +1,104 @@
+<button
+  type="button"
+  class="picker-trigger"
+  (click)="toggle()"
+  [attr.aria-expanded]="isOpen()"
+  aria-haspopup="dialog"
+  [attr.aria-label]="'Delivery address: ' + (labelText() ? labelText() + ', ' : '') + summary() + '. Change address'"
+>
+  <svg class="picker-pin" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+    <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 110-5 2.5 2.5 0 010 5z" />
+  </svg>
+  <span class="picker-text">
+    @if (labelText()) {
+      <strong class="picker-label">{{ labelText() }}</strong>
+    }
+    <span class="picker-summary">{{ summary() }}</span>
+  </span>
+  <svg class="picker-arrow" [class.open]="isOpen()" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <polyline points="6 9 12 15 18 9"></polyline>
+  </svg>
+</button>
+
+@if (isOpen()) {
+  <div class="picker-backdrop" (click)="close()"></div>
+  <div class="picker-panel" role="dialog" aria-modal="true" aria-labelledby="address-picker-title">
+    <div class="panel-head">
+      <h2 class="panel-title" id="address-picker-title">Delivery address</h2>
+      <button type="button" class="panel-close" (click)="close()" aria-label="Close">✕</button>
+    </div>
+
+    @if (selected() === undefined) {
+      <p class="panel-status" role="status">Loading your address…</p>
+    } @else if (addresses().length) {
+      <ul class="panel-list">
+        @for (a of addresses(); track a.id) {
+          <li>
+            <button
+              type="button"
+              class="panel-address"
+              [class.selected]="selected()?.id === a.id"
+              [attr.aria-pressed]="selected()?.id === a.id"
+              [attr.data-address]="a.id"
+              (click)="onSelect(a)"
+            >
+              <span class="radio" aria-hidden="true"></span>
+              <span class="panel-address-body">
+                <span class="panel-address-name">
+                  <span class="panel-tag">{{ label(a) }}</span>
+                  <strong>{{ a.recipientName || 'Name not added' }}</strong>
+                </span>
+                @for (line of lines(a); track $index) {
+                  <span class="panel-line">{{ line }}</span>
+                }
+              </span>
+            </button>
+          </li>
+        }
+      </ul>
+      <div class="panel-actions">
+        <button type="button" class="panel-btn primary" (click)="onAddNew()">Add new address</button>
+        <button type="button" class="panel-btn" (click)="onManage()">Manage addresses</button>
+      </div>
+    } @else {
+      @switch (detection().status) {
+        @case ('locating') {
+          <p class="panel-status" role="status"><span class="spinner" aria-hidden="true"></span> Finding your current location…</p>
+        }
+        @case ('found') {
+          <p class="panel-detected"><span>Current location</span> {{ detectedText() }}</p>
+          <div class="panel-actions">
+            <button type="button" class="panel-btn primary" (click)="onConfirmDetected()">Confirm address</button>
+            <button type="button" class="panel-btn" (click)="onAddNew()">Enter manually</button>
+          </div>
+        }
+        @case ('denied') {
+          <p class="panel-alert" role="alert">Location access is turned off. Enter your address to see nearby tailors.</p>
+          <div class="panel-actions">
+            <button type="button" class="panel-btn primary" (click)="onAddNew()">Enter address</button>
+          </div>
+        }
+        @case ('unsupported') {
+          <p class="panel-alert" role="alert">Location isn't available on this device or connection. Please enter your address.</p>
+          <div class="panel-actions">
+            <button type="button" class="panel-btn primary" (click)="onAddNew()">Enter address</button>
+          </div>
+        }
+        @case ('idle') {
+          <p class="panel-note">Add a delivery address to see tailors near you.</p>
+          <div class="panel-actions">
+            <button type="button" class="panel-btn primary" (click)="onUseCurrentLocation()">Use current location</button>
+            <button type="button" class="panel-btn" (click)="onAddNew()">Enter address</button>
+          </div>
+        }
+        @default {
+          <p class="panel-alert" role="alert">We couldn't get your location. Check that location (GPS) is on, or enter your address.</p>
+          <div class="panel-actions">
+            <button type="button" class="panel-btn primary" (click)="onUseCurrentLocation()">Try again</button>
+            <button type="button" class="panel-btn" (click)="onAddNew()">Enter address</button>
+          </div>
+        }
+      }
+    }
+  </div>
+}

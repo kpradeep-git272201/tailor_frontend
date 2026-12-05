@@ -4,10 +4,10 @@ import { DatePipe } from '@angular/common';
 import { IonContent, NavController } from '@ionic/angular';
 import { Subject, merge, startWith } from 'rxjs';
 import { errorMessage } from '../../../../core/api/api.models';
-import { TailorOrderDto, TailorProgressStatus } from '../../../../core/models/tailor-portal.models';
-import { TailorOrderService } from '../../../../core/services/tailor-order.service';
-import { toLocalDateString } from '../../../../core/utils/delivery-schedule.utils';
-import { LOADING, dataOf, loadOnEach } from '../../../../core/utils/load-state.utils';
+import { TailorOrderDto, TailorProgressStatus } from '../../models/tailor-portal.models';
+import { TailorOrderService } from '../../services/tailor-order.service';
+import { toLocalDateString } from '../../../../shared/utils/date.utils';
+import { LOADING, dataOf, loadOnEach } from '../../../../shared/utils/load-state.utils';
 import {
   PROGRESS_LABEL,
   PROGRESS_TRANSITIONS,
@@ -17,10 +17,10 @@ import {
   groupWork,
   isOverdue,
   workStepIndex,
-} from '../../../../core/utils/tailor-order.utils';
+} from '../../utils/tailor-order.utils';
 import { AppIconComponent } from '../../../../shared/components/app-icon/app-icon.component';
 import { ConfirmDialogComponent } from '../../../../shared/components/confirm-dialog/confirm-dialog.component';
-import { TailorTabBarComponent } from '../../components/tailor-tab-bar.component';
+import { TailorTabBarComponent } from '../../components/tailor-tab-bar/tailor-tab-bar.component';
 
 /**
  * My Work — /tailor/work. Stitching still to do (accepted, stitching, trial),

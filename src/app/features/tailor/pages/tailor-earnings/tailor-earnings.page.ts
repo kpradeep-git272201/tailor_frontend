@@ -4,14 +4,14 @@ import { DatePipe } from '@angular/common';
 import { IonContent } from '@ionic/angular';
 import { Subject, catchError, map, merge, of, scan, startWith, switchMap } from 'rxjs';
 import { Pagination, errorMessage } from '../../../../core/api/api.models';
-import { EarningTransactionDto, EarningTransactionType } from '../../../../core/models/tailor-portal.models';
-import { TailorAccountService } from '../../../../core/services/tailor-account.service';
-import { TailorEarningsService } from '../../../../core/services/tailor-earnings.service';
-import { TailorOrderService } from '../../../../core/services/tailor-order.service';
-import { LOADING, dataOf, loadOnEach } from '../../../../core/utils/load-state.utils';
+import { EarningTransactionDto, EarningTransactionType } from '../../models/tailor-portal.models';
+import { TailorAccountService } from '../../services/tailor-account.service';
+import { TailorEarningsService } from '../../services/tailor-earnings.service';
+import { TailorOrderService } from '../../services/tailor-order.service';
+import { LOADING, dataOf, loadOnEach } from '../../../../shared/utils/load-state.utils';
 import { AppIconComponent } from '../../../../shared/components/app-icon/app-icon.component';
 import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
-import { TailorTabBarComponent } from '../../components/tailor-tab-bar.component';
+import { TailorTabBarComponent } from '../../components/tailor-tab-bar/tailor-tab-bar.component';
 
 type Filter = 'all' | EarningTransactionType;
 type TxnState =

@@ -2,9 +2,9 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { IonContent, IonRouterOutlet, NavController } from '@ionic/angular';
 import { Pagination, errorMessage } from '../../../../core/api/api.models';
-import { TailorNotificationDto, TailorNotificationType } from '../../../../core/models/tailor-portal.models';
-import { TailorNotificationService } from '../../../../core/services/tailor-notification.service';
-import { tailorNotificationText } from '../../../../core/utils/tailor-order.utils';
+import { TailorNotificationDto, TailorNotificationType } from '../../models/tailor-portal.models';
+import { TailorNotificationService } from '../../services/tailor-notification.service';
+import { tailorNotificationText } from '../../utils/tailor-order.utils';
 import { AppIconComponent, AppIconName } from '../../../../shared/components/app-icon/app-icon.component';
 import { formatMinor } from '../../../../shared/pipes/money.pipe';
 

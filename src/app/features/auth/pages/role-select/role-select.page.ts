@@ -2,9 +2,9 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { IonContent, NavController } from '@ionic/angular';
 import { errorMessage } from '../../../../core/api/api.models';
 import { ROLE_HOME } from '../../../../core/guards/role.guard';
-import { UserRole } from '../../../../core/models/auth.models';
-import { AccountService } from '../../../../core/services/account.service';
-import { AuthService } from '../../../../core/services/auth.service';
+import { UserRole } from '../../../../core/auth/auth.models';
+import { AccountService } from '../../../customer/services/account.service';
+import { AuthService } from '../../../../core/auth/auth.service';
 import { AppIconComponent, AppIconName } from '../../../../shared/components/app-icon/app-icon.component';
 
 interface RoleOption {

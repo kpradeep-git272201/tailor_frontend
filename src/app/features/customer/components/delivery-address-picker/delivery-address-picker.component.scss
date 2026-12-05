@@ -1,0 +1,245 @@
+// Delivery address picker (Home header) — compact one-line address plus a dropdown panel.
+:host {
+  display: block;
+  min-width: 0;
+  font-family: var(--font-body);
+}
+
+.picker-trigger {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  max-width: 100%;
+  min-height: 36px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--app-color-text-title);
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.picker-pin {
+  flex: none;
+  color: var(--app-color-teal);
+}
+
+.picker-text {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 14px;
+  line-height: 1.3;
+}
+
+.picker-label {
+  margin-right: 4px;
+  font-family: var(--font-heading);
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--app-color-primary);
+}
+
+.picker-summary {
+  color: var(--app-color-text-body);
+}
+
+.picker-arrow {
+  flex: none;
+  color: var(--app-color-primary);
+  transition: transform 0.2s ease;
+
+  &.open {
+    transform: rotate(180deg);
+  }
+}
+
+.picker-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background-color: rgba(15, 36, 59, 0.4);
+  backdrop-filter: blur(2px);
+}
+
+.picker-panel {
+  position: fixed;
+  top: 60px;
+  left: 50%;
+  z-index: 90;
+  width: min(448px, calc(100% - 32px));
+  max-height: calc(100% - 90px);
+  overflow-y: auto;
+  transform: translateX(-50%);
+  padding: 14px 16px 16px;
+  border-radius: 16px;
+  background: var(--app-color-surface);
+  box-shadow: 0 10px 30px rgba(20, 43, 74, 0.18);
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.panel-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--app-color-primary);
+}
+
+.panel-close {
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--app-color-text-muted);
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.panel-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.panel-address {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1.5px solid var(--app-color-border);
+  border-radius: 12px;
+  background: var(--app-color-surface);
+  text-align: left;
+  cursor: pointer;
+
+  .radio {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    margin-top: 2px;
+    border: 2px solid var(--app-color-border);
+    border-radius: 50%;
+  }
+
+  &.selected {
+    border-color: var(--app-color-teal);
+    background: var(--app-color-teal-tint);
+
+    .radio {
+      border-color: var(--app-color-teal);
+      box-shadow: inset 0 0 0 3px var(--app-color-surface);
+      background: var(--app-color-teal);
+    }
+  }
+}
+
+.panel-address-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  // Full address in the panel: wrap long words instead of overflowing.
+  overflow-wrap: anywhere;
+}
+
+.panel-address-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 2px;
+  font-size: 13.5px;
+  color: var(--app-color-text-title);
+}
+
+.panel-tag {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--app-color-marigold-tint);
+  color: var(--app-color-primary);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.panel-line {
+  font-size: 12.5px;
+  color: var(--app-color-text-body);
+  line-height: 1.4;
+}
+
+.panel-status,
+.panel-note,
+.panel-alert,
+.panel-detected {
+  margin: 0 0 12px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--app-color-text-body);
+}
+
+.panel-alert {
+  color: var(--app-color-danger);
+}
+
+.panel-detected span {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--app-color-teal);
+}
+
+.panel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.panel-btn {
+  flex: 1 1 auto;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1.5px solid var(--app-color-teal);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--app-color-teal);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+
+  &.primary {
+    background: var(--app-color-teal);
+    color: var(--app-color-surface);
+  }
+}
+
+.spinner {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 4px;
+  vertical-align: -1px;
+  border: 2px solid var(--app-color-teal-tint);
+  border-top-color: var(--app-color-teal);
+  border-radius: 50%;
+  animation: picker-spin 0.8s linear infinite;
+}
+
+@keyframes picker-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

@@ -1,0 +1,86 @@
+import { Injectable, inject } from '@angular/core';
+import { Observable } from 'rxjs';
+import { ApiClient } from '../../../core/api/api-client.service';
+import { API_ENDPOINTS } from '../../../core/api/api-endpoints';
+import { Page, PageQuery } from '../../../core/api/api.models';
+import {
+  EarningTransactionDto,
+  EarningsSummaryDto,
+  OrderMeasurementDto,
+  RejectTailorOrderRequest,
+  ScheduleTrialRequest,
+  TailorAccountDto,
+  TailorAvailabilityDto,
+  TailorLookupsDto,
+  TailorNotificationDto,
+  TailorOrderDto,
+  TailorOrderQuery,
+  TailorPricingDto,
+  TransactionQuery,
+  UpdateAvailabilityRequest,
+  UpdatePricingRequest,
+  UpdateTailorOrderStatusRequest,
+} from '../models/tailor-portal.models';
+import type { TailorApi } from './tailor.api';
+
+const E = API_ENDPOINTS.tailor;
+
+/** TailorApi over HTTP (the backend). */
+@Injectable({
+  providedIn: 'root',
+})
+export class HttpTailorApi implements TailorApi {
+  private readonly api = inject(ApiClient);
+
+  public getAccount(): Observable<TailorAccountDto> {
+    return this.api.get(E.me);
+  }
+  public getLookups(): Observable<TailorLookupsDto> {
+    return this.api.get(E.lookups);
+  }
+  public getAvailability(): Observable<TailorAvailabilityDto> {
+    return this.api.get(E.availability);
+  }
+  public updateAvailability(request: UpdateAvailabilityRequest): Observable<TailorAvailabilityDto> {
+    return this.api.patch(E.availability, request);
+  }
+  public getPricing(): Observable<TailorPricingDto[]> {
+    return this.api.get(E.pricing);
+  }
+  public updatePricing(articleId: string, request: UpdatePricingRequest): Observable<TailorPricingDto> {
+    return this.api.put(E.pricingItem(articleId), request);
+  }
+  public listOrders(query: TailorOrderQuery): Observable<Page<TailorOrderDto>> {
+    return this.api.getPage(E.orders, { status: query.status, sort: query.sort, page: query.page, pageSize: query.pageSize });
+  }
+  public getOrder(id: string): Observable<TailorOrderDto> {
+    return this.api.get(E.order(id));
+  }
+  public acceptOrder(id: string): Observable<TailorOrderDto> {
+    return this.api.post(E.accept(id));
+  }
+  public rejectOrder(id: string, request: RejectTailorOrderRequest): Observable<TailorOrderDto> {
+    return this.api.post(E.reject(id), request);
+  }
+  public updateOrderStatus(id: string, request: UpdateTailorOrderStatusRequest): Observable<TailorOrderDto> {
+    return this.api.patch(E.status(id), request);
+  }
+  public scheduleTrial(id: string, request: ScheduleTrialRequest): Observable<TailorOrderDto> {
+    return this.api.post(E.trial(id), request);
+  }
+  public getOrderMeasurements(id: string): Observable<OrderMeasurementDto[]> {
+    return this.api.get(E.measurements(id));
+  }
+  public getEarningsSummary(): Observable<EarningsSummaryDto> {
+    return this.api.get(E.earningsSummary);
+  }
+  public listTransactions(query: TransactionQuery): Observable<Page<EarningTransactionDto>> {
+    return this.api.getPage(E.transactions, { type: query.type, page: query.page, pageSize: query.pageSize });
+  }
+  public listNotifications(query: PageQuery): Observable<Page<TailorNotificationDto>> {
+    return this.api.getPage(E.notifications, { page: query.page, pageSize: query.pageSize });
+  }
+  public markNotificationsRead(ids: readonly string[]): Observable<{ updated: number }> {
+    return this.api.post(E.notificationsRead, { ids });
+  }
+}

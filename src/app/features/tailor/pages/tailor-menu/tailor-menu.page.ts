@@ -4,15 +4,15 @@ import { IonContent, NavController } from '@ionic/angular';
 import { Subject, catchError, merge, of, startWith } from 'rxjs';
 import { errorMessage } from '../../../../core/api/api.models';
 import { ROLE_HOME } from '../../../../core/guards/role.guard';
-import { AccountService } from '../../../../core/services/account.service';
-import { AuthService } from '../../../../core/services/auth.service';
-import { TailorAccountService } from '../../../../core/services/tailor-account.service';
-import { TailorNotificationService } from '../../../../core/services/tailor-notification.service';
-import { initials } from '../../../../core/utils/account.utils';
-import { LOADING, dataOf, loadOnEach } from '../../../../core/utils/load-state.utils';
+import { AccountService } from '../../../customer/services/account.service';
+import { AuthService } from '../../../../core/auth/auth.service';
+import { TailorAccountService } from '../../services/tailor-account.service';
+import { TailorNotificationService } from '../../services/tailor-notification.service';
+import { initials } from '../../../customer/utils/account.utils';
+import { LOADING, dataOf, loadOnEach } from '../../../../shared/utils/load-state.utils';
 import { AppIconComponent } from '../../../../shared/components/app-icon/app-icon.component';
 import { ConfirmDialogComponent } from '../../../../shared/components/confirm-dialog/confirm-dialog.component';
-import { TailorTabBarComponent } from '../../components/tailor-tab-bar.component';
+import { TailorTabBarComponent } from '../../components/tailor-tab-bar/tailor-tab-bar.component';
 
 const DAY_LABEL: Record<string, string> = { mon: 'Mon', tue: 'Tue', wed: 'Wed', thu: 'Thu', fri: 'Fri', sat: 'Sat', sun: 'Sun' };
 

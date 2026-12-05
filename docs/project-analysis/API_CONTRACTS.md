@@ -2,7 +2,7 @@
 
 Date: 2026-12-05
 
-The mock JSON in `src/assets/mock-data/` follows the conventions below. Each file has the shape the matching endpoint should return. The raw shapes are typed in `src/app/core/models/api.dto.ts`. `npm run validate:mock-data` enforces the conventions on the mock files.
+The mock JSON in `src/assets/mock-data/` follows the conventions below. Each file has the shape the matching endpoint should return. The raw shapes are typed in `src/app/core/api/api.dto.ts`. `npm run validate:mock-data` enforces the conventions on the mock files.
 
 This document also defines the contracts that the frontend cannot implement without a backend. They are listed under **Not implemented yet**.
 
@@ -11,7 +11,7 @@ This document also defines the contracts that the frontend cannot implement with
 | Topic | Rule |
 |---|---|
 | Ids | Opaque strings issued by the server. The app never parses or builds them. Every foreign key is a string. |
-| Money | Integer minor units (paise) in fields ending in `Minor`, e.g. `priceMinor: 49900` is ₹499. Records that carry money also carry an ISO 4217 `currency` where relevant. The services convert to rupees in `core/utils/api-mappers.ts`, so pages and app models work in rupees. |
+| Money | Integer minor units (paise) in fields ending in `Minor`, e.g. `priceMinor: 49900` is ₹499. Records that carry money also carry an ISO 4217 `currency` where relevant. The services convert to rupees in `core/api/api-mappers.ts`, so pages and app models work in rupees. |
 | Timestamps | ISO 8601 UTC strings: `createdAt`, `updatedAt`, `assignedAt`, `expiresAt`. Calendar dates are `yyyy-MM-dd`, e.g. `tentativeDeliveryDate`. |
 | Booleans | Always sent explicitly as `true` or `false`. |
 | Relations | Referenced by id, never copied. For example, the home feed sends `topRatedTailorIds`, not tailor objects. |
@@ -335,7 +335,7 @@ The catalog endpoints listed earlier still return bare arrays from `src/assets/m
 | `GET /tailor/notifications?page=&pageSize=` | → `TailorNotificationDto[]`, paged | 401, 403 |
 | `POST /tailor/notifications/read` | `{ ids: string[] }` → `{ updated }` | 422 |
 
-Paths are relative to `environment.api.baseUrl` (`/api/v1`). They are defined once in `core/api/api-endpoints.ts`. DTOs are in `core/models/auth.models.ts` and `core/models/tailor-portal.models.ts`.
+Paths are relative to `environment.api.baseUrl` (`/api/v1`). They are defined once in `core/api/api-endpoints.ts`. DTOs are in `core/auth/auth.models.ts` and `features/tailor/models/tailor-portal.models.ts`.
 
 ### Tailor order workflow (the server must enforce it)
 
@@ -350,7 +350,7 @@ requested --accept--> accepted --> in_progress --(trial)--> trial_scheduled --> 
 - **Customer status.** Each tailor status maps to a customer status: accepted → `processing`, in_progress → `stitching`, trial_scheduled → `trial`, ready → `ready`, out_for_delivery → `out_for_delivery`, delivered → `delivered`. The customer order shows the least advanced status across its tailors (`customerStatusFromParts`), and it only moves forward.
 - **Rejection / expiry.** The customer order is not changed. The backend must reassign the lines (Auto Assign) or notify the customer. This is not simulated.
 - **Contact details.** The customer's phone number is shown only once the order is accepted.
-- **Validation** (same rules in `core/utils/tailor-order.utils.ts`):
+- **Validation** (same rules in `features/tailor/utils/tailor-order.utils.ts`):
   - **Decline:** the reason must be a known code. "Other" needs a note of at least 5 characters, and the note is at most 300 characters.
   - **Trial:** must be in the future and on or before `dueDate`. At the shop it must also fall on a working day, within working hours.
   - **Availability:** at least one working day; 1–16 whole hours; closing at least 1 hour after opening.

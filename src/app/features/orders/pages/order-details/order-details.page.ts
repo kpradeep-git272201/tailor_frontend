@@ -4,16 +4,16 @@ import { DatePipe, DecimalPipe } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { IonContent, IonRouterOutlet, NavController } from '@ionic/angular';
 import { BehaviorSubject, combineLatest, map, startWith, switchMap } from 'rxjs';
-import { CheckoutItem, Order } from '../../../../core/models/order.models';
-import { OrderActionError, OrderService } from '../../../../core/services/order.service';
-import { ADDRESS_LABEL_TEXT, formatAddressLines, toLocalPhone } from '../../../../core/utils/address.utils';
+import { CheckoutItem, Order } from '../../models/order.models';
+import { OrderActionError, OrderService } from '../../services/order.service';
+import { ADDRESS_LABEL_TEXT, formatAddressLines, toLocalPhone } from '../../../customer/utils/address.utils';
 import {
   canCustomerCancel,
   orderDeliveryInfo,
   orderTimeline,
   paymentStatusDefinition,
   statusDefinition,
-} from '../../../../core/utils/order-tracking.utils';
+} from '../../utils/order-tracking.utils';
 
 /**
  * Order Details — /orders/:id

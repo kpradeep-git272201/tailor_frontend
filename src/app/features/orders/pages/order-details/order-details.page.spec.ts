@@ -4,10 +4,10 @@ import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { BehaviorSubject, of, throwError } from 'rxjs';
 import { IonRouterOutlet, NavController } from '@ionic/angular';
 import { OrderDetailsPage } from './order-details.page';
-import { OrderActionError, OrderService } from '../../../../core/services/order.service';
-import { Order, OrderStatusSettings } from '../../../../core/models/order.models';
-import { cancelledOrder } from '../../../../core/utils/order-tracking.utils';
-import { makeOrder, makeOrderStatusSettings } from '../../../../core/testing/mock-checkout';
+import { OrderActionError, OrderService } from '../../services/order.service';
+import { Order, OrderStatusSettings } from '../../models/order.models';
+import { cancelledOrder } from '../../utils/order-tracking.utils';
+import { makeOrder, makeOrderStatusSettings } from '../../../../testing/mock-checkout';
 
 describe('OrderDetailsPage', () => {
   let fixture: ComponentFixture<OrderDetailsPage>;

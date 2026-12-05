@@ -4,9 +4,9 @@ import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { of } from 'rxjs';
 import { NavController } from '@ionic/angular';
 import { OrderConfirmationPage } from './order-confirmation.page';
-import { OrderService } from '../../../../core/services/order.service';
-import { Order } from '../../../../core/models/order.models';
-import { makeAddress } from '../../../../core/testing/mock-checkout';
+import { OrderService } from '../../../orders/services/order.service';
+import { Order } from '../../../orders/models/order.models';
+import { makeAddress } from '../../../../testing/mock-checkout';
 
 describe('OrderConfirmationPage', () => {
   const { isDefault, createdAt, updatedAt, ...address } = makeAddress();

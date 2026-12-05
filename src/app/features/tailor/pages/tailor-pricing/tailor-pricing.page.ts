@@ -1,9 +1,9 @@
 import { Component, inject, signal } from '@angular/core';
 import { IonContent, IonRouterOutlet, NavController } from '@ionic/angular';
 import { errorMessage } from '../../../../core/api/api.models';
-import { PriceRow, TailorAccountService } from '../../../../core/services/tailor-account.service';
-import { toMinorUnits } from '../../../../core/utils/bag-pricing.utils';
-import { priceErrors } from '../../../../core/utils/tailor-order.utils';
+import { PriceRow, TailorAccountService } from '../../services/tailor-account.service';
+import { toMinorUnits } from '../../../../shared/utils/money.utils';
+import { priceErrors } from '../../utils/tailor-order.utils';
 import { AppIconComponent } from '../../../../shared/components/app-icon/app-icon.component';
 
 interface EditRow {

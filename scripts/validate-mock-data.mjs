@@ -1,4 +1,4 @@
-// Validates the mock JSON datasets against the API conventions (see src/app/core/models/api.dto.ts):
+// Validates the mock JSON datasets against the API conventions (see src/app/core/api/api.dto.ts):
 // unique string ids, every id reference resolves, money as integer paise (`...Minor`),
 // explicit booleans, ISO 8601 timestamps, images exist.
 // Usage: npm run validate:mock-data   (exits 1 on any problem)

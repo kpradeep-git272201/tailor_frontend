@@ -2,8 +2,8 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { ActivatedRouteSnapshot, Router, RouterStateSnapshot, UrlTree, provideRouter } from '@angular/router';
-import { UserRole } from '../models/auth.models';
-import { AuthService } from '../services/auth.service';
+import { UserRole } from '../auth/auth.models';
+import { AuthService } from '../auth/auth.service';
 import { customerAreaGuard, roleHome, roleSelectGuard, tailorGuard } from './role.guard';
 
 describe('role guards', () => {

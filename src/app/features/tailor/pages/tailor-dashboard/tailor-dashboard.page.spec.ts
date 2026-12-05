@@ -5,9 +5,9 @@ import { HttpClient } from '@angular/common/http';
 import { NavController } from '@ionic/angular';
 import { TailorDashboardPage } from './tailor-dashboard.page';
 import { API_CONFIG } from '../../../../core/api/api.config';
-import { MOCK_SCENARIO_KEY } from '../../../../core/api/mock/mock-api.service';
-import { OrderService } from '../../../../core/services/order.service';
-import { TEST_API_CONFIG, fixtureHttp, setTestSession } from '../../../../core/testing/mock-api-fixtures';
+import { MOCK_SCENARIO_KEY } from '../../../../core/mock/mock-api.service';
+import { OrderService } from '../../../orders/services/order.service';
+import { TEST_API_CONFIG, fixtureHttp, setTestSession } from '../../../../testing/mock-api-fixtures';
 
 /** The dashboard on the real tailor services and mock API (fixtures in src/assets/mock-api). */
 describe('TailorDashboardPage', () => {

@@ -4,8 +4,8 @@ import { DatePipe, DecimalPipe } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { IonContent, NavController } from '@ionic/angular';
 import { map, switchMap } from 'rxjs';
-import { OrderService } from '../../../../core/services/order.service';
-import { ADDRESS_LABEL_TEXT, formatAddressInline } from '../../../../core/utils/address.utils';
+import { OrderService } from '../../../orders/services/order.service';
+import { ADDRESS_LABEL_TEXT, formatAddressInline } from '../../../customer/utils/address.utils';
 
 /**
  * Order Confirmation — /orders/:id/confirmation

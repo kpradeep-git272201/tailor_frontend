@@ -3,8 +3,8 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { IonContent, IonRouterOutlet, NavController } from '@ionic/angular';
 import { BehaviorSubject, combineLatest, map, startWith, switchMap } from 'rxjs';
-import { Order, OrderCategory, OrderStatusSettings } from '../../../../core/models/order.models';
-import { OrderService } from '../../../../core/services/order.service';
+import { Order, OrderCategory, OrderStatusSettings } from '../../models/order.models';
+import { OrderService } from '../../services/order.service';
 import {
   countByCategory,
   filterOrders,
@@ -12,7 +12,7 @@ import {
   orderDeliveryInfo,
   paymentStatusDefinition,
   statusDefinition,
-} from '../../../../core/utils/order-tracking.utils';
+} from '../../utils/order-tracking.utils';
 
 type OrderFilter = OrderCategory | 'all';
 

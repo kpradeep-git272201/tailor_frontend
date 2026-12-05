@@ -1,7 +1,7 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router, UrlTree } from '@angular/router';
-import { UserRole } from '../models/auth.models';
-import { AuthService } from '../services/auth.service';
+import { UserRole } from '../auth/auth.models';
+import { AuthService } from '../auth/auth.service';
 
 /** Start page of each role. */
 export const ROLE_HOME: Record<UserRole, string> = {

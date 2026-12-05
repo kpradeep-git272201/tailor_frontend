@@ -1,10 +1,10 @@
 import { Component, inject, signal } from '@angular/core';
 import { IonContent, IonRouterOutlet, NavController } from '@ionic/angular';
 import { ApiError, errorMessage } from '../../../../core/api/api.models';
-import { TailorAvailabilityDto } from '../../../../core/models/tailor-portal.models';
-import { Weekday } from '../../../../core/models/stitching-schedule.models';
-import { TailorAccountService } from '../../../../core/services/tailor-account.service';
-import { availabilityErrors } from '../../../../core/utils/tailor-order.utils';
+import { TailorAvailabilityDto } from '../../models/tailor-portal.models';
+import { Weekday } from '../../../booking/models/stitching-schedule.models';
+import { TailorAccountService } from '../../services/tailor-account.service';
+import { availabilityErrors } from '../../utils/tailor-order.utils';
 import { AppIconComponent } from '../../../../shared/components/app-icon/app-icon.component';
 
 const DAYS: { id: Weekday; label: string }[] = [
