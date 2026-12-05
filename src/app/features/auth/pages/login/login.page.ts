@@ -15,6 +15,7 @@ import { Router } from '@angular/router';
 import { IonContent, IonSpinner } from '@ionic/angular';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from '../../../../core/auth/auth.service';
+import { PendingBagActionService } from '../../../shopping-bag/services/pending-bag-action.service';
 
 /**
  * Mobile-number entry screen. OTP entry and verification live in OtpPage (/otp).
@@ -31,6 +32,7 @@ export class LoginPage {
   private readonly router = inject(Router);
   private readonly authService = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly pendingBag = inject(PendingBagActionService);
 
   // Component reactive states
   public readonly isLoading = signal<boolean>(false);
@@ -107,9 +109,11 @@ export class LoginPage {
   }
 
   /**
-   * Skip authentication and continue as guest to Home page
+   * Skip authentication and continue as guest to Home page.
+   * A pending Add to Bag is dropped: the guest did not sign in.
    */
   public onSkip(): void {
+    this.pendingBag.clear();
     this.router.navigate(['/home']);
   }
 

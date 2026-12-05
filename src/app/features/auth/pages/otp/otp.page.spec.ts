@@ -5,6 +5,8 @@ import { provideRouter, Router } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { OtpPage } from './otp.page';
 import { AuthService } from '../../../../core/auth/auth.service';
+import { PendingBagActionService } from '../../../shopping-bag/services/pending-bag-action.service';
+import { ShoppingBagService } from '../../../shopping-bag/services/shopping-bag.service';
 
 describe('OtpPage', () => {
   let component: OtpPage;
@@ -123,6 +125,58 @@ describe('OtpPage', () => {
     vi.advanceTimersByTime(400);
     expect(navigateSpy).toHaveBeenCalledWith(['/select-role'], { replaceUrl: true });
     vi.useRealTimers();
+  });
+
+  describe('with a pending Add to Bag from a guest', () => {
+    const verified = () => vi.spyOn(authService, 'verifyOtp').mockReturnValue(of({ success: true, message: 'OTP verified successfully.' }));
+    let addItem: ReturnType<typeof vi.spyOn>;
+
+    beforeEach(() => {
+      localStorage.clear();
+      addItem = vi.spyOn(TestBed.inject(ShoppingBagService), 'addItem').mockReturnValue('line_1');
+      TestBed.inject(PendingBagActionService).save({ fabricId: 'fab_1', variantId: 'v_1', articleId: 'art_shirt', quantity: 1, redirectTo: '/bag' });
+      component.mobileNumber.set('9999999999');
+      component.otpDigits.set(['1', '2', '3', '4', '5', '6']);
+    });
+
+    it('should continue as customer, add the item once and open the bag (not Home or Role selection)', () => {
+      vi.useFakeTimers();
+      verified();
+      vi.spyOn(authService, 'hasRole').mockReturnValue(true);
+      const selectRole = vi.spyOn(authService, 'selectRole').mockReturnValue(of('customer'));
+      const navigate = vi.spyOn(router, 'navigate');
+      const navigateByUrl = vi.spyOn(router, 'navigateByUrl');
+      component.onVerify();
+      component.onVerify(); // a repeated callback must not add a second item
+      vi.advanceTimersByTime(400);
+      vi.useRealTimers();
+      expect(selectRole).toHaveBeenCalledWith('customer');
+      expect(addItem).toHaveBeenCalledExactlyOnceWith('fab_1', 'v_1', 'art_shirt', 1);
+      expect(navigateByUrl).toHaveBeenCalledExactlyOnceWith('/bag', { replaceUrl: true });
+      expect(navigate).not.toHaveBeenCalled();
+      expect(TestBed.inject(PendingBagActionService).hasPending()).toBe(false);
+    });
+
+    it('should not add the item when the OTP is wrong', () => {
+      vi.spyOn(authService, 'verifyOtp').mockReturnValue(throwError(() => new Error('Invalid OTP')));
+      component.onVerify();
+      expect(addItem).not.toHaveBeenCalled();
+      expect(TestBed.inject(PendingBagActionService).hasPending()).toBe(true);
+    });
+
+    it('should fall back to Role selection (keeping the item) when continuing as customer fails', () => {
+      vi.useFakeTimers();
+      verified();
+      vi.spyOn(authService, 'hasRole').mockReturnValue(true);
+      vi.spyOn(authService, 'selectRole').mockReturnValue(throwError(() => new Error('offline')));
+      const navigate = vi.spyOn(router, 'navigate');
+      component.onVerify();
+      vi.advanceTimersByTime(400);
+      vi.useRealTimers();
+      expect(addItem).not.toHaveBeenCalled();
+      expect(navigate).toHaveBeenCalledWith(['/select-role'], { replaceUrl: true });
+      expect(TestBed.inject(PendingBagActionService).hasPending()).toBe(true);
+    });
   });
 
   it('should set error message when verifyOtp fails', () => {

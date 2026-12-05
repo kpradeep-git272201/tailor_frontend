@@ -9,6 +9,8 @@ import { ArticleService } from '../../services/article.service';
 import { ShoppingBagService } from '../../../shopping-bag/services/shopping-bag.service';
 import { BagEntry } from '../../../shopping-bag/models/bag.models';
 import { FabricDetail } from '../../models/fabric.models';
+import { AuthService } from '../../../../core/auth/auth.service';
+import { PendingBagActionService } from '../../../shopping-bag/services/pending-bag-action.service';
 
 describe('ArticleDetailsPage', () => {
   const detail: FabricDetail = {
@@ -32,7 +34,7 @@ describe('ArticleDetailsPage', () => {
 
   let paramMap$: BehaviorSubject<ParamMap>;
 
-  async function setup(result: FabricDetail | undefined, params = { id: 'art_shirt', fabricId: 'fab_1' }) {
+  async function setup(result: FabricDetail | undefined, params = { id: 'art_shirt', fabricId: 'fab_1' }, signedIn = true) {
     paramMap$ = new BehaviorSubject(convertToParamMap(params));
     const articleService = { getFabricDetail: vi.fn().mockReturnValue(of(result)) };
     const navCtrl = { navigateBack: vi.fn().mockResolvedValue(true), navigateForward: vi.fn().mockResolvedValue(true) };
@@ -52,6 +54,7 @@ describe('ArticleDetailsPage', () => {
         { provide: ArticleService, useValue: articleService },
         { provide: NavController, useValue: navCtrl },
         { provide: ShoppingBagService, useValue: bag },
+        { provide: AuthService, useValue: { isAuthenticated: () => signedIn } },
       ],
     }).compileComponents();
     const fixture = TestBed.createComponent(ArticleDetailsPage);
@@ -128,6 +131,22 @@ describe('ArticleDetailsPage', () => {
     expect(bag.addItem).toHaveBeenCalledWith('fab_1', 'v_sky', 'art_shirt', 1);
     expect(navCtrl.navigateForward).toHaveBeenCalledWith('/bag');
     expect(text(el, '.in-bag-note')).toContain('1 already in your bag');
+  });
+
+  it('should send a guest to Login and keep the chosen item for after sign-in, without adding it yet', async () => {
+    localStorage.clear();
+    const { el, bag, navCtrl } = await setup(detail, undefined, false);
+    (el.querySelectorAll('.swatch')[1] as HTMLButtonElement).click();
+    (el.querySelector('.bag-btn') as HTMLButtonElement).click();
+    expect(bag.addItem).not.toHaveBeenCalled();
+    expect(navCtrl.navigateForward).toHaveBeenCalledWith('/login');
+    expect(TestBed.inject(PendingBagActionService).peek()).toMatchObject({
+      fabricId: 'fab_1', variantId: 'v_sky', articleId: 'art_shirt', quantity: 1, redirectTo: '/bag',
+    });
+    // Resuming after login adds it once and leads to the bag.
+    expect(TestBed.inject(PendingBagActionService).resume()).toBe('/bag');
+    expect(bag.addItem).toHaveBeenCalledExactlyOnceWith('fab_1', 'v_sky', 'art_shirt', 1);
+    localStorage.clear();
   });
 
   it('should go back to the article listing keeping its filter', async () => {

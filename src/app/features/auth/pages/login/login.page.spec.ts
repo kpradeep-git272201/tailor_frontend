@@ -62,7 +62,9 @@ describe('LoginPage', () => {
 
   it('should navigate to /home when onSkip is called', () => {
     const navigateSpy = vi.spyOn(router, 'navigate');
+    localStorage.setItem('tailor_app_pending_bag_action', '{}');
     component.onSkip();
+    expect(localStorage.getItem('tailor_app_pending_bag_action')).toBeNull();
     expect(navigateSpy).toHaveBeenCalledWith(['/home']);
   });
 

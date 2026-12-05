@@ -14,7 +14,11 @@ import { map, switchMap, tap } from 'rxjs';
 import { IonContent, NavController } from '@ionic/angular';
 import { ArticleService } from '../../services/article.service';
 import { ShoppingBagService } from '../../../shopping-bag/services/shopping-bag.service';
+import { PendingBagActionService } from '../../../shopping-bag/services/pending-bag-action.service';
+import { AuthService } from '../../../../core/auth/auth.service';
 import { FabricDetail, FabricImage, FabricVariantView } from '../../models/fabric.models';
+
+const BAG_URL = '/bag';
 
 /**
  * Article Details — /articles/:id/fabrics/:fabricId
@@ -35,6 +39,8 @@ export class ArticleDetailsPage implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly articleService = inject(ArticleService);
   private readonly bag = inject(ShoppingBagService);
+  private readonly pendingBag = inject(PendingBagActionService);
+  private readonly auth = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
 
   private readonly gallery = viewChild<ElementRef<HTMLElement>>('gallery');
@@ -130,13 +136,22 @@ export class ArticleDetailsPage implements OnInit {
     this.isWishlisted.update((v) => !v);
   }
 
-  /** Adds the fabric in the selected colour for this article (same choice again = quantity + 1) and opens the bag. */
+  /**
+   * Adds the fabric in the selected colour for this article (same choice again = quantity + 1) and opens the bag.
+   * Guests sign in first: the choice is kept and added once they have logged in.
+   */
   public onAddToBag(): void {
     const d = this.detail();
     const variant = this.selectedVariant();
     if (!d || !variant) return;
-    this.bag.addItem(d.fabric.id, variant.id, d.article.id, 1);
-    this.navCtrl.navigateForward('/bag');
+    const item = { fabricId: d.fabric.id, variantId: variant.id, articleId: d.article.id, quantity: 1 };
+    if (!this.auth.isAuthenticated()) {
+      this.pendingBag.save({ ...item, redirectTo: BAG_URL });
+      this.navCtrl.navigateForward('/login');
+      return;
+    }
+    this.bag.addItem(item.fabricId, item.variantId, item.articleId, item.quantity);
+    this.navCtrl.navigateForward(BAG_URL);
   }
 
   /** Native share sheet where available, otherwise copy the link. */

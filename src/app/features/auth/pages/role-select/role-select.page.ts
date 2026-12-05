@@ -5,6 +5,7 @@ import { ROLE_HOME } from '../../../../core/guards/role.guard';
 import { UserRole } from '../../../../core/auth/auth.models';
 import { AccountService } from '../../../customer/services/account.service';
 import { AuthService } from '../../../../core/auth/auth.service';
+import { PendingBagActionService } from '../../../shopping-bag/services/pending-bag-action.service';
 import { AppIconComponent, AppIconName } from '../../../../shared/components/app-icon/app-icon.component';
 
 interface RoleOption {
@@ -30,6 +31,7 @@ export class RoleSelectPage {
   private readonly auth = inject(AuthService);
   private readonly account = inject(AccountService);
   private readonly navCtrl = inject(NavController);
+  private readonly pendingBag = inject(PendingBagActionService);
 
   public readonly user = this.auth.currentUser;
   public readonly firstName = computed(() => this.user()?.name.split(' ')[0] ?? '');
@@ -56,7 +58,11 @@ export class RoleSelectPage {
     this.auth.selectRole(role).subscribe({
       next: (active) => {
         this.busyRole.set(null);
-        this.navCtrl.navigateRoot(ROLE_HOME[active], { replaceUrl: true });
+        // A guest's Add to Bag continues as customer; choosing Tailor drops it.
+        let next: string | null = null;
+        if (active === 'customer') next = this.pendingBag.resume();
+        else this.pendingBag.clear();
+        this.navCtrl.navigateRoot(next ?? ROLE_HOME[active], { replaceUrl: true });
       },
       error: (err) => {
         this.busyRole.set(null);

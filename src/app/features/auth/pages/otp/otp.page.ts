@@ -15,6 +15,8 @@ import { Router, ActivatedRoute } from '@angular/router';
 import { IonContent, IonSpinner } from '@ionic/angular';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from '../../../../core/auth/auth.service';
+import { ROLE_HOME, ROLE_SELECT_URL } from '../../../../core/guards/role.guard';
+import { PendingBagActionService } from '../../../shopping-bag/services/pending-bag-action.service';
 
 @Component({
   selector: 'app-otp',
@@ -29,6 +31,7 @@ export class OtpPage implements OnInit, AfterViewInit {
   private readonly route = inject(ActivatedRoute);
   private readonly authService = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly pendingBag = inject(PendingBagActionService);
 
   @ViewChild('hiddenOtpInput') public hiddenOtpInput?: ElementRef<HTMLInputElement>;
   @ViewChildren('otpBox') private otpBoxElements!: QueryList<ElementRef<HTMLInputElement>>;
@@ -45,6 +48,7 @@ export class OtpPage implements OnInit, AfterViewInit {
   public readonly resendCountdown = signal<number>(29);
 
   private countdownIntervalId: ReturnType<typeof setInterval> | null = null;
+  private loginContinued = false;
 
   ngOnInit(): void {
     // Read mobile number from route query params or AuthService state
@@ -281,9 +285,7 @@ export class OtpPage implements OnInit, AfterViewInit {
           this.isLoading.set(false);
           this.successMessage.set(response.message);
           this.clearResendTimer();
-          setTimeout(() => {
-            this.router.navigate(['/select-role'], { replaceUrl: true });
-          }, 350);
+          setTimeout(() => this.continueAfterLogin(), 350);
         },
         error: (err) => {
           this.isLoading.set(false);
@@ -349,6 +351,29 @@ export class OtpPage implements OnInit, AfterViewInit {
    */
   public onEditMobile(): void {
     this.router.navigate(['/login']);
+  }
+
+  /**
+   * After a successful login: a guest who tapped Add to Bag continues as customer,
+   * gets the item added (once) and lands where that action goes (the bag).
+   * Everyone else — or when continuing as customer fails — chooses a role.
+   */
+  private continueAfterLogin(): void {
+    // Runs once per page, even if the success callback fires again.
+    if (this.loginContinued) return;
+    this.loginContinued = true;
+    const toRoleSelect = () => this.router.navigate([ROLE_SELECT_URL], { replaceUrl: true });
+    if (!this.pendingBag.hasPending() || !this.authService.hasRole('customer')) {
+      toRoleSelect();
+      return;
+    }
+    this.authService.selectRole('customer').subscribe({
+      next: () => {
+        const next = this.pendingBag.resume();
+        this.router.navigateByUrl(next ?? ROLE_HOME.customer, { replaceUrl: true });
+      },
+      error: () => toRoleSelect(),
+    });
   }
 
   private clearErrors(): void {

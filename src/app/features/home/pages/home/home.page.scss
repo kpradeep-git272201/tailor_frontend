@@ -50,19 +50,6 @@
     flex: 1 1 auto;
     min-width: 0;
 
-    .app-logo-badge {
-      width: 36px;
-      height: 36px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-
-      .logo-svg {
-        display: block;
-      }
-    }
-
     // Page heading for screen readers; the delivery address takes its place on screen.
     .topbar-heading {
       position: absolute;

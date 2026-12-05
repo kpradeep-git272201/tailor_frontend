@@ -8,18 +8,21 @@ import { ApiError } from '../../../../core/api/api.models';
 import { UserRole } from '../../../../core/auth/auth.models';
 import { AccountService } from '../../../customer/services/account.service';
 import { AuthService } from '../../../../core/auth/auth.service';
+import { PendingBagActionService } from '../../../shopping-bag/services/pending-bag-action.service';
 
 describe('RoleSelectPage', () => {
   let fixture: ComponentFixture<RoleSelectPage>;
   let navCtrl: { navigateRoot: ReturnType<typeof vi.fn> };
   let selectRole: ReturnType<typeof vi.fn>;
   let logout: ReturnType<typeof vi.fn>;
+  let pendingBag: { resume: ReturnType<typeof vi.fn>; clear: ReturnType<typeof vi.fn> };
 
   async function open(roles: UserRole[], active: UserRole | null = null) {
     TestBed.resetTestingModule();
     navCtrl = { navigateRoot: vi.fn() };
     selectRole = vi.fn((role: UserRole) => of(role));
     logout = vi.fn();
+    pendingBag = { resume: vi.fn(() => null), clear: vi.fn() };
     await TestBed.configureTestingModule({
       imports: [RoleSelectPage],
       providers: [
@@ -34,6 +37,7 @@ describe('RoleSelectPage', () => {
           },
         },
         { provide: AccountService, useValue: { logout } },
+        { provide: PendingBagActionService, useValue: pendingBag },
       ],
     }).compileComponents();
     fixture = TestBed.createComponent(RoleSelectPage);
@@ -60,6 +64,18 @@ describe('RoleSelectPage', () => {
     expect(selectRole).toHaveBeenCalledWith('customer');
     expect(navCtrl.navigateRoot).toHaveBeenLastCalledWith('/home', { replaceUrl: true });
     click(card('tailor'));
+    expect(navCtrl.navigateRoot).toHaveBeenLastCalledWith('/tailor/dashboard', { replaceUrl: true });
+  });
+
+  it('should finish a pending Add to Bag when continuing as customer, and drop it for tailor', async () => {
+    await open(['customer', 'tailor']);
+    pendingBag.resume.mockReturnValue('/bag');
+    click(card('customer'));
+    expect(pendingBag.resume).toHaveBeenCalledTimes(1);
+    expect(navCtrl.navigateRoot).toHaveBeenLastCalledWith('/bag', { replaceUrl: true });
+    click(card('tailor'));
+    expect(pendingBag.clear).toHaveBeenCalledTimes(1);
+    expect(pendingBag.resume).toHaveBeenCalledTimes(1);
     expect(navCtrl.navigateRoot).toHaveBeenLastCalledWith('/tailor/dashboard', { replaceUrl: true });
   });
 
