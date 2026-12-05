@@ -9,6 +9,7 @@ import {
   MAX_BAG_QUANTITY,
 } from '../models/bag.models';
 import { Fabric, FabricCategory, FabricVariantView } from '../models/fabric.models';
+import { calculateFabricTotal, calculateGrandTotal, sumAmounts } from './bag-pricing.utils';
 
 /**
  * Pure bag helpers. They never mutate their inputs.
@@ -147,15 +148,20 @@ export function restoreEntry(entries: readonly BagEntry[], entry: BagEntry, inde
   return next;
 }
 
-/** Bill of the confirmed lines. Pending lines are ignored; nothing is charged for an empty bill. */
+/**
+ * Fabric-only bill of the confirmed lines (no stitching). Pending lines are
+ * ignored; nothing is charged for an empty bill. The full bill with tailor
+ * stitching charges is ShoppingBagPricingService.getBillBreakdown(); both use
+ * the formulas in bag-pricing.utils.
+ */
 export function calculateBagTotals(lines: readonly BagLine[], charges: BagCharges): BagTotals {
   const billed = lines.filter((l) => l.selectionStatus === 'confirmed');
   const itemCount = billed.reduce((sum, l) => sum + l.quantity, 0);
-  const itemTotal = billed.reduce((sum, l) => sum + l.lineTotal, 0);
+  const itemTotal = sumAmounts(billed.map((l) => l.lineTotal));
   const hasItems = billed.length > 0;
   const deliveryCharge = hasItems ? charges.deliveryCharge : 0;
   const handlingCharge = hasItems ? charges.handlingCharge : 0;
-  return { itemCount, itemTotal, deliveryCharge, handlingCharge, grandTotal: itemTotal + deliveryCharge + handlingCharge };
+  return { itemCount, itemTotal, deliveryCharge, handlingCharge, grandTotal: calculateGrandTotal(billed.map((l) => l.lineTotal), charges) };
 }
 
 export interface BagCatalog {
@@ -209,7 +215,7 @@ export function buildBagView(entries: readonly BagEntry[], catalog: BagCatalog):
       imageAlt: cover?.alt ?? fabric.name,
       unitPrice,
       quantity: entry.quantity,
-      lineTotal: unitPrice * entry.quantity,
+      lineTotal: calculateFabricTotal(unitPrice, entry.quantity),
       variants: variants.map((v) => ({ id: v.id, colorName: v.colorName, image: v.images[0]?.url ?? '' })),
       articleOptions: catalog.articles.map((a) => ({ id: a.id, name: a.name, disabled: taken.has(a.id) })),
       canAddMore: freeArticles > 0,

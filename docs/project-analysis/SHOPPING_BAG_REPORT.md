@@ -165,3 +165,51 @@ The browser walkthrough covered:
     - real taps on +, −, Add More Item and delete work;
     - no console errors.
   - The earlier walkthroughs were re-run: 16/16, 16/16 and 5/5.
+
+---
+
+## Update 2026-12-04 — Card-wise tailor selection & assignment
+
+### Behaviour
+
+- **Checkbox on every card:** on the image corner, with a 44 px touch area. Selected cards get a teal border, and the footer shows "· N selected". Pending cards (no article yet) show a disabled checkbox. Quantity, Article, delete and Add More Item are unaffected.
+- **No selection:** both footer buttons show the snackbar "Please select at least one article to continue." (`role="alert"`). This uses the bag page's existing snackbar style, since the app has no toast or alert component. Nothing is assigned and nothing navigates.
+- **Auto Assign Tailor:** assigns in place. Each selected card gets the tailor from `auto-assign-rules.json` for its article, then a "Tailor assigned to N articles" message appears. *(This replaces the earlier placeholder that opened `/tailors?assign=auto`.)*
+- **Book Tailor:** opens the existing Tailors page with `?assign=manual`.
+  - A banner reads "Choose a tailor for N selected articles in your bag", and each tailor gets a **Select Tailor** button.
+  - Choosing one assigns that tailor to the selected cards and returns to the bag.
+  - The back button returns to the bag.
+  - Without a selection the Tailors page looks the same as before.
+- **Tailor section in each assigned card:** avatar, name, phone (tap to call), status chip ("Assigned · Auto" or "Assigned · Booked") and "Tentative Delivery Date: 15 Dec 2026".
+  - Assigned cards are unticked afterwards.
+  - Assigning again replaces a card's tailor. Other cards never change.
+
+### Data
+
+- **New `tailors/tailor-schedules.json`:** `{ tailorId, tentativeDeliveryDate }`. All four tailors are set to `2026-12-15`, so the UI shows the requested "15 Dec 2026" without hardcoding the date.
+- **New `tailors/auto-assign-rules.json`:** `{ defaultTailorId, rules: [{ articleId, tailorId }] }`, chosen to match the tailors' listed specialties. This is mock data, not an availability algorithm.
+- **`tailors.json`:** an optional `contactNumber` was added to each tailor, using placeholder numbers `+91 90000 1000x`.
+- **Assignments:** `{ id (assignmentId), cartItemId, tailorId, mode, status, tentativeDeliveryDate, assignedAt }`. They are saved with the selected ids in localStorage under `tailor_app_bag_tailors`, separately from the bag.
+- **`TailorAssignmentService`** handles selection, validation, `autoAssign()`, `assignTailor()`, `unassign()` and `getAssignedTailors()`. Its pure helpers are in `tailor-assignment.utils.ts`, and future API endpoints are noted in `tailor-assignment.models.ts`.
+- **Removed lines:** their selections and assignments are hidden at once and removed from storage on the next save or app start, so Undo of a removed card brings its tailor back.
+- **`validate:mock-data`** now also checks the tailor ids, article ids and date format in the new files.
+
+### Verification
+
+- `ng test`: 215 / 215 passed. Lint is clean, the mock data is valid and the production build passes.
+- **Browser walkthrough** (headless Chrome, production build, 390 px): 14/14 checks passed with no console errors. It covered:
+  - checkboxes on every card;
+  - the validation message for both buttons, with no navigation;
+  - auto-assigning one card only;
+  - booking two cards through the Tailors page;
+  - the unselected card keeping its own tailor;
+  - delivery date, phone and avatar;
+  - the bill unchanged;
+  - selection and assignments surviving navigation and a refresh;
+  - quantity, delete and Undo.
+- The earlier walkthroughs were re-run: Add More Item 16/16, bag 16/16, card layout 7/7. The old `e2e-assign` navigation check is obsolete because Auto Assign no longer opens `/tailors`.
+
+### Open points
+
+- **Changing a card's article keeps its tailor**, which may no longer suit the new article. Clearing the article removes the assignment.
+- **Booking confirmation:** "Assigned" is the only status until a backend confirms bookings.

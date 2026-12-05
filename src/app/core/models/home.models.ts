@@ -50,6 +50,8 @@ export interface TopRatedTailor {
   location?: string;
   reviewCount?: number;
   startingPrice?: number;
+  /** Phone shown on assigned bag cards. */
+  contactNumber?: string;
   badge?: string;
 }
 

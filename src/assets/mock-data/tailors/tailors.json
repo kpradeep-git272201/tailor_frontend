@@ -11,6 +11,7 @@
     "imageUrl": "assets/images/home/tailor_expert_1.jpg",
     "availability": "Available Today",
     "startingPrice": 799,
+    "contactNumber": "+91 90000 10001",
     "badge": "Top Rated"
   },
   {
@@ -25,6 +26,7 @@
     "imageUrl": "assets/images/home/service_without_fabric.jpg",
     "availability": "Next Slot: Tomorrow",
     "startingPrice": 649,
+    "contactNumber": "+91 90000 10002",
     "badge": "Designer Studio"
   },
   {
@@ -39,6 +41,7 @@
     "imageUrl": "assets/images/home/service_with_fabric.jpg",
     "availability": "Slots Open This Week",
     "startingPrice": 1499,
+    "contactNumber": "+91 90000 10003",
     "badge": "Master Craftsman"
   },
   {
@@ -53,6 +56,7 @@
     "imageUrl": "assets/images/home/tailor_expert_1.jpg",
     "availability": "Available Today",
     "startingPrice": 899,
+    "contactNumber": "+91 90000 10004",
     "badge": "Express Fit"
   }
 ]

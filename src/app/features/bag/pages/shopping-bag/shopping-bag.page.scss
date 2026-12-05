@@ -120,10 +120,16 @@
     padding: var(--item-gap);
   }
 
-  .item-media {
+  .item-media-wrap {
+    position: relative;
     flex: 0 0 88px;
-    aspect-ratio: 4 / 5;
     align-self: flex-start;
+  }
+
+  .item-media {
+    width: 100%;
+    aspect-ratio: 4 / 5;
+    display: block;
     padding: 0;
     border: none;
     border-radius: 12px;
@@ -141,6 +147,230 @@
 
     &:active img {
       transform: scale(1.04);
+    }
+  }
+
+  /* Selection checkbox on the image corner; the label gives a 44px touch area. */
+  .item-check {
+    position: absolute;
+    top: -6px;
+    left: -6px;
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+
+    .item-checkbox {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    .check-box {
+      width: 22px;
+      height: 22px;
+      border-radius: 7px;
+      border: 1.5px solid rgba(var(--app-color-primary-rgb), 0.35);
+      background: rgba(255, 255, 255, 0.95);
+      box-shadow: 0 1px 4px rgba(var(--app-color-primary-rgb), 0.18);
+      color: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+    }
+
+    .item-checkbox:checked + .check-box {
+      background: var(--app-color-teal);
+      border-color: var(--app-color-teal);
+      color: #ffffff;
+      transform: scale(1.05);
+    }
+
+    .item-checkbox:focus-visible + .check-box {
+      outline: 2px solid rgba(var(--app-color-teal-rgb), 0.5);
+      outline-offset: 2px;
+    }
+
+    &.disabled {
+      cursor: not-allowed;
+
+      .item-checkbox {
+        cursor: not-allowed;
+      }
+
+      .check-box {
+        opacity: 0.45;
+        box-shadow: none;
+      }
+    }
+  }
+
+  &.selected {
+    border-color: var(--app-color-teal);
+    box-shadow: 0 0 0 1px var(--app-color-teal), 0 4px 14px rgba(var(--app-color-teal-rgb), 0.14);
+  }
+
+  /* Assigned tailor */
+  .item-tailor {
+    margin: 0 var(--item-gap) var(--item-gap);
+    padding: 10px 12px;
+    border-radius: var(--item-control-radius);
+    background: #f2faf9;
+    border: 1px solid rgba(var(--app-color-teal-rgb), 0.18);
+  }
+
+  .tailor-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .tailor-avatar {
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    object-fit: cover;
+    background: var(--app-color-teal-tint);
+    border: 2px solid #ffffff;
+    box-shadow: 0 1px 4px rgba(var(--app-color-primary-rgb), 0.12);
+  }
+
+  .tailor-initial {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    color: var(--app-color-teal);
+  }
+
+  .tailor-text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  .tailor-name {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--app-color-text-title);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .tailor-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+  }
+
+  .tailor-phone {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--app-color-teal);
+    text-decoration: none;
+  }
+
+  .tailor-status {
+    flex-shrink: 0;
+    padding: 2px 8px;
+    border-radius: var(--app-radius-pill);
+    background: var(--app-color-success-bg);
+    color: var(--app-color-success);
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+
+    &.auto {
+      background: var(--app-color-marigold-tint);
+      color: #9a6a12;
+    }
+  }
+
+  .tailor-delivery {
+    margin: 8px 0 0;
+    padding-top: 8px;
+    border-top: 1px dashed rgba(var(--app-color-teal-rgb), 0.25);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    color: var(--app-color-text-body);
+
+    svg {
+      flex-shrink: 0;
+      color: var(--app-color-teal);
+    }
+
+    strong {
+      color: var(--app-color-primary);
+      font-weight: 700;
+    }
+  }
+
+  /* Stitching charge + item total of an assigned card */
+  .tailor-charges {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px dashed rgba(var(--app-color-teal-rgb), 0.25);
+  }
+
+  .charge-row {
+    margin: 0;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12.5px;
+    color: var(--app-color-text-body);
+
+    & + .charge-row {
+      margin-top: 4px;
+    }
+
+    small {
+      margin-left: 4px;
+      font-size: 11px;
+      color: var(--app-color-text-muted);
+    }
+
+    strong {
+      flex-shrink: 0;
+      color: var(--app-color-primary);
+      font-weight: 700;
+    }
+
+    .charge-na {
+      flex-shrink: 0;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #9a6a12;
+    }
+  }
+
+  .item-total-row {
+    font-weight: 700;
+    color: var(--app-color-primary);
+
+    strong {
+      font-size: 14px;
+      font-weight: 800;
     }
   }
 
@@ -477,9 +707,25 @@
     margin: 0 0 8px;
   }
 
+  .bill-hint {
+    margin: -2px 0 4px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: var(--app-color-teal-tint);
+    color: var(--app-color-text-body);
+    font-size: 11.5px;
+    line-height: 1.4;
+
+    &.warn {
+      background: var(--app-color-marigold-tint);
+      color: #7a5410;
+    }
+  }
+
   .bill-row {
     display: flex;
     justify-content: space-between;
+    gap: 12px;
     padding: 6px 0;
     font-size: 13px;
     color: var(--app-color-text-body);
@@ -603,6 +849,11 @@
     color: var(--app-color-text-muted);
   }
 
+  .footer-selection {
+    color: var(--app-color-teal);
+    font-weight: 700;
+  }
+
   .footer-amount {
     font-size: 19px;
     font-weight: 800;
@@ -629,7 +880,7 @@
 }
 
 /* ---------------------------------------------------------------- Undo */
-.undo-bar {
+.snackbar {
   position: fixed;
   left: 16px;
   right: 16px;
@@ -667,6 +918,21 @@
     font-size: 13px;
     text-transform: uppercase;
     cursor: pointer;
+  }
+}
+
+/* Notice: same snackbar, with a coloured accent for the tone */
+.notice-bar {
+  justify-content: flex-start;
+  border-left: 4px solid var(--app-color-teal-on-dark);
+  font-weight: 600;
+
+  span {
+    white-space: normal;
+  }
+
+  &.error {
+    border-left-color: #fb7185;
   }
 }
 

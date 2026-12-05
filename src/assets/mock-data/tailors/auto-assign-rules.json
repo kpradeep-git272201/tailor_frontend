@@ -1,0 +1,11 @@
+{
+  "defaultTailorId": "tailor_rajesh",
+  "rules": [
+    { "articleId": "art_shirt", "tailorId": "tailor_rajesh" },
+    { "articleId": "art_pant", "tailorId": "tailor_modern_cut" },
+    { "articleId": "art_kurta", "tailorId": "tailor_rajesh" },
+    { "articleId": "art_blouse", "tailorId": "tailor_ananya" },
+    { "articleId": "art_suit", "tailorId": "tailor_modern_cut" },
+    { "articleId": "art_sherwani", "tailorId": "tailor_vikram" }
+  ]
+}

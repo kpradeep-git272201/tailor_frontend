@@ -1,7 +1,10 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
-import { IonContent } from '@ionic/angular';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
+import { IonContent, NavController } from '@ionic/angular';
+import { map } from 'rxjs';
 import { TailorService } from '../../../../core/services/tailor.service';
+import { TailorAssignmentService } from '../../../../core/services/tailor-assignment.service';
 import { TopRatedTailor } from '../../../../core/models/home.models';
 
 @Component({
@@ -14,6 +17,21 @@ import { TopRatedTailor } from '../../../../core/models/home.models';
 export class TailorListPage implements OnInit {
   private readonly router = inject(Router);
   private readonly tailorService = inject(TailorService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly navCtrl = inject(NavController);
+  private readonly assignment = inject(TailorAssignmentService);
+
+  /**
+   * Pick mode: opened from the Shopping Bag's "Book Tailor" (?assign=manual)
+   * with cards selected. Each tailor gets a "Select Tailor" button.
+   */
+  private readonly assignMode = toSignal(this.route.queryParamMap.pipe(map((p) => p.get('assign'))), {
+    initialValue: null,
+  });
+  public readonly pickCount = computed(() =>
+    this.assignMode() === 'manual' ? this.assignment.selectedCartItemIds().length : 0
+  );
+  public readonly isPicking = computed(() => this.pickCount() > 0);
 
   public readonly tailors = signal<TopRatedTailor[]>([]);
   public readonly filteredTailors = signal<TopRatedTailor[]>([]);
@@ -95,7 +113,16 @@ export class TailorListPage implements OnInit {
   }
 
   public onGoBack(): void {
+    if (this.assignMode() === 'manual') {
+      this.navCtrl.navigateBack('/bag');
+      return;
+    }
     this.router.navigate(['/home']);
+  }
+
+  /** Book Tailor: assigns this tailor to the selected bag cards and returns to the bag. */
+  public onPickTailor(tailor: TopRatedTailor): void {
+    this.assignment.assignTailor(tailor.id).subscribe(() => this.navCtrl.navigateBack('/bag'));
   }
 
   public onSelectTab(tabId: string): void {

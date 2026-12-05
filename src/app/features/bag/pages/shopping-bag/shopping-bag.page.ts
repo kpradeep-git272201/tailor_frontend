@@ -1,12 +1,17 @@
 import { Component, ElementRef, Injector, OnDestroy, afterNextRender, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { DecimalPipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { IonContent, IonRouterOutlet, NavController } from '@ionic/angular';
 import { ShoppingBagService } from '../../../../core/services/shopping-bag.service';
+import { TailorAssignmentService } from '../../../../core/services/tailor-assignment.service';
+import { ShoppingBagPricingService } from '../../../../core/services/shopping-bag-pricing.service';
+import { BagItemPricing } from '../../../../core/models/bag-pricing.models';
 import { BagEntry, BagLine, BagVariantOption, MAX_BAG_QUANTITY } from '../../../../core/models/bag.models';
 
 /** How long the "Removed · Undo" bar stays visible. */
 const UNDO_TIMEOUT_MS = 4000;
+/** How long a notice (validation / success message) stays visible. */
+const NOTICE_TIMEOUT_MS = 3500;
 
 /**
  * Shopping Bag — /bag
@@ -14,7 +19,11 @@ const UNDO_TIMEOUT_MS = 4000;
  * Shows the bag resolved by ShoppingBagService (items grouped by fabric,
  * article, quantity, colour, bill). "Add More Item" adds a pending card below
  * a line for another article of the same fabric; it joins the bill once an
- * article is selected. All bag logic lives in the service; this page only
+ * article is selected. Cards can be ticked to book or auto-assign a tailor;
+ * the assigned tailor and tentative delivery date are shown in each card.
+ * The bill (fabric + the assigned tailors' stitching charges) comes from
+ * ShoppingBagPricingService.
+ * All bag and assignment logic lives in the services; this page only
  * forwards user actions and navigates.
  */
 @Component({
@@ -22,10 +31,12 @@ const UNDO_TIMEOUT_MS = 4000;
   templateUrl: './shopping-bag.page.html',
   styleUrls: ['./shopping-bag.page.scss'],
   standalone: true,
-  imports: [IonContent, DecimalPipe],
+  imports: [IonContent, DecimalPipe, DatePipe],
 })
 export class ShoppingBagPage implements OnDestroy {
   private readonly bag = inject(ShoppingBagService);
+  private readonly assignment = inject(TailorAssignmentService);
+  private readonly pricing = inject(ShoppingBagPricingService);
   private readonly navCtrl = inject(NavController);
   private readonly outlet = inject(IonRouterOutlet, { optional: true });
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -36,12 +47,37 @@ export class ShoppingBagPage implements OnDestroy {
   public readonly isLoading = computed(() => this.view() === null);
   public readonly isEmpty = computed(() => (this.view()?.lines.length ?? 0) === 0);
 
+  /** Ticked cards (eligible ones only). */
+  public readonly selectedIds = computed(() => new Set(this.assignment.selectedCartItemIds()));
+  public readonly selectedCount = computed(() => this.selectedIds().size);
+  /** Assigned tailor per bag line. */
+  public readonly assignedTailors = toSignal(this.assignment.getAssignedTailors(), { initialValue: new Map() });
+
+  /** Full bill: fabric + stitching + charges. */
+  public readonly bill = toSignal(this.pricing.getBillBreakdown(), { initialValue: null });
+  /** Price breakdown per bag line (confirmed lines only). */
+  public readonly itemPricing = computed(
+    () => new Map<string, BagItemPricing>((this.bill()?.items ?? []).map((item) => [item.cartItemId, item]))
+  );
+
+  /** Short message in the snackbar: validation (error) or confirmation (success). */
+  public readonly notice = signal<{ text: string; tone: 'error' | 'success' } | null>(null);
+  private noticeTimer?: ReturnType<typeof setTimeout>;
+
   /** Last removed line, for Undo. */
   public readonly lastRemoved = signal<{ entry: BagEntry; index: number; name: string } | null>(null);
   private undoTimer?: ReturnType<typeof setTimeout>;
 
   public ngOnDestroy(): void {
     clearTimeout(this.undoTimer);
+    clearTimeout(this.noticeTimer);
+  }
+
+  public onToggleSelect(line: BagLine, event: Event): void {
+    const checkbox = event.target as HTMLInputElement;
+    this.assignment.toggleSelection(line.entryId, checkbox.checked);
+    // Keep the box in sync if the service refused (e.g. a pending card).
+    checkbox.checked = this.selectedIds().has(line.entryId);
   }
 
   public onIncrement(line: BagLine): void {
@@ -81,6 +117,7 @@ export class ShoppingBagPage implements OnDestroy {
     // Pending cards were never in the bill: remove them without an Undo prompt.
     if (!removed || line.selectionStatus === 'pending') return;
     clearTimeout(this.undoTimer);
+    this.notice.set(null);
     this.lastRemoved.set({ ...removed, name: line.articleName ? `${line.name} · ${line.articleName}` : line.name });
     this.undoTimer = setTimeout(() => this.lastRemoved.set(null), UNDO_TIMEOUT_MS);
   }
@@ -109,18 +146,34 @@ export class ShoppingBagPage implements OnDestroy {
     this.navCtrl.navigateBack('/home');
   }
 
-  /** Existing Tailors page: choose who stitches the order. */
+  /** Book Tailor: pick a tailor on the existing Tailors page for the ticked cards. */
   public onBookTailor(): void {
-    this.navCtrl.navigateForward('/tailors');
+    if (!this.requireSelection()) return;
+    this.navCtrl.navigateForward(['/tailors'], { queryParams: { assign: 'manual' } });
   }
 
-  /**
-   * Entry point for automatic tailor assignment. For now it opens the existing
-   * Tailors page with `?assign=auto`; the assignment itself (and its API) is
-   * not implemented yet, so that page can read this flag when it is.
-   */
+  /** Auto Assign: the assignment service picks the tailor for each ticked card. */
   public onAutoAssignTailor(): void {
-    this.navCtrl.navigateForward(['/tailors'], { queryParams: { assign: 'auto' } });
+    if (!this.requireSelection()) return;
+    this.assignment.autoAssign().subscribe((assigned) => {
+      if (assigned.length) {
+        this.showNotice(`Tailor assigned to ${assigned.length} ${assigned.length === 1 ? 'article' : 'articles'}`, 'success');
+      }
+    });
+  }
+
+  /** Shows the validation message and returns false when no eligible card is ticked. */
+  private requireSelection(): boolean {
+    if (this.selectedCount() > 0) return true;
+    this.showNotice(TailorAssignmentService.NO_SELECTION_MESSAGE, 'error');
+    return false;
+  }
+
+  private showNotice(text: string, tone: 'error' | 'success'): void {
+    clearTimeout(this.noticeTimer);
+    this.lastRemoved.set(null);
+    this.notice.set({ text, tone });
+    this.noticeTimer = setTimeout(() => this.notice.set(null), NOTICE_TIMEOUT_MS);
   }
 
   public onImageError(event: Event): void {

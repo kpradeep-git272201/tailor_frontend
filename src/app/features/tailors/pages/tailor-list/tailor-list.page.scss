@@ -59,6 +59,59 @@
   }
 }
 
+/* Book Tailor (pick mode) */
+.pick-banner {
+  margin: 0 16px 12px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--app-color-teal-tint);
+  border: 1px solid rgba(var(--app-color-teal-rgb), 0.25);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--app-color-text-body);
+
+  .pick-icon {
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: var(--app-color-surface);
+    color: var(--app-color-teal);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  strong {
+    color: var(--app-color-teal);
+  }
+}
+
+.select-tailor-btn {
+  align-self: flex-start;
+  margin-top: 8px;
+  height: 36px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 10px;
+  background: var(--app-color-teal);
+  color: #ffffff;
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  box-shadow: 0 4px 12px rgba(var(--app-color-teal-rgb), 0.25);
+  cursor: pointer;
+  transition: transform 0.15s ease;
+
+  &:active {
+    transform: scale(0.97);
+  }
+}
+
 .search-section {
   padding: 6px 16px 10px;
 

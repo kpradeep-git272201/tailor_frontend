@@ -10,6 +10,10 @@ const fabrics = load('fabric/fabrics.json');
 const variants = load('fabric/fabric-variants.json');
 const images = load('fabric/fabric-images.json');
 const bagCharges = load('bag/bag-charges.json');
+const tailors = load('tailors/tailors.json');
+const schedules = load('tailors/tailor-schedules.json');
+const autoRules = load('tailors/auto-assign-rules.json');
+const pricing = load('tailors/tailor-pricing.json');
 
 const errors = [];
 const ids = (list, name) => {
@@ -54,8 +58,44 @@ for (const key of ['deliveryCharge', 'handlingCharge']) {
   ref(typeof bagCharges[key] === 'number' && bagCharges[key] >= 0, `bag-charges: ${key} must be a number >= 0`);
 }
 
+const T = ids(tailors, 'tailors');
+for (const s of schedules) {
+  ref(T.has(s.tailorId), `tailor-schedules: unknown tailorId ${s.tailorId}`);
+  ref(/^\d{4}-\d{2}-\d{2}$/.test(s.tentativeDeliveryDate ?? ''), `tailor-schedules: ${s.tailorId} needs tentativeDeliveryDate as yyyy-MM-dd`);
+}
+ref(T.has(autoRules.defaultTailorId), `auto-assign-rules: unknown defaultTailorId ${autoRules.defaultTailorId}`);
+for (const rule of autoRules.rules ?? []) {
+  ref(A.has(rule.articleId), `auto-assign-rules: unknown articleId ${rule.articleId}`);
+  ref(T.has(rule.tailorId), `auto-assign-rules: unknown tailorId ${rule.tailorId}`);
+}
+
+// Stitching prices: one active record per tailor + article, integer ₹ amounts.
+ids(pricing, 'tailor-pricing');
+const activePrice = new Map();
+for (const p of pricing) {
+  ref(T.has(p.tailorId), `tailor-pricing ${p.id}: unknown tailorId ${p.tailorId}`);
+  ref(A.has(p.articleId), `tailor-pricing ${p.id}: unknown articleId ${p.articleId}`);
+  ref(Number.isInteger(p.stitchingPrice) && p.stitchingPrice >= 0, `tailor-pricing ${p.id}: stitchingPrice must be an integer >= 0`);
+  ref(p.currency === bagCharges.currency, `tailor-pricing ${p.id}: currency ${p.currency} differs from bag-charges ${bagCharges.currency}`);
+  ref(typeof p.isActive === 'boolean', `tailor-pricing ${p.id}: isActive must be a boolean`);
+  if (!p.isActive) continue;
+  const key = `${p.tailorId}|${p.articleId}`;
+  ref(!activePrice.has(key), `tailor-pricing: more than one active price for ${p.tailorId} + ${p.articleId}`);
+  activePrice.set(key, p.stitchingPrice);
+}
+for (const rule of autoRules.rules ?? []) {
+  ref(activePrice.has(`${rule.tailorId}|${rule.articleId}`), `auto-assign-rules: ${rule.tailorId} has no active price for ${rule.articleId}`);
+}
+// The "From ₹…" shown on the Tailors page must match the tailor's cheapest active price.
+for (const t of tailors) {
+  const own = [...activePrice].filter(([k]) => k.startsWith(t.id + '|')).map(([, v]) => v);
+  if (t.startingPrice !== undefined && own.length) {
+    ref(Math.min(...own) === t.startingPrice, `tailor ${t.id}: startingPrice ${t.startingPrice} differs from cheapest active stitching price ${Math.min(...own)}`);
+  }
+}
+
 if (errors.length) {
   console.error(`Mock data: ${errors.length} problem(s)\n - ` + errors.join('\n - '));
   process.exit(1);
 }
-console.log(`Mock data OK: ${articles.length} articles, ${categories.length} categories, ${fabrics.length} fabrics, ${variants.length} variants, ${images.length} images`);
+console.log(`Mock data OK: ${articles.length} articles, ${categories.length} categories, ${fabrics.length} fabrics, ${variants.length} variants, ${images.length} images, ${tailors.length} tailors, ${schedules.length} tailor schedules, ${(autoRules.rules ?? []).length} auto-assign rules, ${pricing.length} tailor prices`);

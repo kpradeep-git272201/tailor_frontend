@@ -26,14 +26,34 @@
               <article
                 class="card bag-item"
                 [class.pending]="line.selectionStatus === 'pending'"
+                [class.selected]="selectedIds().has(line.entryId)"
+                [class.assigned]="assignedTailors().has(line.entryId)"
                 [attr.data-entry-id]="line.entryId"
                 [attr.data-status]="line.selectionStatus"
               >
                 <!-- Product: image + name, colour, price -->
                 <div class="item-main">
-                  <button type="button" class="item-media" (click)="onOpenItem(line)" [attr.aria-label]="'View ' + line.name">
-                    <img [src]="line.image" [alt]="line.imageAlt" loading="lazy" (error)="onImageError($event)" />
-                  </button>
+                  <div class="item-media-wrap">
+                    <button type="button" class="item-media" (click)="onOpenItem(line)" [attr.aria-label]="'View ' + line.name">
+                      <img [src]="line.image" [alt]="line.imageAlt" loading="lazy" (error)="onImageError($event)" />
+                    </button>
+                    <!-- Select for Book Tailor / Auto Assign (confirmed cards only) -->
+                    <label class="item-check" [class.disabled]="line.selectionStatus === 'pending'">
+                      <input
+                        type="checkbox"
+                        class="item-checkbox"
+                        [checked]="selectedIds().has(line.entryId)"
+                        [disabled]="line.selectionStatus === 'pending'"
+                        (change)="onToggleSelect(line, $event)"
+                        [attr.aria-label]="'Select ' + line.name + (line.articleName ? ' · ' + line.articleName : '') + ' for a tailor'"
+                      />
+                      <span class="check-box" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+                          <polyline points="20 6 9 17 4 12"></polyline>
+                        </svg>
+                      </span>
+                    </label>
+                  </div>
 
                   <div class="item-info">
                     <div class="item-head">
@@ -113,6 +133,63 @@
                   </div>
                 </div>
 
+                <!-- Assigned tailor -->
+                @if (assignedTailors().get(line.entryId); as tailor) {
+                  <section class="item-tailor" [attr.aria-label]="'Assigned tailor for ' + line.name">
+                    <div class="tailor-row">
+                      @if (tailor.tailorImage) {
+                        <img class="tailor-avatar" [src]="tailor.tailorImage" alt="" loading="lazy" />
+                      } @else {
+                        <span class="tailor-avatar tailor-initial" aria-hidden="true">{{ tailor.tailorName.charAt(0) }}</span>
+                      }
+                      <div class="tailor-text">
+                        <span class="tailor-name">{{ tailor.tailorName }}</span>
+                        <div class="tailor-meta">
+                          @if (tailor.contactNumber) {
+                            <a class="tailor-phone" [href]="tailor.contactHref" [attr.aria-label]="'Call ' + tailor.tailorName">
+                              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"></path>
+                              </svg>
+                              {{ tailor.contactNumber }}
+                            </a>
+                          }
+                          <span class="tailor-status" [class.auto]="tailor.mode === 'auto'">{{ tailor.statusLabel }}</span>
+                        </div>
+                      </div>
+                    </div>
+                    <p class="tailor-delivery">
+                      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                        <line x1="16" y1="2" x2="16" y2="6"></line>
+                        <line x1="8" y1="2" x2="8" y2="6"></line>
+                        <line x1="3" y1="10" x2="21" y2="10"></line>
+                      </svg>
+                      <span>Tentative Delivery Date: <strong>{{ tailor.tentativeDeliveryDate ? (tailor.tentativeDeliveryDate | date: 'd MMM y') : 'To be confirmed' }}</strong></span>
+                    </p>
+                    @if (itemPricing().get(line.entryId); as price) {
+                      <div class="tailor-charges">
+                        <p class="charge-row stitching-row">
+                          <span>
+                            Stitching
+                            @if (price.stitchingUnitPrice !== null) {
+                              <small>₹{{ price.stitchingUnitPrice | number }} × {{ price.quantity }}</small>
+                            }
+                          </span>
+                          @if (price.stitchingStatus === 'priced') {
+                            <strong class="stitching-total">₹{{ price.stitchingTotal | number }}</strong>
+                          } @else {
+                            <span class="charge-na">Price not available</span>
+                          }
+                        </p>
+                        <p class="charge-row item-total-row">
+                          <span>Item Total <small>(fabric + stitching)</small></span>
+                          <strong class="item-total">₹{{ price.itemTotal | number }}</strong>
+                        </p>
+                      </div>
+                    }
+                  </section>
+                }
+
                 <!-- Footer strip: Add More Item, or the pending hint in the same place -->
                 @if (line.selectionStatus === 'pending') {
                   <p class="item-footer pending-note" role="status">Select an article to add this item to your bill</p>
@@ -133,30 +210,42 @@
           </section>
         }
 
-        <!-- Bill -->
-        <section class="card bill-card" aria-labelledby="bill-title">
-          <h2 class="bill-title" id="bill-title">Bill Details</h2>
-          <div class="bill-row">
-            <span>Item Total <small>({{ bag.totals.itemCount }} {{ bag.totals.itemCount === 1 ? 'item' : 'items' }})</small></span>
-            <span class="bill-item-total">₹{{ bag.totals.itemTotal | number }}</span>
-          </div>
-          <div class="bill-row">
-            <span>Delivery Charge</span>
-            @if (bag.totals.deliveryCharge === 0) {
-              <span class="free">FREE</span>
-            } @else {
-              <span>₹{{ bag.totals.deliveryCharge | number }}</span>
+        <!-- Bill: fabric + stitching (ShoppingBagPricingService) -->
+        @if (bill(); as b) {
+          <section class="card bill-card" aria-labelledby="bill-title">
+            <h2 class="bill-title" id="bill-title">Bill Details</h2>
+            <div class="bill-row">
+              <span>Fabric Total <small>({{ b.itemCount }} {{ b.itemCount === 1 ? 'item' : 'items' }})</small></span>
+              <span class="bill-fabric-total">₹{{ b.fabricTotal | number }}</span>
+            </div>
+            <div class="bill-row">
+              <span>Stitching Charges <small>({{ b.stitchedLineCount }} of {{ b.items.length }} {{ b.items.length === 1 ? 'article' : 'articles' }})</small></span>
+              <span class="bill-stitching-total">₹{{ b.stitchingTotal | number }}</span>
+            </div>
+            @if (b.unassignedLineCount) {
+              <p class="bill-hint">Assign a tailor to add stitching for {{ b.unassignedLineCount }} {{ b.unassignedLineCount === 1 ? 'article' : 'articles' }}.</p>
             }
-          </div>
-          <div class="bill-row">
-            <span>Handling Charge</span>
-            <span>₹{{ bag.totals.handlingCharge | number }}</span>
-          </div>
-          <div class="bill-row grand">
-            <span>Grand Total</span>
-            <span class="bill-grand-total">₹{{ bag.totals.grandTotal | number }}</span>
-          </div>
-        </section>
+            @if (b.unavailableLineCount) {
+              <p class="bill-hint warn">Stitching price not available for {{ b.unavailableLineCount }} {{ b.unavailableLineCount === 1 ? 'article' : 'articles' }} with the chosen tailor.</p>
+            }
+            <div class="bill-row">
+              <span>Delivery Charge</span>
+              @if (b.deliveryCharge === 0) {
+                <span class="free">FREE</span>
+              } @else {
+                <span>₹{{ b.deliveryCharge | number }}</span>
+              }
+            </div>
+            <div class="bill-row">
+              <span>Handling Charge</span>
+              <span>₹{{ b.handlingCharge | number }}</span>
+            </div>
+            <div class="bill-row grand">
+              <span>Grand Total</span>
+              <span class="bill-grand-total">₹{{ b.grandTotal | number }}</span>
+            </div>
+          </section>
+        }
 
         <button type="button" class="continue-link" (click)="onContinueShopping()">Browse more fabrics</button>
         <div class="footer-spacer"></div>
@@ -179,25 +268,37 @@
   </div>
 </ion-content>
 
+<!-- Notice snackbar (validation / confirmation) -->
+@if (notice(); as n) {
+  <div class="snackbar notice-bar" [class.error]="n.tone === 'error'" [class.raised]="!isEmpty()" [attr.role]="n.tone === 'error' ? 'alert' : 'status'">
+    <span>{{ n.text }}</span>
+  </div>
+}
+
 <!-- Undo snackbar -->
 @if (lastRemoved(); as removed) {
-  <div class="undo-bar" role="status" [class.raised]="!isEmpty()">
+  <div class="snackbar undo-bar" role="status" [class.raised]="!isEmpty()">
     <span>Removed <strong>{{ removed.name }}</strong></span>
     <button type="button" (click)="onUndoRemove()">Undo</button>
   </div>
 }
 
 <!-- Sticky total + next step -->
-@if (view(); as bag) {
+@if (view()) {
   @if (!isEmpty()) {
     <footer class="bag-footer">
       <div class="footer-total">
-        <span class="footer-label">Grand Total</span>
-        <span class="footer-amount">₹{{ bag.totals.grandTotal | number }}</span>
+        <span class="footer-label">
+          Grand Total
+          @if (selectedCount()) {
+            <span class="footer-selection">· {{ selectedCount() }} selected</span>
+          }
+        </span>
+        <span class="footer-amount">₹{{ (bill()?.grandTotal ?? 0) | number }}</span>
       </div>
       <div class="footer-actions">
-        <button type="button" class="btn-secondary" (click)="onAutoAssignTailor()" [disabled]="!bag.totals.itemCount">Auto Assign Tailor</button>
-        <button type="button" class="btn-primary" (click)="onBookTailor()" [disabled]="!bag.totals.itemCount">Book Tailor</button>
+        <button type="button" class="btn-secondary" (click)="onAutoAssignTailor()">Auto Assign Tailor</button>
+        <button type="button" class="btn-primary" (click)="onBookTailor()">Book Tailor</button>
       </div>
     </footer>
   }

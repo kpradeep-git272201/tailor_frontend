@@ -89,7 +89,10 @@ export interface BagGroup {
   lines: BagLine[];
 }
 
-/** Bill of the confirmed lines only. */
+/**
+ * Fabric-only bill of the confirmed lines (no stitching charges).
+ * The full bill with stitching is BagBillBreakdown (ShoppingBagPricingService).
+ */
 export interface BagTotals {
   /** Sum of quantities of confirmed lines. */
   itemCount: number;
