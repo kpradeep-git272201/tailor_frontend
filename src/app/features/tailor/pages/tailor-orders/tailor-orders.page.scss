@@ -1,0 +1,62 @@
+@use '../../../../shared/styles/page';
+@use '../../../../shared/styles/account';
+@use '../../../../shared/styles/tailor';
+
+.tabs {
+  display: flex;
+  gap: 8px;
+  margin: 0 16px 14px;
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.tab-chip {
+  flex: 1 0 auto;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1.5px solid var(--app-color-border);
+  border-radius: 999px;
+  background: var(--app-color-surface);
+  color: var(--app-color-text-body);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &.active {
+    border-color: var(--app-color-primary);
+    background: var(--app-color-primary);
+    color: #fff;
+  }
+}
+
+.list-count {
+  margin: 0 2px 8px;
+  font-size: 12px;
+  color: var(--app-color-text-muted);
+}
+
+.load-more {
+  width: 100%;
+}
+
+.empty-orders {
+  margin: 24px 8px;
+}
+
+// Small phones: all four tabs stay visible.
+@media (max-width: 359px) {
+  .tabs {
+    gap: 6px;
+    margin: 0 12px 12px;
+  }
+
+  .tab-chip {
+    padding: 0 9px;
+    font-size: 12px;
+  }
+}

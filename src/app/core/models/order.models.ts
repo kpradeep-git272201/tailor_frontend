@@ -12,10 +12,13 @@ import { Address, TailorDeliveryArea } from './location.models';
  *
  * Datasets:
  * - settings/payment-methods.json — payment options and the gateway configuration
- * - orders (localStorage)         — placed orders until the Orders API exists
+ * - settings/order-statuses.json  — order and payment status labels, list categories, timeline order
+ * - orders/orders.json            — the user's orders from the server (future GET /api/v1/me/orders)
+ * - orders (localStorage)         — orders placed on this device until the Orders API exists
  *
  * Future API: POST /api/v1/orders (body: the draft ids + payment method,
- * `Idempotency-Key` header) returns Order; GET /api/v1/orders/{id}.
+ * `Idempotency-Key` header) returns Order; GET /api/v1/me/orders; GET /api/v1/orders/{id};
+ * POST /api/v1/orders/{id}/cancel.
  */
 
 export type PaymentMethodId = 'online' | 'cod';
@@ -41,14 +44,91 @@ export interface PaymentSettings {
  * - `cod_due`          — Cash on Delivery: paid to the delivery person.
  * - `awaiting_payment` — Online: the order is saved, the payment has not been made yet.
  * - `paid` / `failed`  — set by the payment gateway (not integrated yet).
+ * - `not_due`          — the order was cancelled before anything was paid.
+ * - `refund_pending` / `refunded` — a paid order was cancelled (set by the server).
  */
-export type PaymentStatus = 'cod_due' | 'awaiting_payment' | 'paid' | 'failed';
+export type PaymentStatus = 'cod_due' | 'awaiting_payment' | 'paid' | 'failed' | 'not_due' | 'refund_pending' | 'refunded';
 
 /**
- * - `placed`          — confirmed (Cash on Delivery, or an online order once paid).
+ * Order lifecycle. Labels, list category and timeline order come from
+ * settings/order-statuses.json; the server moves an order along it.
  * - `payment_pending` — online order waiting for its payment.
+ * - `confirmed`       — Cash on Delivery order, or an online order once paid.
+ * - `processing` → `stitching` → `trial` → `ready` → `out_for_delivery` → `delivered` → `completed`.
+ * - `cancelled`       — by the customer (while allowed) or the tailor/admin.
  */
-export type OrderStatus = 'placed' | 'payment_pending';
+export type OrderStatus =
+  | 'payment_pending'
+  | 'confirmed'
+  | 'processing'
+  | 'stitching'
+  | 'trial'
+  | 'ready'
+  | 'out_for_delivery'
+  | 'delivered'
+  | 'completed'
+  | 'cancelled';
+
+/** One status change of an order. */
+export interface OrderStatusEvent {
+  status: OrderStatus;
+  /** ISO 8601 UTC timestamp. */
+  at: string;
+  /** Optional reason or remark, e.g. why it was cancelled. */
+  note?: string | null;
+}
+
+/** Which My Orders list an order belongs to. */
+export type OrderCategory = 'active' | 'history' | 'cancelled';
+
+export type StatusTone = 'info' | 'progress' | 'warning' | 'success' | 'danger';
+
+/** One order status (settings/order-statuses.json). */
+export interface OrderStatusDefinition {
+  id: OrderStatus;
+  label: string;
+  /** What the status means for the customer. */
+  description: string;
+  category: OrderCategory;
+  tone: StatusTone;
+  /** Position on the timeline; null = not on it (cancelled). */
+  step: number | null;
+  /** Shown on the timeline only when the order went through it (payment, trial, out for delivery, completed). */
+  optional: boolean;
+  /** The customer may cancel the order in this status. */
+  customerCancellable: boolean;
+}
+
+/** One My Orders filter (settings/order-statuses.json). */
+export interface OrderCategoryDefinition {
+  id: OrderCategory;
+  label: string;
+  emptyTitle: string;
+  emptyMessage: string;
+}
+
+export interface PaymentStatusDefinition {
+  id: PaymentStatus;
+  label: string;
+  tone: StatusTone;
+}
+
+/** settings/order-statuses.json */
+export interface OrderStatusSettings {
+  statuses: OrderStatusDefinition[];
+  categories: OrderCategoryDefinition[];
+  paymentStatuses: PaymentStatusDefinition[];
+}
+
+/** One stage on the order timeline. */
+export interface OrderTimelineStep {
+  status: OrderStatus;
+  label: string;
+  description: string;
+  state: 'done' | 'current' | 'upcoming' | 'cancelled';
+  /** When the order reached it; null when not reached or not recorded. */
+  at: string | null;
+}
 
 /** One billed bag line, ready for review. */
 export interface CheckoutItem {
@@ -154,13 +234,20 @@ export interface Order {
   orderNumber: string;
   userId: string | null;
   status: OrderStatus;
+  /** Every status change, oldest first; the last one is `status`. */
+  statusHistory: OrderStatusEvent[];
   /** ISO 8601 UTC timestamp. */
   createdAt: string;
+  /** Last change (status or payment); ISO 8601 UTC. */
+  updatedAt: string;
   items: CheckoutItem[];
   tailors: CheckoutTailor[];
   deliveryAddress: OrderAddress;
   billing: CheckoutBilling;
+  /** Tentative delivery date (yyyy-MM-dd) from checkout; the server may update it. */
   estimatedDeliveryDate: string | null;
+  /** When the order was delivered (ISO 8601); null until then. */
+  deliveredAt: string | null;
   payment: OrderPayment;
   /** Same checkout + payment method → same key, so a repeated submit returns the same order. */
   idempotencyKey: string;

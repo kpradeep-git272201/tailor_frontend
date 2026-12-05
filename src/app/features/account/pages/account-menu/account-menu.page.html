@@ -1,0 +1,87 @@
+<ion-content [fullscreen]="true" class="page-ion-content">
+  <div class="page-viewport">
+    <header class="page-topbar">
+      <button type="button" class="back-btn" (click)="onBack()" aria-label="Go back"><app-icon name="back" [size]="22" /></button>
+      <h1 class="topbar-title">My Account</h1>
+    </header>
+
+    <!-- Profile summary -->
+    @if (user(); as u) {
+      <section class="profile-summary" aria-label="Your profile">
+        <span class="avatar">
+          @if (u.photoUrl) {
+            <img [src]="u.photoUrl" alt="" />
+          } @else {
+            {{ initials() || '?' }}
+          }
+        </span>
+        <div class="summary-text">
+          <p class="summary-name">{{ u.name || 'Add your name' }}</p>
+          <p class="summary-meta">{{ u.countryCode }} {{ u.mobileNumber }}</p>
+          @if (u.email) {
+            <p class="summary-meta">{{ u.email }}</p>
+          }
+        </div>
+        <button type="button" class="summary-edit" (click)="onEditProfile()" aria-label="Edit profile">
+          <app-icon name="edit" [size]="18" />
+        </button>
+      </section>
+    } @else {
+      <section class="profile-summary guest" aria-label="Sign in">
+        <span class="avatar"><app-icon name="user" [size]="28" /></span>
+        <div class="summary-text">
+          <p class="summary-name">Welcome, Guest</p>
+          <p class="summary-meta">Sign in to manage your profile, measurements and orders.</p>
+        </div>
+        <button type="button" class="btn-primary login-btn" (click)="onLogin()">Login</button>
+      </section>
+    }
+
+    @for (group of groups(); track group.title) {
+      <h2 class="group-title">{{ group.title }}</h2>
+      <ul class="row-list">
+        @for (row of group.rows; track row.id) {
+          <li>
+            <button type="button" class="row-btn menu-row" [attr.data-menu]="row.id" (click)="onOpen(row)">
+              <span class="row-icon"><app-icon [name]="row.icon" /></span>
+              <span class="row-text">
+                <span class="row-title">{{ row.label }}</span>
+                <span class="row-sub">{{ row.sub }}</span>
+              </span>
+              @if (row.badge) {
+                <span class="row-badge" [attr.aria-label]="row.badge + ' unread'">{{ row.badge > 99 ? '99+' : row.badge }}</span>
+              }
+              <span class="row-chevron"><app-icon name="chevron" [size]="18" /></span>
+            </button>
+          </li>
+        }
+      </ul>
+    }
+
+    @if (switchError()) {
+      <p class="notice error switch-error" role="alert">{{ switchError() }}</p>
+    }
+
+    @if (user()) {
+      <ul class="row-list">
+        <li>
+          <button type="button" class="row-btn logout-row" (click)="onAskLogout()">
+            <span class="row-icon danger"><app-icon name="logout" /></span>
+            <span class="row-text"><span class="row-title logout-title">Logout</span></span>
+          </button>
+        </li>
+      </ul>
+    }
+  </div>
+</ion-content>
+
+@if (showLogout()) {
+  <app-confirm-dialog
+    title="Log out?"
+    message="You will need to verify your mobile number again to sign in. Your bag and saved details stay on this device."
+    confirmLabel="Logout"
+    [danger]="true"
+    (confirmed)="onConfirmLogout()"
+    (cancelled)="onCancelLogout()"
+  />
+}

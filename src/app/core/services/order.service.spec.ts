@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { of } from 'rxjs';
-import { CheckoutValidationError, OrderService } from './order.service';
+import { CheckoutValidationError, MyOrders, OrderActionError, OrderService } from './order.service';
 import { ShoppingBagService } from './shopping-bag.service';
 import { TailorAssignmentService } from './tailor-assignment.service';
 import { ArticleService } from './article.service';
@@ -16,7 +16,7 @@ import { UserProfile } from '../models/auth.models';
 import { MOCK } from '../testing/mock-catalog';
 import { makeCapacity } from '../testing/mock-schedule';
 import { makePricingDto, makeTailorDto } from '../testing/mock-tailors';
-import { makeAddress, makePaymentSettings } from '../testing/mock-checkout';
+import { makeAddress, makeOrder, makeOrderStatusSettings, makePaymentSettings } from '../testing/mock-checkout';
 
 describe('OrderService', () => {
   let orders: OrderService;
@@ -44,6 +44,8 @@ describe('OrderService', () => {
     ],
     'user/addresses.json': [makeAddress()],
     'settings/payment-methods.json': makePaymentSettings(),
+    'settings/order-statuses.json': makeOrderStatusSettings(),
+    'orders/orders.json': [],
   };
 
   function create() {
@@ -66,6 +68,18 @@ describe('OrderService', () => {
     let d!: CheckoutDraft;
     orders.getCheckoutDraft().subscribe((v) => (d = v)).unsubscribe();
     return d;
+  }
+
+  function mine(): MyOrders {
+    let result!: MyOrders;
+    orders.getMyOrders().subscribe((v) => (result = v)).unsubscribe();
+    return result;
+  }
+
+  function placeShirt(method: 'cod' | 'online' = 'cod'): Order {
+    const shirt = bag.addItem('f1', 'v1', 'art_shirt');
+    assignment.assignTailor('t_near', [shirt]).subscribe();
+    return place(draft(), method);
   }
 
   function place(d: CheckoutDraft, method: 'cod' | 'online'): Order {
@@ -127,7 +141,7 @@ describe('OrderService', () => {
       id: expect.stringMatching(/^ord_[0-9a-f-]{36}$/),
       orderNumber: expect.stringMatching(/^TA-[0-9A-F]{8}$/),
       userId: 'usr_1',
-      status: 'placed',
+      status: 'confirmed',
       payment: { method: 'cod', methodLabel: 'Cash on Delivery', status: 'cod_due', amount: 808 },
       estimatedDeliveryDate: '2026-12-10',
       deliveryAddress: expect.objectContaining({ id: 'addr_home', postalCode: '282001' }),
@@ -173,5 +187,86 @@ describe('OrderService', () => {
     const second = place(draft(), 'cod');
     expect(second.id).not.toBe(first.id);
     expect(orders.orders().map((o) => o.id)).toEqual([first.id, second.id]);
+  });
+
+  describe('My Orders', () => {
+    afterEach(() => {
+      files['orders/orders.json'] = [];
+    });
+
+    it('should list every placed order of the signed-in user, newest first, with its status history', () => {
+      const first = placeShirt('cod');
+      vi.setSystemTime(new Date('2026-12-05T11:00:00'));
+      const second = placeShirt('online');
+      const list = mine();
+      expect(list.serverError).toBe(false);
+      expect(list.orders.map((o) => o.id)).toEqual([second.id, first.id]);
+      expect(first.statusHistory).toEqual([{ status: 'confirmed', at: first.createdAt }]);
+      expect(second.statusHistory.map((e) => e.status)).toEqual(['payment_pending']);
+
+      // Kept after a restart.
+      create();
+      expect(mine().orders.map((o) => o.id)).toEqual([second.id, first.id]);
+    });
+
+    it("should not list another user's orders, and keep a guest's orders apart", () => {
+      placeShirt();
+      user.set({ id: 'usr_2', name: 'Other', mobileNumber: '8888888888', countryCode: '+91' } as UserProfile);
+      create();
+      expect(mine().orders).toEqual([]);
+      user.set(null);
+      create();
+      expect(mine().orders).toEqual([]);
+    });
+
+    it("should add the user's server orders and say when they could not be loaded", () => {
+      const placed = placeShirt();
+      files['orders/orders.json'] = [
+        makeOrder({ id: 'ord_server', createdAt: '2026-11-20T10:00:00.000Z', updatedAt: '2026-11-25T10:00:00.000Z', status: 'delivered' }),
+        makeOrder({ id: 'ord_other', userId: 'usr_2' }),
+        { id: 'broken' },
+      ];
+      create();
+      const list = mine();
+      expect(list.orders.map((o) => o.id)).toEqual([placed.id, 'ord_server']);
+      expect(list.orders[1].statusHistory.at(-1)?.status).toBe('delivered');
+
+      files['orders/orders.json'] = null; // failed to load
+      create();
+      expect(mine()).toEqual({ orders: [expect.objectContaining({ id: placed.id })], serverError: true });
+    });
+
+    it('should upgrade orders saved by the previous version', () => {
+      const { statusHistory, updatedAt, deliveredAt, ...old } = makeOrder();
+      localStorage.setItem(OrderService.STORAGE_KEY, JSON.stringify([{ ...old, status: 'placed' }]));
+      create();
+      expect(mine().orders).toEqual([expect.objectContaining({ id: old.id, status: 'confirmed', statusHistory: [{ status: 'confirmed', at: old.createdAt }] })]);
+    });
+
+    it('should cancel a confirmed order, keep it cancelled after a restart, and refuse once stitching started', () => {
+      const order = placeShirt();
+      let cancelled: Order | undefined;
+      orders.cancelOrder(order.id, 'Cancelled by customer').subscribe((o) => (cancelled = o));
+      expect(cancelled).toMatchObject({ id: order.id, status: 'cancelled', payment: { status: 'not_due' } });
+      expect(cancelled!.statusHistory.map((e) => e.status)).toEqual(['confirmed', 'cancelled']);
+
+      create();
+      let found: Order | null = null;
+      orders.getOrder(order.id).subscribe((o) => (found = o));
+      expect(found!.status).toBe('cancelled');
+      expect(orders.orders().length).toBe(1); // no duplicate
+
+      let error: unknown;
+      orders.cancelOrder(order.id).subscribe({ error: (e) => (error = e) });
+      expect(error).toBeInstanceOf(OrderActionError);
+      expect((error as Error).message).toBe('This order can no longer be cancelled.');
+
+      files['orders/orders.json'] = [makeOrder({ id: 'ord_stitching' }, ['confirmed', 'processing', 'stitching'])];
+      create();
+      orders.cancelOrder('ord_stitching').subscribe({ error: (e) => (error = e) });
+      expect((error as Error).message).toBe('This order can no longer be cancelled.');
+      orders.cancelOrder('ord_missing').subscribe({ error: (e) => (error = e) });
+      expect((error as Error).message).toBe('This order was not found.');
+    });
   });
 });

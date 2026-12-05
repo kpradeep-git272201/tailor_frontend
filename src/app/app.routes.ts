@@ -1,4 +1,6 @@
 import { Routes } from '@angular/router';
+import { authGuard } from './core/guards/auth.guard';
+import { customerAreaGuard, roleSelectGuard, tailorGuard } from './core/guards/role.guard';
 
 export const routes: Routes = [
   {
@@ -13,11 +15,13 @@ export const routes: Routes = [
   },
   {
     path: 'home',
+    canActivate: [customerAreaGuard],
     loadComponent: () =>
       import('./home/home.page').then((m) => m.HomePage),
   },
   {
     path: 'fabrics',
+    canActivate: [customerAreaGuard],
     loadComponent: () =>
       import('./features/fabrics/pages/fabric-list/fabric-list.page').then(
         (m) => m.FabricListPage
@@ -25,6 +29,7 @@ export const routes: Routes = [
   },
   {
     path: 'tailors',
+    canActivate: [customerAreaGuard],
     loadComponent: () =>
       import('./features/tailors/pages/tailor-list/tailor-list.page').then(
         (m) => m.TailorListPage
@@ -37,6 +42,7 @@ export const routes: Routes = [
   },
   {
     path: 'articles/:id/fabrics/:fabricId',
+    canActivate: [customerAreaGuard],
     loadComponent: () =>
       import('./features/article/pages/article-details/article-details.page').then(
         (m) => m.ArticleDetailsPage
@@ -44,6 +50,7 @@ export const routes: Routes = [
   },
   {
     path: 'articles/:id',
+    canActivate: [customerAreaGuard],
     loadComponent: () =>
       import('./features/article/pages/articles/articles.page').then(
         (m) => m.ArticlesPage
@@ -51,6 +58,7 @@ export const routes: Routes = [
   },
   {
     path: 'articles',
+    canActivate: [customerAreaGuard],
     loadComponent: () =>
       import('./features/article/pages/articles/articles.page').then(
         (m) => m.ArticlesPage
@@ -58,25 +66,177 @@ export const routes: Routes = [
   },
   {
     path: 'bag',
+    canActivate: [customerAreaGuard],
     loadComponent: () =>
       import('./features/bag/pages/shopping-bag/shopping-bag.page').then((m) => m.ShoppingBagPage),
   },
   {
     path: 'addresses',
+    canActivate: [customerAreaGuard],
     loadComponent: () =>
       import('./features/address/pages/address-book/address-book.page').then((m) => m.AddressBookPage),
   },
   {
     path: 'checkout/review',
+    canActivate: [customerAreaGuard],
     loadComponent: () =>
       import('./features/checkout/pages/order-review/order-review.page').then((m) => m.OrderReviewPage),
   },
   {
+    path: 'orders',
+    canActivate: [customerAreaGuard],
+    loadComponent: () =>
+      import('./features/orders/pages/my-orders/my-orders.page').then((m) => m.MyOrdersPage),
+  },
+  {
+    path: 'orders/:id',
+    canActivate: [customerAreaGuard],
+    loadComponent: () =>
+      import('./features/orders/pages/order-details/order-details.page').then((m) => m.OrderDetailsPage),
+  },
+  {
     path: 'orders/:id/confirmation',
+    canActivate: [customerAreaGuard],
     loadComponent: () =>
       import('./features/checkout/pages/order-confirmation/order-confirmation.page').then(
         (m) => m.OrderConfirmationPage
       ),
+  },
+  {
+    path: 'account',
+    canActivate: [customerAreaGuard],
+    loadComponent: () =>
+      import('./features/account/pages/account-menu/account-menu.page').then((m) => m.AccountMenuPage),
+  },
+  {
+    path: 'account/profile',
+    canActivate: [customerAreaGuard, authGuard],
+    loadComponent: () =>
+      import('./features/account/pages/profile/profile.page').then((m) => m.ProfilePage),
+  },
+  {
+    path: 'account/measurements',
+    canActivate: [customerAreaGuard, authGuard],
+    loadComponent: () =>
+      import('./features/account/pages/measurements/measurements.page').then((m) => m.MeasurementsPage),
+  },
+  {
+    path: 'account/measurements/new',
+    canActivate: [customerAreaGuard, authGuard],
+    loadComponent: () =>
+      import('./features/account/pages/measurement-form/measurement-form.page').then((m) => m.MeasurementFormPage),
+  },
+  {
+    path: 'account/measurements/:id',
+    canActivate: [customerAreaGuard, authGuard],
+    loadComponent: () =>
+      import('./features/account/pages/measurement-form/measurement-form.page').then((m) => m.MeasurementFormPage),
+  },
+  {
+    path: 'account/payments',
+    canActivate: [customerAreaGuard],
+    loadComponent: () =>
+      import('./features/account/pages/payments/payments.page').then((m) => m.PaymentsPage),
+  },
+  {
+    path: 'account/notifications',
+    canActivate: [customerAreaGuard],
+    loadComponent: () =>
+      import('./features/account/pages/notifications/notifications.page').then((m) => m.NotificationsPage),
+  },
+  {
+    path: 'account/help',
+    canActivate: [customerAreaGuard],
+    loadComponent: () =>
+      import('./features/account/pages/help-support/help-support.page').then((m) => m.HelpSupportPage),
+  },
+  {
+    path: 'account/help/complaint',
+    canActivate: [customerAreaGuard, authGuard],
+    loadComponent: () =>
+      import('./features/account/pages/complaint/complaint.page').then((m) => m.ComplaintPage),
+  },
+  {
+    path: 'account/settings',
+    canActivate: [customerAreaGuard],
+    loadComponent: () =>
+      import('./features/account/pages/settings/settings.page').then((m) => m.SettingsPage),
+  },
+  {
+    path: 'account/privacy',
+    canActivate: [customerAreaGuard],
+    loadComponent: () =>
+      import('./features/account/pages/privacy-legal/privacy-legal.page').then((m) => m.PrivacyLegalPage),
+  },
+  {
+    path: 'account/legal/:id',
+    loadComponent: () =>
+      import('./features/account/pages/legal-document/legal-document.page').then((m) => m.LegalDocumentPage),
+  },
+  {
+    path: 'select-role',
+    canActivate: [roleSelectGuard],
+    loadComponent: () =>
+      import('./features/auth/pages/role-select/role-select.page').then((m) => m.RoleSelectPage),
+  },
+  {
+    path: 'tailor',
+    redirectTo: 'tailor/dashboard',
+    pathMatch: 'full',
+  },
+  {
+    path: 'tailor/dashboard',
+    canActivate: [tailorGuard],
+    loadComponent: () =>
+      import('./features/tailor/pages/tailor-dashboard/tailor-dashboard.page').then((m) => m.TailorDashboardPage),
+  },
+  {
+    path: 'tailor/orders',
+    canActivate: [tailorGuard],
+    loadComponent: () =>
+      import('./features/tailor/pages/tailor-orders/tailor-orders.page').then((m) => m.TailorOrdersPage),
+  },
+  {
+    path: 'tailor/orders/:id',
+    canActivate: [tailorGuard],
+    loadComponent: () =>
+      import('./features/tailor/pages/tailor-order-detail/tailor-order-detail.page').then((m) => m.TailorOrderDetailPage),
+  },
+  {
+    path: 'tailor/work',
+    canActivate: [tailorGuard],
+    loadComponent: () =>
+      import('./features/tailor/pages/tailor-work/tailor-work.page').then((m) => m.TailorWorkPage),
+  },
+  {
+    path: 'tailor/earnings',
+    canActivate: [tailorGuard],
+    loadComponent: () =>
+      import('./features/tailor/pages/tailor-earnings/tailor-earnings.page').then((m) => m.TailorEarningsPage),
+  },
+  {
+    path: 'tailor/menu',
+    canActivate: [tailorGuard],
+    loadComponent: () =>
+      import('./features/tailor/pages/tailor-menu/tailor-menu.page').then((m) => m.TailorMenuPage),
+  },
+  {
+    path: 'tailor/availability',
+    canActivate: [tailorGuard],
+    loadComponent: () =>
+      import('./features/tailor/pages/tailor-availability/tailor-availability.page').then((m) => m.TailorAvailabilityPage),
+  },
+  {
+    path: 'tailor/pricing',
+    canActivate: [tailorGuard],
+    loadComponent: () =>
+      import('./features/tailor/pages/tailor-pricing/tailor-pricing.page').then((m) => m.TailorPricingPage),
+  },
+  {
+    path: 'tailor/notifications',
+    canActivate: [tailorGuard],
+    loadComponent: () =>
+      import('./features/tailor/pages/tailor-notifications/tailor-notifications.page').then((m) => m.TailorNotificationsPage),
   },
   {
     path: '**',

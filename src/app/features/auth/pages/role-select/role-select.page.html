@@ -1,0 +1,48 @@
+<ion-content [fullscreen]="true" class="page-ion-content">
+  <div class="page-viewport role-page">
+    <header class="role-hero">
+      <p class="eyebrow">Welcome{{ firstName() ? ', ' + firstName() : '' }}</p>
+      <h1 class="role-title">How would you like to continue?</h1>
+      <p class="role-sub">You can switch any time from the menu.</p>
+    </header>
+
+    <section class="role-options" aria-label="Choose how to continue">
+      @for (o of options; track o.role) {
+        <button
+          type="button"
+          class="role-card"
+          [attr.data-role]="o.role"
+          [class.unavailable]="!isAvailable(o.role)"
+          [class.current]="isCurrent(o.role)"
+          [disabled]="!isAvailable(o.role) || !!busyRole()"
+          [attr.aria-busy]="busyRole() === o.role"
+          (click)="onSelect(o.role)"
+        >
+          <span class="role-icon" [class.tailor]="o.role === 'tailor'"><app-icon [name]="o.icon" [size]="26" /></span>
+          <span class="role-text">
+            <span class="role-card-title">{{ o.title }}</span>
+            <span class="role-card-desc">
+              @if (isAvailable(o.role)) {
+                {{ o.description }}
+              } @else {
+                This account is not registered as a tailor.
+              }
+            </span>
+            @if (isCurrent(o.role)) { <span class="role-current">Current</span> }
+          </span>
+          @if (busyRole() === o.role) {
+            <span class="spinner" aria-hidden="true"></span>
+          } @else if (isAvailable(o.role)) {
+            <span class="role-chevron"><app-icon name="chevron" [size]="20" /></span>
+          }
+        </button>
+      }
+    </section>
+
+    @if (error()) {
+      <p class="notice error role-error" role="alert">{{ error() }}</p>
+    }
+
+    <button type="button" class="link-btn another-number" (click)="onUseAnotherNumber()">Log out and use another number</button>
+  </div>
+</ion-content>

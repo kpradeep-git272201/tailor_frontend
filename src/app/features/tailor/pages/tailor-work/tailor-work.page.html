@@ -1,0 +1,85 @@
+<ion-content [fullscreen]="true" class="page-ion-content">
+  <div class="page-viewport">
+    <header class="page-topbar">
+      <h1 class="topbar-title">My Work</h1>
+      @if (total()) { <span class="work-total">{{ total() }} {{ total() === 1 ? 'order' : 'orders' }}</span> }
+    </header>
+
+    @if (message(); as m) {
+      <p class="notice" [class.error]="m.error" [attr.role]="m.error ? 'alert' : 'status'">{{ m.text }}</p>
+    }
+
+    @switch (state().status) {
+      @case ('loading') {
+        <p class="loading" role="status"><span class="spinner" aria-hidden="true"></span> Loading your work…</p>
+      }
+      @case ('error') {
+        <section class="state-block" role="alert">
+          <span class="state-icon"><app-icon name="alert" [size]="26" /></span>
+          <h2>Couldn't load your work</h2>
+          <p>{{ $any(state()).message }}</p>
+          <button type="button" class="btn-primary retry-btn" (click)="onRetry()">Try again</button>
+        </section>
+      }
+      @case ('ready') {
+        @for (g of groups(); track g.id) {
+          <section class="t-section" [attr.data-group]="g.id" [attr.aria-labelledby]="'work-' + g.id">
+            <div class="t-section-head">
+              <h2 [id]="'work-' + g.id" [class.overdue]="g.id === 'overdue'">{{ g.label }} <span class="count">{{ g.orders.length }}</span></h2>
+            </div>
+            @for (o of g.orders; track o.id) {
+              <article class="task" [attr.data-order]="o.id" [class.overdue]="overdue(o)">
+                <button type="button" class="task-body" (click)="onOpen(o)" [attr.aria-label]="'Open order ' + o.orderNumber">
+                  <span class="task-head">
+                    <span class="task-number">Order {{ o.orderNumber }}</span>
+                    <span class="task-due" [class.overdue]="overdue(o)">{{ due(o) }}</span>
+                  </span>
+                  <span class="task-items">
+                    @for (i of o.items; track i.id) {
+                      <span class="task-item">
+                        <strong>{{ i.quantity }} × {{ i.articleName }}</strong>
+                        <span>{{ i.fabricName }}{{ i.colorName ? ' · ' + i.colorName : '' }}</span>
+                        <span class="measure-flag" [class.missing]="!i.measurementProfileId">
+                          <app-icon [name]="i.measurementProfileId ? 'ruler' : 'alert'" [size]="13" />
+                          {{ i.measurementProfileId ? 'Measurements in' : 'No measurements' }}
+                        </span>
+                      </span>
+                    }
+                  </span>
+                  <span class="task-customer">{{ o.customer.name }}@if (o.trial && o.status === 'trial_scheduled') { · Trial {{ o.trial.scheduledAt | date: 'EEE d MMM, h:mm a' }} }</span>
+                </button>
+                <ol class="steps" [attr.aria-label]="'Progress: ' + statusLabel(o)">
+                  @for (s of steps; track s.status; let i = $index) {
+                    <li class="step" [class.done]="i <= stepIndex(o)" [class.current]="i === stepIndex(o)">
+                      <span class="step-dot" aria-hidden="true"></span>
+                      <span class="step-label">{{ s.label }}</span>
+                    </li>
+                  }
+                </ol>
+                @if (next(o); as n) {
+                  <button type="button" class="btn-primary next-btn" [attr.data-next]="n" [disabled]="busyId() === o.id" (click)="onAskNext(o)">
+                    {{ busyId() === o.id ? 'Please wait…' : progressLabel[n] }}
+                  </button>
+                }
+              </article>
+            }
+          </section>
+        } @empty {
+          <section class="state-block empty-work">
+            <span class="state-icon"><app-icon name="scissors" [size]="26" /></span>
+            <h2>No stitching pending</h2>
+            <p>Orders you accept show here until they are ready.</p>
+          </section>
+        }
+      }
+    }
+    <div class="t-bottom-spacer"></div>
+  </div>
+</ion-content>
+
+<app-tailor-tab-bar active="work" />
+
+@if (pending(); as p) {
+  <app-confirm-dialog [title]="progressLabel[p.status] + '?'" [message]="'Order ' + p.order.orderNumber + ' — the customer will see this update.'"
+    [confirmLabel]="progressLabel[p.status]" (confirmed)="onConfirmNext()" (cancelled)="pending.set(null)" />
+}

@@ -1,0 +1,56 @@
+@use '../../../../shared/styles/page';
+@use '../../../../shared/styles/account';
+
+.topbar-title {
+  font-size: 19px !important;
+}
+
+.unit-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.unit-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--app-color-text-muted);
+}
+
+.measure-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+.unit-input {
+  display: flex;
+
+  input {
+    border-radius: 10px 0 0 10px;
+  }
+
+  .unit-suffix {
+    display: flex;
+    align-items: center;
+    padding: 0 12px;
+    border: 1.5px solid var(--app-color-border);
+    border-left: none;
+    border-radius: 0 10px 10px 0;
+    background: var(--app-color-bg);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--app-color-text-muted);
+  }
+}
+
+.account-form .notice {
+  margin: 0;
+}
+
+@media (min-width: 400px) {
+  .measure-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}

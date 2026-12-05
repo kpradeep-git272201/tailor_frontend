@@ -42,8 +42,10 @@ export interface TailorCapacity extends Timestamps {
   /** Work hours available per working day (a two-person shop can have 16). */
   dailyCapacityHours: number;
   workingDays: Weekday[];
-  /** false: the tailor takes no new work (no delivery date, skipped by Auto Assign). */
+  /** false: the tailor takes no new work (no delivery date, skipped by Auto Assign). Set by the tailor's Online/Offline switch. */
   isAcceptingOrders: boolean;
+  /** Shop hours on working days, 24-hour "HH:mm" local time. */
+  workingHours?: { start: string; end: string };
 }
 
 /** Work hours a tailor already has queued from other orders. */

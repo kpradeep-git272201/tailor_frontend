@@ -1,0 +1,42 @@
+<ion-content [fullscreen]="true" class="page-ion-content">
+  <div class="page-viewport">
+    <header class="page-topbar">
+      <button type="button" class="back-btn" (click)="onBack()" aria-label="Go back"><app-icon name="back" [size]="22" /></button>
+      <h1 class="topbar-title">Notifications</h1>
+      @if (unread()) {
+        <button type="button" class="link-btn mark-all-btn" (click)="onMarkAllRead()">Mark all read</button>
+      }
+    </header>
+
+    @if (feed() === undefined) {
+      <p class="loading" role="status"><span class="spinner" aria-hidden="true"></span> Loading updates…</p>
+    } @else if (feed() === null) {
+      <section class="state-block" role="alert">
+        <h2>Couldn't load your updates</h2>
+        <p>Please check your connection and try again.</p>
+        <button type="button" class="btn-primary retry-btn" (click)="onRetry()">Try Again</button>
+      </section>
+    } @else {
+      @for (n of feed()!; track n.id) {
+        <button type="button" class="card note" [class.unread]="!n.read" (click)="onOpen(n)" [attr.data-category]="n.category" [attr.aria-label]="(n.read ? '' : 'Unread: ') + n.title">
+          <span class="row-icon"><app-icon [name]="icon(n)" /></span>
+          <span class="note-text">
+            <span class="note-title">{{ n.title }}</span>
+            <span class="note-message">{{ n.message }}</span>
+            <span class="note-time">{{ n.at | date: 'd MMM y, h:mm a' }}</span>
+          </span>
+          @if (!n.read) {
+            <span class="note-dot" aria-hidden="true"></span>
+          }
+        </button>
+      } @empty {
+        <section class="state-block empty-notes">
+          <span class="state-icon"><app-icon name="bell" [size]="32" /></span>
+          <h2>No updates yet</h2>
+          <p>Updates about your orders, tailors, trials and deliveries will show here.</p>
+        </section>
+      }
+      <p class="notes-footer">Choose which updates you see in <button type="button" class="link-btn settings-link" (click)="onSettings()">Settings</button></p>
+    }
+  </div>
+</ion-content>

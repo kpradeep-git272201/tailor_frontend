@@ -128,7 +128,7 @@ describe('order utils', () => {
     const meta = { id: 'ord_1', orderNumber: 'TA-1', userId: 'usr_1', now: '2026-12-05T10:00:00.000Z', idempotencyKey: 'ck_1' };
     const cod = buildOrder(d, 'cod', { ...meta, paymentLabel: 'Cash on Delivery' });
     expect(cod).toMatchObject({
-      id: 'ord_1', status: 'placed', estimatedDeliveryDate: '2026-12-11',
+      id: 'ord_1', status: 'confirmed', estimatedDeliveryDate: '2026-12-11',
       payment: { method: 'cod', methodLabel: 'Cash on Delivery', status: 'cod_due', amount: 1609, currency: 'INR', gatewayReference: null },
     });
     expect(cod.deliveryAddress).not.toHaveProperty('isDefault');

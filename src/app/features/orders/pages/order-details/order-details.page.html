@@ -1,0 +1,209 @@
+<ion-content [fullscreen]="true" class="page-ion-content">
+  <div class="page-viewport">
+    <header class="page-topbar">
+      <button type="button" class="back-btn" (click)="onBack()" aria-label="Go back">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="19" y1="12" x2="5" y2="12"></line>
+          <polyline points="12 19 5 12 12 5"></polyline>
+        </svg>
+      </button>
+      <h1 class="topbar-title">Order Details</h1>
+    </header>
+
+    @if (isLoading()) {
+      <p class="loading" role="status"><span class="spinner" aria-hidden="true"></span> Loading your order…</p>
+    } @else if (loadFailed()) {
+      <section class="details-state" role="alert">
+        <h2>Couldn't load this order</h2>
+        <p>Please check your connection and try again.</p>
+        <button type="button" class="btn-primary retry-btn" (click)="onRetry()">Try Again</button>
+      </section>
+    } @else if (order(); as o) {
+      <!-- Summary -->
+      <section class="card details-section order-head" aria-label="Order summary">
+        <div class="head-row">
+          <div>
+            <p class="order-number">Order {{ o.orderNumber }}</p>
+            <p class="order-id">ID: {{ o.id }}</p>
+            <p class="order-date">Placed on {{ o.createdAt | date: 'd MMM y, h:mm a' }}</p>
+          </div>
+          <span class="status-pill order-status" [class]="'tone-' + (status()?.tone ?? 'info')">{{ status()?.label ?? o.status }}</span>
+        </div>
+        @if (status()?.description) {
+          <p class="status-description">{{ status()?.description }}</p>
+        }
+        @switch (delivery()?.kind) {
+          @case ('delivered') {
+            <p class="delivery-line"><span>Delivered on</span> <strong class="delivery-date">{{ delivery()?.date ? (delivery()?.date | date: 'd MMM y') : '—' }}</strong></p>
+          }
+          @case ('cancelled') {
+            <p class="delivery-line"><span>Cancelled on</span> <strong class="delivery-date">{{ delivery()?.date ? (delivery()?.date | date: 'd MMM y') : '—' }}</strong></p>
+          }
+          @case ('expected') {
+            <p class="delivery-line"><span>Tentative delivery</span> <strong class="delivery-date">{{ delivery()?.date | date: 'EEE, d MMM y' }}</strong></p>
+          }
+          @default {
+            <p class="delivery-line"><span>Tentative delivery</span> <strong class="delivery-date">To be confirmed</strong></p>
+          }
+        }
+        @if (cancelNote()) {
+          <p class="cancel-note">{{ cancelNote() }}</p>
+        }
+      </section>
+
+      @if (o.payment.status === 'awaiting_payment' && o.status !== 'cancelled') {
+        <p class="notice warn payment-pending">
+          Online payment is not connected yet, so no money has been taken. Your order is saved and waiting for payment.
+        </p>
+      }
+
+      <!-- Timeline -->
+      <section class="card details-section" aria-labelledby="details-timeline">
+        <h2 class="section-title" id="details-timeline">Order Status</h2>
+        <ol class="timeline">
+          @for (step of timeline(); track step.status) {
+            <li class="timeline-step" [class]="'state-' + step.state" [attr.data-status]="step.status" [attr.aria-current]="step.state === 'current' ? 'step' : null">
+              <span class="timeline-dot" aria-hidden="true">
+                @if (step.state === 'done') {
+                  <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                } @else if (step.state === 'cancelled') {
+                  <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"></line><line x1="18" y1="6" x2="6" y2="18"></line></svg>
+                }
+              </span>
+              <div class="timeline-body">
+                <p class="timeline-label">{{ step.label }}</p>
+                @if (step.at) {
+                  <p class="timeline-time">{{ step.at | date: 'd MMM y, h:mm a' }}</p>
+                } @else if (step.state === 'current') {
+                  <p class="timeline-time">{{ step.description }}</p>
+                }
+              </div>
+            </li>
+          }
+        </ol>
+      </section>
+
+      <!-- Articles -->
+      <section class="card details-section" aria-labelledby="details-items">
+        <h2 class="section-title" id="details-items">Articles <span class="section-count">{{ o.billing.itemCount }} {{ o.billing.itemCount === 1 ? 'item' : 'items' }}</span></h2>
+        @for (item of o.items; track item.cartItemId) {
+          <article class="detail-item" [attr.data-cart-item]="item.cartItemId">
+            <img class="detail-item-img" [src]="item.image" alt="" loading="lazy" (error)="onImageError($event)" />
+            <div class="detail-item-body">
+              <h3 class="detail-item-name">{{ item.articleName }} <span>· {{ item.fabricName }}</span></h3>
+              <p class="detail-item-meta">Fabric: {{ item.categoryName }}{{ item.colorName ? ' · ' + item.colorName : '' }} · Qty {{ item.quantity }}</p>
+              @if (tailorName(item)) {
+                <p class="detail-item-meta detail-item-tailor">Tailor: {{ tailorName(item) }}</p>
+              }
+              <dl class="detail-item-prices">
+                <div><dt>Fabric <small>₹{{ item.fabricUnitPrice | number }} × {{ item.quantity }}</small></dt><dd>₹{{ item.fabricTotal | number }}</dd></div>
+                <div>
+                  <dt>Stitching
+                    @if (item.stitchingUnitPrice !== null) {
+                      <small>₹{{ item.stitchingUnitPrice | number }} × {{ item.quantity }}</small>
+                    }
+                  </dt>
+                  <dd class="detail-stitching">₹{{ item.stitchingTotal | number }}</dd>
+                </div>
+                <div class="detail-item-total"><dt>Item Total</dt><dd>₹{{ item.itemTotal | number }}</dd></div>
+              </dl>
+            </div>
+          </article>
+        }
+      </section>
+
+      <!-- Tailors -->
+      <section class="card details-section" aria-labelledby="details-tailors">
+        <h2 class="section-title" id="details-tailors">{{ o.tailors.length > 1 ? 'Tailors' : 'Tailor' }}</h2>
+        @for (t of o.tailors; track t.tailorId) {
+          <article class="detail-tailor">
+            <img class="detail-tailor-img" [src]="t.imageUrl" alt="" loading="lazy" (error)="onImageError($event)" />
+            <div class="detail-tailor-body">
+              <h3 class="tailor-name">{{ t.name }}</h3>
+              <p class="tailor-meta">
+                @if (t.specialty) { {{ t.specialty }} · }★ {{ t.rating }}{{ t.distanceLabel ? ' · ' + t.distanceLabel : '' }}
+              </p>
+              <dl class="tailor-facts">
+                <div><dt>Articles</dt><dd>{{ t.articleCount }}</dd></div>
+                <div><dt>Stitching</dt><dd class="tailor-stitching">₹{{ t.stitchingTotal | number }}</dd></div>
+                <div><dt>Delivery</dt><dd class="tailor-date">{{ t.deliveryDate ? (t.deliveryDate | date: 'd MMM y') : 'To be confirmed' }}</dd></div>
+              </dl>
+            </div>
+          </article>
+        }
+      </section>
+
+      <!-- Address -->
+      <section class="card details-section" aria-labelledby="details-address">
+        <h2 class="section-title" id="details-address">Delivery Address</h2>
+        <p class="address-name"><span class="address-label">{{ addressLabel() }}</span> <strong>{{ o.deliveryAddress.recipientName }}</strong></p>
+        @for (line of addressLines(); track $index) {
+          <p class="address-line">{{ line }}</p>
+        }
+        @if (phone()) {
+          <p class="address-line address-phone">Phone: {{ phone() }}</p>
+        }
+      </section>
+
+      <!-- Bill -->
+      <section class="card details-section" aria-labelledby="details-bill">
+        <h2 class="section-title" id="details-bill">Bill Details</h2>
+        <dl class="bill">
+          <div><dt>Fabric</dt><dd class="bill-fabric">₹{{ o.billing.fabricTotal | number }}</dd></div>
+          <div><dt>Stitching</dt><dd class="bill-stitching">₹{{ o.billing.stitchingTotal | number }}</dd></div>
+          <div><dt>Delivery</dt><dd class="bill-delivery">{{ o.billing.deliveryCharge ? '₹' + (o.billing.deliveryCharge | number) : 'Free' }}</dd></div>
+          <div><dt>Handling</dt><dd class="bill-handling">₹{{ o.billing.handlingCharge | number }}</dd></div>
+          <div class="grand"><dt>Order Total</dt><dd class="bill-grand">₹{{ o.billing.grandTotal | number }}</dd></div>
+        </dl>
+      </section>
+
+      <!-- Payment -->
+      <section class="card details-section" aria-labelledby="details-payment">
+        <h2 class="section-title" id="details-payment">Payment</h2>
+        <dl class="bill">
+          <div><dt>Method</dt><dd class="payment-method">{{ o.payment.methodLabel }}</dd></div>
+          <div>
+            <dt>Status</dt>
+            <dd><span class="status-pill plain payment-status" [class]="'tone-' + (paymentStatus()?.tone ?? 'info')">{{ paymentStatus()?.label ?? o.payment.status }}</span></dd>
+          </div>
+          <div><dt>Amount</dt><dd class="payment-amount">₹{{ o.payment.amount | number }}</dd></div>
+          @if (o.payment.gatewayReference) {
+            <div><dt>Reference</dt><dd>{{ o.payment.gatewayReference }}</dd></div>
+          }
+        </dl>
+      </section>
+
+      <!-- Actions -->
+      @if (cancelError()) {
+        <p class="notice error cancel-error" role="alert">{{ cancelError() }}</p>
+      }
+      @if (canCancel()) {
+        <section class="details-actions">
+          @if (confirmingCancel()) {
+            <div class="card cancel-confirm" role="alertdialog" aria-labelledby="cancel-title">
+              <p class="cancel-title" id="cancel-title">Cancel this order?</p>
+              <p class="cancel-text">Your tailor will stop work on it. This cannot be undone.</p>
+              <div class="cancel-buttons">
+                <button type="button" class="btn-secondary keep-btn" (click)="onKeepOrder()" [disabled]="isCancelling()">Keep Order</button>
+                <button type="button" class="btn-primary danger confirm-cancel-btn" (click)="onConfirmCancel()" [disabled]="isCancelling()">
+                  {{ isCancelling() ? 'Cancelling…' : 'Yes, Cancel' }}
+                </button>
+              </div>
+            </div>
+          } @else {
+            <button type="button" class="btn-secondary cancel-btn" (click)="onAskCancel()">Cancel Order</button>
+          }
+        </section>
+      }
+      <section class="details-actions">
+        <button type="button" class="link-btn all-orders-btn" (click)="onAllOrders()">View all orders</button>
+      </section>
+    } @else {
+      <section class="details-state" role="alert">
+        <h2>Order not found</h2>
+        <p>This order is not in your account.</p>
+        <button type="button" class="btn-primary" (click)="onAllOrders()">My Orders</button>
+      </section>
+    }
+  </div>
+</ion-content>

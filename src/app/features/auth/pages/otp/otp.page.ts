@@ -282,7 +282,7 @@ export class OtpPage implements OnInit, AfterViewInit {
           this.successMessage.set(response.message);
           this.clearResendTimer();
           setTimeout(() => {
-            this.router.navigate(['/home'], { replaceUrl: true });
+            this.router.navigate(['/select-role'], { replaceUrl: true });
           }, 350);
         },
         error: (err) => {

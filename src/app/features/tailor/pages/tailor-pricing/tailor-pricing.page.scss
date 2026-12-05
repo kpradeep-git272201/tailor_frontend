@@ -1,0 +1,107 @@
+@use '../../../../shared/styles/page';
+@use '../../../../shared/styles/account';
+@use '../../../../shared/styles/tailor';
+
+.intro {
+  margin: 0 16px 12px;
+  font-size: 12.5px;
+  color: var(--app-color-text-muted);
+}
+
+.price-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.price-row {
+  display: flex;
+  gap: 12px;
+  padding: 12px;
+
+  &.inactive .price-img {
+    opacity: 0.5;
+  }
+}
+
+.price-img {
+  flex: 0 0 56px;
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
+  object-fit: cover;
+  background: var(--app-color-surface-muted, #f1f4f8);
+}
+
+.price-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.price-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.price-name {
+  font-weight: 700;
+  font-size: 14.5px;
+  color: var(--app-color-primary);
+}
+
+.price-edit {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.price-field {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 10px;
+  border: 1px solid var(--app-color-border);
+  border-radius: 10px;
+  background: #fff;
+
+  input {
+    flex: 1;
+    min-width: 0;
+    height: 38px;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  &:focus-within {
+    border-color: var(--app-color-primary);
+  }
+}
+
+.save-price {
+  min-width: 72px;
+  height: 40px;
+  padding: 0 14px;
+}
+
+.hint,
+.saved-note,
+.price-error {
+  margin: 6px 0 0;
+  font-size: 11.5px;
+}
+
+.hint {
+  color: var(--app-color-text-muted);
+}
+
+.saved-note {
+  color: var(--app-color-success);
+  font-weight: 600;
+}

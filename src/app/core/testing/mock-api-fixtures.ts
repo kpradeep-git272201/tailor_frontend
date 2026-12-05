@@ -1,0 +1,73 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { of, throwError } from 'rxjs';
+import ordersFixture from '../../../assets/mock-api/tailor/orders.json';
+import meFixture from '../../../assets/mock-api/tailor/me.json';
+import lookupsFixture from '../../../assets/mock-api/tailor/lookups.json';
+import measurementsFixture from '../../../assets/mock-api/tailor/order-measurements.json';
+import notificationsFixture from '../../../assets/mock-api/tailor/notifications.json';
+import transactionsFixture from '../../../assets/mock-api/tailor/earnings/transactions.json';
+import e401 from '../../../assets/mock-api/errors/401.json';
+import e403 from '../../../assets/mock-api/errors/403.json';
+import e404 from '../../../assets/mock-api/errors/404.json';
+import e409 from '../../../assets/mock-api/errors/409.json';
+import e422 from '../../../assets/mock-api/errors/422.json';
+import e500 from '../../../assets/mock-api/errors/500.json';
+import capacityFixture from '../../../assets/mock-data/tailors/tailor-capacity.json';
+import pricingFixture from '../../../assets/mock-data/tailors/tailor-pricing.json';
+import articlesFixture from '../../../assets/mock-data/articles/articles.json';
+import tailorsFixture from '../../../assets/mock-data/tailors/tailors.json';
+import { ApiConfig } from '../api/api.config';
+
+/**
+ * Test helper: an HttpClient stand-in that serves the real mock fixture files,
+ * so specs run the mock data sources exactly as the app does (no latency).
+ */
+export const MOCK_FILES: Record<string, unknown> = {
+  'assets/mock-api/tailor/orders.json': ordersFixture,
+  'assets/mock-api/tailor/me.json': meFixture,
+  'assets/mock-api/tailor/lookups.json': lookupsFixture,
+  'assets/mock-api/tailor/order-measurements.json': measurementsFixture,
+  'assets/mock-api/tailor/notifications.json': notificationsFixture,
+  'assets/mock-api/tailor/earnings/transactions.json': transactionsFixture,
+  'assets/mock-api/errors/401.json': e401,
+  'assets/mock-api/errors/403.json': e403,
+  'assets/mock-api/errors/404.json': e404,
+  'assets/mock-api/errors/409.json': e409,
+  'assets/mock-api/errors/422.json': e422,
+  'assets/mock-api/errors/500.json': e500,
+  'assets/mock-data/tailors/tailor-capacity.json': capacityFixture,
+  'assets/mock-data/tailors/tailor-pricing.json': pricingFixture,
+  'assets/mock-data/articles/articles.json': articlesFixture,
+  'assets/mock-data/tailors/tailors.json': tailorsFixture,
+};
+
+/** Serves the real fixture files, like the dev server does. */
+export const fixtureHttp = {
+  get: (url: string) =>
+    url in MOCK_FILES ? of(structuredClone(MOCK_FILES[url])) : throwError(() => new HttpErrorResponse({ status: 404, statusText: 'Not Found', url })),
+};
+
+export const TEST_API_CONFIG: ApiConfig = { dataSource: 'mock', baseUrl: '/api/v1', mockBaseUrl: 'assets/mock-api', mockLatencyMs: 0, timeoutMs: 20000 };
+
+/** Saves a signed-in session (default: the test tailor, acting as tailor). */
+export function setTestSession(overrides: { roles?: string[]; activeRole?: string | null; userId?: string; expiresAt?: string } = {}): void {
+  localStorage.setItem(
+    'tailor_app_session',
+    JSON.stringify({
+      token: 'mock.token',
+      expiresAt: overrides.expiresAt ?? new Date(Date.now() + 3_600_000).toISOString(),
+      activeRole: overrides.activeRole === undefined ? 'tailor' : overrides.activeRole,
+      user: {
+        id: overrides.userId ?? 'usr_tailor_99999',
+        mobileNumber: '9999999999',
+        countryCode: '+91',
+        name: 'Test',
+        email: '',
+        isProfileComplete: true,
+        createdAt: '2026-10-17T08:00:00Z',
+        roles: overrides.roles ?? ['customer', 'tailor'],
+      },
+    })
+  );
+}
+

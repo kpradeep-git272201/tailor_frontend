@@ -1,0 +1,253 @@
+@use '../../../../shared/styles/page';
+@use '../../../../shared/styles/status';
+
+/* ---------------------------------------------------------------- Filters */
+.order-filters {
+  display: flex;
+  gap: 8px;
+  padding: 2px 16px 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.filter-chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 14px;
+  border: 1.5px solid var(--app-color-border);
+  border-radius: 999px;
+  background: var(--app-color-surface);
+  color: var(--app-color-text-body);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+
+  .filter-count {
+    min-width: 18px;
+    padding: 0 5px;
+    border-radius: 9px;
+    background: var(--app-color-bg);
+    font-size: 11px;
+    line-height: 18px;
+    text-align: center;
+  }
+
+  &.active {
+    border-color: var(--app-color-teal);
+    background: var(--app-color-teal);
+    color: #ffffff;
+
+    .filter-count {
+      background: rgba(255, 255, 255, 0.25);
+    }
+  }
+}
+
+/* ---------------------------------------------------------------- Order card */
+.order-card {
+  padding: 14px 16px;
+}
+
+.order-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--app-color-border-subtle);
+
+  p {
+    margin: 0;
+  }
+}
+
+.order-number {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--app-color-primary);
+}
+
+.order-date {
+  margin-top: 2px !important;
+  font-size: 12px;
+  color: var(--app-color-text-muted);
+}
+
+.order-card-body {
+  display: flex;
+  gap: 12px;
+  padding: 12px 0;
+}
+
+.order-img {
+  width: 72px;
+  height: 72px;
+  flex: none;
+  border-radius: 12px;
+  object-fit: cover;
+  background: var(--app-color-bg);
+}
+
+.order-info {
+  min-width: 0;
+
+  p {
+    margin: 2px 0 0;
+    font-size: 12.5px;
+    color: var(--app-color-text-body);
+  }
+}
+
+.order-title {
+  margin: 0 0 2px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--app-color-text-title);
+}
+
+.order-more {
+  margin-left: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--app-color-text-muted);
+}
+
+.order-tailor {
+  color: var(--app-color-text-subtitle) !important;
+}
+
+.order-facts {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--app-color-bg);
+
+  dt {
+    font-size: 11px;
+    color: var(--app-color-text-muted);
+  }
+
+  dd {
+    margin: 2px 0 0;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--app-color-text-title);
+  }
+}
+
+.pay-warning {
+  color: #7a5410;
+}
+
+.pay-danger {
+  color: #9f1239;
+}
+
+.pay-success {
+  color: var(--app-color-success);
+}
+
+.view-details-btn {
+  width: 100%;
+  height: 40px;
+}
+
+/* ---------------------------------------------------------------- States */
+.orders-state {
+  margin: 32px 24px;
+  text-align: center;
+
+  h2 {
+    margin: 10px 0 6px;
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--app-color-primary);
+  }
+
+  p {
+    margin: 0 0 18px;
+    font-size: 13px;
+    color: var(--app-color-text-muted);
+  }
+}
+
+.state-icon {
+  display: inline-flex;
+  width: 76px;
+  height: 76px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--app-color-teal-tint);
+  color: var(--app-color-teal);
+}
+
+.skeleton-card {
+  padding: 14px 16px;
+}
+
+.sk {
+  display: block;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--app-color-bg) 25%, var(--app-color-border-subtle) 50%, var(--app-color-bg) 75%);
+  background-size: 200% 100%;
+  animation: sk-shimmer 1.2s ease-in-out infinite;
+}
+
+.sk-line {
+  height: 12px;
+  margin: 6px 0;
+
+  &.short {
+    width: 40%;
+  }
+
+  &.mid {
+    width: 65%;
+  }
+}
+
+.sk-row {
+  display: flex;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.sk-img {
+  width: 72px;
+  height: 72px;
+  border-radius: 12px;
+}
+
+.sk-col {
+  flex: 1;
+}
+
+@keyframes sk-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sk {
+    animation: none;
+  }
+}
+
+@media (max-width: 360px) {
+  .order-facts {
+    grid-template-columns: 1fr 1fr;
+  }
+}

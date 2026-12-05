@@ -217,17 +217,21 @@ export function buildOrder(
   const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value));
   const { isDefault, createdAt, updatedAt, ...address } = draft.address;
   const cod = method === 'cod';
+  const status = cod ? 'confirmed' : 'payment_pending';
   return {
     id: meta.id,
     orderNumber: meta.orderNumber,
     userId: meta.userId,
-    status: cod ? 'placed' : 'payment_pending',
+    status,
+    statusHistory: [{ status, at: meta.now }],
     createdAt: meta.now,
+    updatedAt: meta.now,
     items: copy(draft.items),
     tailors: copy(draft.tailors),
     deliveryAddress: copy(address),
     billing: copy(draft.billing),
     estimatedDeliveryDate: draft.estimatedDeliveryDate,
+    deliveredAt: null,
     payment: {
       method,
       methodLabel: meta.paymentLabel,

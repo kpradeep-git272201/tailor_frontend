@@ -1,0 +1,23 @@
+@use '../../../../shared/styles/page';
+@use '../../../../shared/styles/account';
+
+.category-field {
+  margin: 0;
+  padding: 0;
+  border: none;
+
+  legend {
+    margin-bottom: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--app-color-text-muted);
+  }
+}
+
+.submit-btn {
+  width: 100%;
+}
+
+.ticket-number {
+  color: var(--app-color-primary);
+}

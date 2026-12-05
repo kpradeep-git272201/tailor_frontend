@@ -179,4 +179,43 @@ describe('AddressBookPage', () => {
     click('.form-actions .btn-secondary');
     expect(navCtrl.navigateBack).toHaveBeenCalledWith('/bag');
   });
+
+  describe('manage mode (?manage=1, from the Menu)', () => {
+    it('should list the addresses with Default, set default, edit and delete actions instead of selecting', async () => {
+      await open({ manage: '1' });
+      expect(text('.topbar-title')).toBe('Your Addresses');
+      expect(el().querySelector('[data-address="addr_home"] .default-badge')).not.toBeNull();
+      expect(el().querySelector('[data-address="addr_home"] .set-default-btn')).toBeNull();
+      click('[data-address="addr_work"] .set-default-btn');
+      expect(text('.list-message')).toBe('Work address is now your default.');
+      expect(el().querySelector('[data-address="addr_work"] .default-badge')).not.toBeNull();
+      expect(el().querySelector('[data-address="addr_home"] .default-badge')).toBeNull();
+      expect(navCtrl.back).not.toHaveBeenCalled();
+      expect(navCtrl.navigateBack).not.toHaveBeenCalled();
+    });
+
+    it('should delete an address only after confirming', async () => {
+      await open({ manage: '1' });
+      click('[data-address="addr_work"] .delete-btn');
+      expect(el().querySelector('app-confirm-dialog')).not.toBeNull();
+      click('app-confirm-dialog .dialog-btn.cancel');
+      expect(el().querySelectorAll('[data-address]')).toHaveLength(2);
+      click('[data-address="addr_work"] .delete-btn');
+      click('app-confirm-dialog .dialog-btn.confirm');
+      expect([...el().querySelectorAll<HTMLElement>('[data-address]')].map((a) => a.dataset['address'])).toEqual(['addr_home']);
+      expect(text('.list-message')).toBe('Address deleted.');
+    });
+
+    it('should stay on the list after saving an edit, and go back to the Menu', async () => {
+      await open({ manage: '1' });
+      click('[data-address="addr_work"] .edit-btn');
+      type('line1', 'Office 5, Sky Tower');
+      click('.form-actions .btn-primary');
+      expect(el().querySelector('.address-form')).toBeNull();
+      expect(text('.list-message')).toBe('Address saved.');
+      expect(all('[data-address="addr_work"] .saved-line')[0]).toContain('Office 5');
+      click('.back-btn');
+      expect(navCtrl.navigateBack).toHaveBeenCalledWith('/account');
+    });
+  });
 });

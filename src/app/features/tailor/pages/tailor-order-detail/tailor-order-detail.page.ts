@@ -1,0 +1,160 @@
+import { Component, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { DatePipe, DecimalPipe } from '@angular/common';
+import { ActivatedRoute } from '@angular/router';
+import { IonContent, IonRouterOutlet, NavController } from '@ionic/angular';
+import { Subject, catchError, merge, of, startWith } from 'rxjs';
+import { ApiError, errorMessage } from '../../../../core/api/api.models';
+import {
+  RejectTailorOrderRequest,
+  ScheduleTrialRequest,
+  TailorProgressStatus,
+} from '../../../../core/models/tailor-portal.models';
+import { TailorAccountService } from '../../../../core/services/tailor-account.service';
+import { TailorOrderService } from '../../../../core/services/tailor-order.service';
+import { toLocalDateString } from '../../../../core/utils/delivery-schedule.utils';
+import { LOADING, dataOf, loadOnEach } from '../../../../core/utils/load-state.utils';
+import {
+  PROGRESS_LABEL,
+  PROGRESS_TRANSITIONS,
+  TAILOR_STATUS_INFO,
+  TRIAL_STATUSES,
+  dueLabel,
+  isOverdue,
+  itemCount,
+} from '../../../../core/utils/tailor-order.utils';
+import { AppIconComponent } from '../../../../shared/components/app-icon/app-icon.component';
+import { ConfirmDialogComponent } from '../../../../shared/components/confirm-dialog/confirm-dialog.component';
+import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
+import { RejectSheetComponent } from '../../components/reject-sheet.component';
+import { TrialSheetComponent } from '../../components/trial-sheet.component';
+
+const PROGRESS_CONFIRM: Record<TailorProgressStatus, string> = {
+  in_progress: 'The customer will see that stitching has started.',
+  ready: 'The customer will see that the order is ready for delivery.',
+  out_for_delivery: 'The customer will see that the order is on its way.',
+  delivered: 'The order is completed and your earning is added to the pending payout.',
+};
+
+/**
+ * Tailor order details — /tailor/orders/:id.
+ * Customer, delivery address, items, the customer's measurements, trial, timeline,
+ * and the next action (accept/decline, start, trial, ready, out for delivery, delivered).
+ */
+@Component({
+  selector: 'app-tailor-order-detail',
+  templateUrl: './tailor-order-detail.page.html',
+  styleUrls: ['./tailor-order-detail.page.scss'],
+  standalone: true,
+  imports: [IonContent, DatePipe, DecimalPipe, AppIconComponent, MoneyPipe, ConfirmDialogComponent, RejectSheetComponent, TrialSheetComponent],
+})
+export class TailorOrderDetailPage {
+  private readonly orders = inject(TailorOrderService);
+  private readonly account = inject(TailorAccountService);
+  private readonly navCtrl = inject(NavController);
+  private readonly outlet = inject(IonRouterOutlet, { optional: true });
+  private readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id') ?? '';
+  private readonly reload$ = new Subject<void>();
+
+  public readonly state = toSignal(
+    loadOnEach(merge(this.reload$, this.orders.changes$).pipe(startWith(null)), () => this.orders.getOrderDetail(this.id)),
+    { initialValue: LOADING }
+  );
+  public readonly detail = computed(() => dataOf(this.state()));
+  public readonly order = computed(() => this.detail()?.order ?? null);
+  public readonly lookups = toSignal(this.account.getLookups().pipe(catchError(() => of(null))), { initialValue: null });
+  public readonly availability = toSignal(this.account.getAvailability().pipe(catchError(() => of(null))), { initialValue: null });
+
+  public readonly today = toLocalDateString(new Date());
+  public readonly status = computed(() => (this.order() ? TAILOR_STATUS_INFO[this.order()!.status] : null));
+  public readonly progress = computed(() => (this.order() ? (PROGRESS_TRANSITIONS[this.order()!.status] ?? []) : []));
+  public readonly canTrial = computed(() => !!this.order() && TRIAL_STATUSES.includes(this.order()!.status));
+  public readonly showContact = computed(() => !!this.order() && !['requested', 'rejected', 'expired', 'cancelled'].includes(this.order()!.status));
+  public readonly due = computed(() => (this.order() ? dueLabel(this.order()!.dueDate, this.today) : ''));
+  public readonly overdue = computed(() => !!this.order() && isOverdue(this.order()!, this.today));
+  public readonly rejectReason = computed(() => {
+    const r = this.order()?.rejection;
+    return r ? (this.lookups()?.rejectReasons.find((x) => x.code === r.reasonCode)?.label ?? r.reasonCode) : null;
+  });
+  public readonly timeline = computed(() =>
+    [...(this.order()?.statusHistory ?? [])].reverse().map((e) => ({ ...e, label: TAILOR_STATUS_INFO[e.status].label }))
+  );
+  public readonly progressLabel = PROGRESS_LABEL;
+
+  public readonly busy = signal(false);
+  public readonly message = signal<{ text: string; error: boolean } | null>(null);
+  public readonly sheet = signal<'reject' | 'trial' | null>(null);
+  public readonly sheetError = signal<ApiError | null>(null);
+  public readonly pendingProgress = signal<TailorProgressStatus | null>(null);
+
+  public count(): number {
+    return this.order() ? itemCount(this.order()!) : 0;
+  }
+
+  public confirmMessage(status: TailorProgressStatus): string {
+    return PROGRESS_CONFIRM[status];
+  }
+
+  public onBack(): void {
+    if (this.outlet?.canGoBack()) this.navCtrl.back();
+    else this.navCtrl.navigateBack('/tailor/orders');
+  }
+
+  public onRetry(): void {
+    this.reload$.next();
+  }
+
+  public onAccept(): void {
+    this.run(this.orders.accept(this.id), 'Order accepted. Start stitching when you are ready.');
+  }
+
+  public onOpenSheet(sheet: 'reject' | 'trial'): void {
+    this.sheetError.set(null);
+    this.sheet.set(sheet);
+  }
+
+  public onDecline(request: RejectTailorOrderRequest): void {
+    this.run(this.orders.reject(this.id, request), 'Order declined.', true);
+  }
+
+  public onScheduleTrial(request: ScheduleTrialRequest): void {
+    this.run(this.orders.scheduleTrial(this.id, request), 'Trial scheduled. The customer can see it in their order.', true);
+  }
+
+  public onAskProgress(status: TailorProgressStatus): void {
+    this.pendingProgress.set(status);
+  }
+
+  public onConfirmProgress(): void {
+    const status = this.pendingProgress();
+    this.pendingProgress.set(null);
+    if (status) this.run(this.orders.reportProgress(this.id, status), `${TAILOR_STATUS_INFO[status].label}. The customer has been updated.`);
+  }
+
+  public onImageError(event: Event): void {
+    const img = event.target as HTMLImageElement;
+    const fallback = 'assets/images/articles/shirt_front.png';
+    if (!img.src.includes(fallback)) img.src = fallback;
+  }
+
+  private run(action: ReturnType<TailorOrderService['accept']>, success: string, inSheet = false): void {
+    if (this.busy()) return;
+    this.busy.set(true);
+    this.message.set(null);
+    action.subscribe({
+      next: () => {
+        this.busy.set(false);
+        this.sheet.set(null);
+        this.message.set({ text: success, error: false });
+      },
+      error: (err) => {
+        this.busy.set(false);
+        if (inSheet && err instanceof ApiError && err.code === 'VALIDATION_FAILED') this.sheetError.set(err);
+        else {
+          this.sheet.set(null);
+          this.message.set({ text: errorMessage(err), error: true });
+        }
+      },
+    });
+  }
+}

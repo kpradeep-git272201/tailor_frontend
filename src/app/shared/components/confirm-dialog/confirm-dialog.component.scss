@@ -1,0 +1,128 @@
+:host {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  font-family: var(--font-body);
+}
+
+.dialog-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.45);
+}
+
+.dialog {
+  position: relative;
+  width: 100%;
+  max-width: 480px;
+  padding: 22px 20px calc(20px + env(safe-area-inset-bottom));
+  border-radius: 20px 20px 0 0;
+  background: var(--app-color-surface);
+  box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.15);
+  animation: dialog-in 0.2s ease-out;
+}
+
+.dialog-title {
+  margin: 0 0 6px;
+  font-family: var(--font-heading);
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--app-color-primary);
+}
+
+.dialog-message {
+  margin: 0 0 16px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--app-color-text-body);
+}
+
+.dialog-field {
+  display: block;
+  margin-bottom: 16px;
+  font-size: 12.5px;
+  color: var(--app-color-text-body);
+
+  input {
+    display: block;
+    width: 100%;
+    height: 44px;
+    margin-top: 6px;
+    padding: 0 12px;
+    border: 1.5px solid var(--app-color-border);
+    border-radius: 10px;
+    font-size: 15px;
+    letter-spacing: 0.08em;
+    background: var(--app-color-surface);
+    color: var(--app-color-text-title);
+
+    &:focus {
+      outline: none;
+      border-color: var(--app-color-teal);
+    }
+  }
+}
+
+.dialog-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.dialog-btn {
+  flex: 1;
+  height: 46px;
+  border-radius: 12px;
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  &.cancel {
+    border: 1.5px solid var(--app-color-teal);
+    background: var(--app-color-surface);
+    color: var(--app-color-teal);
+  }
+
+  &.confirm {
+    border: none;
+    background: var(--app-color-teal);
+    color: #ffffff;
+
+    &.danger {
+      background: var(--app-color-danger);
+    }
+  }
+}
+
+@keyframes dialog-in {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dialog {
+    animation: none;
+  }
+}
+
+@media (min-width: 600px) {
+  :host {
+    align-items: center;
+  }
+
+  .dialog {
+    border-radius: 20px;
+  }
+}

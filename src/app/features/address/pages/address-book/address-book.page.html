@@ -7,7 +7,7 @@
           <polyline points="12 19 5 12 12 5"></polyline>
         </svg>
       </button>
-      <h1 class="topbar-title">{{ formOpen() ? (editingId() ? 'Edit Address' : 'Add Address') : 'Delivery Address' }}</h1>
+      <h1 class="topbar-title">{{ formOpen() ? (editingId() ? 'Edit Address' : 'Add Address') : manage() ? 'Your Addresses' : 'Delivery Address' }}</h1>
     </header>
 
     <!-- Current location -->
@@ -108,14 +108,38 @@
     } @else {
       <!-- Saved addresses -->
       @if (addresses(); as list) {
+        @if (listMessage()) {
+          <p class="notice list-message" role="status">{{ listMessage() }}</p>
+        }
         @if (list.length) {
           <section class="address-list" aria-label="Saved addresses">
             @for (a of list; track a.id) {
-              <article class="card saved-address" [class.selected]="selected()?.id === a.id">
+              <article class="card saved-address" [class.selected]="!manage() && selected()?.id === a.id" [class.managed]="manage()" [attr.data-address]="a.id">
+                @if (manage()) {
+                  <div class="saved-select manage-body">
+                    <span class="saved-text">
+                      <span class="saved-head"><span class="saved-label">{{ labelText(a) }}</span> <strong>{{ a.recipientName }}</strong>
+                        @if (a.isDefault) { <span class="default-badge">Default</span> }
+                      </span>
+                      @for (line of addressLines(a); track $index) {
+                        <span class="saved-line">{{ line }}</span>
+                      }
+                    </span>
+                  </div>
+                  <div class="manage-actions">
+                    @if (!a.isDefault) {
+                      <button type="button" class="link-btn set-default-btn" (click)="onSetDefault(a)">Set as default</button>
+                    }
+                    <button type="button" class="link-btn edit-btn" (click)="onEdit(a)" [attr.aria-label]="'Edit ' + labelText(a) + ' address'">Edit</button>
+                    <button type="button" class="link-btn danger delete-btn" (click)="onAskDelete(a)" [attr.aria-label]="'Delete ' + labelText(a) + ' address'">Delete</button>
+                  </div>
+                } @else {
                 <button type="button" class="saved-select" (click)="onSelect(a)" [attr.aria-pressed]="selected()?.id === a.id" [attr.aria-label]="'Deliver to ' + labelText(a) + ' address'">
                   <span class="radio" aria-hidden="true"></span>
                   <span class="saved-text">
-                    <span class="saved-head"><span class="saved-label">{{ labelText(a) }}</span> <strong>{{ a.recipientName }}</strong></span>
+                    <span class="saved-head"><span class="saved-label">{{ labelText(a) }}</span> <strong>{{ a.recipientName }}</strong>
+                      @if (a.isDefault) { <span class="default-badge">Default</span> }
+                    </span>
                     @for (line of addressLines(a); track $index) {
                       <span class="saved-line">{{ line }}</span>
                     }
@@ -125,6 +149,7 @@
                   </span>
                 </button>
                 <button type="button" class="link-btn" (click)="onEdit(a)" [attr.aria-label]="'Edit ' + labelText(a) + ' address'">Edit</button>
+                }
               </article>
             }
           </section>
@@ -141,3 +166,14 @@
     }
   </div>
 </ion-content>
+
+@if (pendingDelete(); as p) {
+  <app-confirm-dialog
+    title="Delete address?"
+    [message]="labelText(p) + ' address of ' + p.recipientName + ' will be deleted. This cannot be undone.'"
+    confirmLabel="Delete"
+    [danger]="true"
+    (confirmed)="onConfirmDelete()"
+    (cancelled)="onCancelDelete()"
+  />
+}

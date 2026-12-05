@@ -1,0 +1,18 @@
+{
+  "success": false,
+  "status": 422,
+  "message": "Some details are not valid.",
+  "error": {
+    "code": "VALIDATION_FAILED",
+    "details": [
+      {
+        "field": "stitchingPriceMinor",
+        "message": "Enter a price between ₹100 and ₹50,000"
+      }
+    ]
+  },
+  "meta": {
+    "requestId": "req_fixture_error_422",
+    "timestamp": "2026-12-05T08:00:00Z"
+  }
+}

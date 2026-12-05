@@ -1,18 +1,37 @@
 {
-  "testMobileNumber": "9999999999",
   "countryCode": "+91",
   "testOtp": "123456",
   "otpResendCooldownSeconds": 30,
-
+  "otpExpiresInSeconds": 300,
   "mockSessionDurationSeconds": 86400,
-  "mockUser": {
-    "id": "usr_tailor_99999",
-    "mobileNumber": "9999999999",
-    "countryCode": "+91",
-    "name": "Test Customer",
-    "email": "customer.test@tailorapp.local",
-    "isProfileComplete": false,
-    "createdAt": "2026-10-17T08:00:00Z"
-  },
-  "mockAuthToken": "mock-dev-session-token-9999999999"
+  "accounts": [
+    {
+      "mobileNumber": "9999999999",
+      "user": {
+        "id": "usr_tailor_99999",
+        "mobileNumber": "9999999999",
+        "countryCode": "+91",
+        "name": "Test Customer",
+        "email": "customer.test@tailorapp.local",
+        "photoUrl": null,
+        "roles": ["customer", "tailor"],
+        "isProfileComplete": false,
+        "createdAt": "2026-10-17T08:00:00Z"
+      }
+    },
+    {
+      "mobileNumber": "8888888888",
+      "user": {
+        "id": "usr_customer_88888",
+        "mobileNumber": "8888888888",
+        "countryCode": "+91",
+        "name": "Priya Sharma",
+        "email": "priya.test@tailorapp.local",
+        "photoUrl": null,
+        "roles": ["customer"],
+        "isProfileComplete": true,
+        "createdAt": "2026-11-02T09:30:00Z"
+      }
+    }
+  ]
 }

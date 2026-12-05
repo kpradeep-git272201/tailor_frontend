@@ -14,8 +14,11 @@ describe('OrderConfirmationPage', () => {
     id: 'ord_7f3k9q2m-1111-4222-8333-444455556666',
     orderNumber: 'TA-7F3K9Q2M',
     userId: 'usr_1',
-    status: 'placed',
+    status: 'confirmed',
+    statusHistory: [{ status: 'confirmed', at: '2026-12-05T10:00:00.000Z' }],
     createdAt: '2026-12-05T10:00:00.000Z',
+    updatedAt: '2026-12-05T10:00:00.000Z',
+    deliveredAt: null,
     items: [{
       cartItemId: 'c1', fabricId: 'f1', fabricName: 'Cotton Fabric', categoryName: 'Cotton', variantId: 'v1', colorName: 'Mint', articleId: 'art_shirt',
       articleName: 'Shirt', image: '', quantity: 2, fabricUnitPrice: 499, fabricTotal: 998, stitchingUnitPrice: 300, stitchingPriceSource: 'tailor',
@@ -39,7 +42,7 @@ describe('OrderConfirmationPage', () => {
 
   function open(order: Order | null) {
     TestBed.resetTestingModule();
-    const navCtrl = { navigateRoot: vi.fn() };
+    const navCtrl = { navigateRoot: vi.fn(), navigateForward: vi.fn() };
     const getOrder = vi.fn(() => of(order));
     TestBed.configureTestingModule({
       imports: [OrderConfirmationPage],
@@ -71,6 +74,13 @@ describe('OrderConfirmationPage', () => {
     (el.querySelector('.continue-btn') as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(navCtrl.navigateRoot).toHaveBeenCalledWith('/home');
+  });
+
+  it('should open the order in My Orders', () => {
+    const { el, navCtrl, fixture } = open(cod);
+    (el.querySelector('.view-order-btn') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(navCtrl.navigateForward).toHaveBeenCalledWith(['/orders', cod.id]);
   });
 
   it('should show an online order as payment pending, never as paid', () => {

@@ -1,0 +1,138 @@
+@use '../../../../shared/styles/page';
+
+.role-page {
+  display: flex;
+  flex-direction: column;
+  padding: 0 0 32px;
+}
+
+.role-hero {
+  padding: 56px 24px 28px;
+  background: var(--app-color-primary);
+  color: #fff;
+  border-radius: 0 0 28px 28px;
+
+  .eyebrow {
+    margin: 0 0 6px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--app-color-teal-on-dark);
+  }
+
+  .role-title {
+    margin: 0;
+    font-family: var(--font-heading);
+    font-size: 26px;
+    line-height: 1.2;
+  }
+
+  .role-sub {
+    margin: 8px 0 0;
+    font-size: 13.5px;
+    color: #c7d4e2;
+  }
+}
+
+.role-options {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: -18px 16px 0;
+}
+
+.role-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 18px 16px;
+  border: 1.5px solid transparent;
+  border-radius: 18px;
+  background: var(--app-color-surface);
+  box-shadow: 0 8px 24px rgba(20, 43, 74, 0.1);
+  text-align: left;
+  font-family: var(--font-body);
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.15s ease;
+
+  &:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+
+  &:focus-visible {
+    outline: 3px solid rgba(var(--app-color-teal-rgb), 0.4);
+    outline-offset: 2px;
+  }
+
+  &.current {
+    border-color: var(--app-color-teal);
+  }
+
+  &.unavailable {
+    cursor: not-allowed;
+    opacity: 0.6;
+    box-shadow: none;
+  }
+}
+
+.role-icon {
+  flex-shrink: 0;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--app-color-teal-tint);
+  color: var(--app-color-teal);
+
+  &.tailor {
+    background: var(--app-color-marigold-tint);
+    color: #9a6a12;
+  }
+}
+
+.role-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.role-card-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--app-color-primary);
+}
+
+.role-card-desc {
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--app-color-text-muted);
+}
+
+.role-current {
+  align-self: flex-start;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--app-color-teal-tint);
+  color: var(--app-color-teal);
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.role-chevron {
+  color: var(--app-color-text-light);
+}
+
+.role-error {
+  margin-top: 16px;
+}
+
+.another-number {
+  align-self: center;
+  margin-top: 22px;
+}

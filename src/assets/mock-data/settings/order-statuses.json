@@ -1,0 +1,28 @@
+{
+  "statuses": [
+    { "id": "payment_pending", "label": "Payment Pending", "description": "Your order is saved and waiting for online payment.", "category": "active", "tone": "warning", "step": 0, "optional": true, "customerCancellable": true },
+    { "id": "confirmed", "label": "Confirmed", "description": "Your order is confirmed and sent to your tailor.", "category": "active", "tone": "info", "step": 1, "optional": false, "customerCancellable": true },
+    { "id": "processing", "label": "Processing", "description": "Your tailor is preparing the fabric and measurements.", "category": "active", "tone": "info", "step": 2, "optional": false, "customerCancellable": true },
+    { "id": "stitching", "label": "Stitching", "description": "Your garments are being stitched.", "category": "active", "tone": "progress", "step": 3, "optional": false, "customerCancellable": false },
+    { "id": "trial", "label": "Trial", "description": "Your garments are ready for a fitting trial.", "category": "active", "tone": "progress", "step": 4, "optional": true, "customerCancellable": false },
+    { "id": "ready", "label": "Ready for Delivery", "description": "Your garments are finished and packed.", "category": "active", "tone": "progress", "step": 5, "optional": false, "customerCancellable": false },
+    { "id": "out_for_delivery", "label": "Out for Delivery", "description": "Your order is on its way to you.", "category": "active", "tone": "progress", "step": 6, "optional": true, "customerCancellable": false },
+    { "id": "delivered", "label": "Delivered", "description": "Your order has been delivered.", "category": "history", "tone": "success", "step": 7, "optional": false, "customerCancellable": false },
+    { "id": "completed", "label": "Completed", "description": "Your order is complete.", "category": "history", "tone": "success", "step": 8, "optional": true, "customerCancellable": false },
+    { "id": "cancelled", "label": "Cancelled", "description": "This order was cancelled.", "category": "cancelled", "tone": "danger", "step": null, "optional": false, "customerCancellable": false }
+  ],
+  "categories": [
+    { "id": "active", "label": "Active", "emptyTitle": "No active orders", "emptyMessage": "Orders being stitched or on their way will show here." },
+    { "id": "history", "label": "History", "emptyTitle": "No past orders", "emptyMessage": "Delivered orders will show here." },
+    { "id": "cancelled", "label": "Cancelled", "emptyTitle": "No cancelled orders", "emptyMessage": "Orders you cancel will show here." }
+  ],
+  "paymentStatuses": [
+    { "id": "cod_due", "label": "Pay on delivery", "tone": "info" },
+    { "id": "awaiting_payment", "label": "Payment pending", "tone": "warning" },
+    { "id": "paid", "label": "Paid", "tone": "success" },
+    { "id": "failed", "label": "Payment failed", "tone": "danger" },
+    { "id": "not_due", "label": "No payment due", "tone": "info" },
+    { "id": "refund_pending", "label": "Refund pending", "tone": "warning" },
+    { "id": "refunded", "label": "Refunded", "tone": "success" }
+  ]
+}

@@ -1,0 +1,60 @@
+<ion-content [fullscreen]="true" class="page-ion-content">
+  <div class="page-viewport">
+    <header class="page-topbar">
+      <button type="button" class="back-btn" (click)="onBack()" aria-label="Go back"><app-icon name="back" [size]="22" /></button>
+      <h1 class="topbar-title">Payment Methods</h1>
+    </header>
+
+    @if (isLoading()) {
+      <p class="loading" role="status"><span class="spinner" aria-hidden="true"></span> Loading payments…</p>
+    } @else if (loadFailed()) {
+      <section class="state-block" role="alert">
+        <h2>Couldn't load payment details</h2>
+        <p>Please check your connection and try again.</p>
+        <button type="button" class="btn-primary retry-btn" (click)="onRetry()">Try Again</button>
+      </section>
+    } @else {
+      <h2 class="group-title">Available options</h2>
+      <ul class="row-list">
+        @for (m of methods(); track m.id) {
+          <li class="method-row" [attr.data-method]="m.id">
+            <span class="row-icon"><app-icon [name]="m.id === 'cod' ? 'bag' : 'card'" /></span>
+            <span class="row-text">
+              <span class="row-title">{{ m.label }}</span>
+              <span class="row-sub method-desc">{{ m.description }}</span>
+            </span>
+            <span class="status-pill plain method-state" [class]="m.isEnabled && (m.id === 'cod' || gatewayReady()) ? 'tone-success' : 'tone-warning'">
+              {{ !m.isEnabled ? 'Unavailable' : m.id !== 'cod' && !gatewayReady() ? 'Not connected yet' : 'Available' }}
+            </span>
+          </li>
+        }
+      </ul>
+      @if (!gatewayReady()) {
+        <p class="notice warn gateway-note">Online payment is not connected yet. Online orders are saved as payment pending and no money is taken. No card or UPI details are stored in the app.</p>
+      }
+
+      <h2 class="group-title">Transaction history</h2>
+      @for (t of transactions(); track t.id) {
+        <button type="button" class="card txn" (click)="onOpenOrder(t.id)" [attr.data-order-id]="t.id" [attr.aria-label]="'Order ' + t.orderNumber + ', ' + t.statusLabel">
+          <span class="txn-main">
+            <span class="txn-order">Order {{ t.orderNumber }}</span>
+            <span class="txn-meta">{{ t.method }} · {{ t.at | date: 'd MMM y, h:mm a' }}</span>
+            @if (t.reference) {
+              <span class="txn-meta">Ref: {{ t.reference }}</span>
+            }
+          </span>
+          <span class="txn-side">
+            <span class="txn-amount">₹{{ t.amount | number }}</span>
+            <span class="status-pill plain txn-status" [class]="'tone-' + t.tone">{{ t.statusLabel }}</span>
+          </span>
+        </button>
+      } @empty {
+        <section class="state-block empty-txn">
+          <span class="state-icon"><app-icon name="card" [size]="32" /></span>
+          <h2>No transactions yet</h2>
+          <p>Payments for your orders will show here.</p>
+        </section>
+      }
+    }
+  </div>
+</ion-content>

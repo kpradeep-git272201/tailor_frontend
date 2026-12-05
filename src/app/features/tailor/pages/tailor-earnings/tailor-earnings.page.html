@@ -1,0 +1,101 @@
+<ion-content [fullscreen]="true" class="page-ion-content">
+  <div class="page-viewport">
+    <header class="page-topbar">
+      <h1 class="topbar-title">Earnings</h1>
+    </header>
+
+    @switch (summary().status) {
+      @case ('loading') {
+        <p class="loading" role="status"><span class="spinner" aria-hidden="true"></span> Loading earnings…</p>
+      }
+      @case ('error') {
+        <section class="state-block" role="alert">
+          <span class="state-icon"><app-icon name="alert" [size]="26" /></span>
+          <h2>Couldn't load your earnings</h2>
+          <p>{{ $any(summary()).message }}</p>
+          <button type="button" class="btn-primary retry-btn" (click)="onRetry()">Try again</button>
+        </section>
+      }
+    }
+
+    @if (summaryData(); as s) {
+      <section class="earn-hero">
+        <p class="hero-label">Earned this month</p>
+        <p class="hero-value month-earned">{{ s.thisMonthNetMinor | money }}</p>
+        <p class="hero-sub">Today {{ s.todayNetMinor | money }} · {{ s.completedOrders }} completed {{ s.completedOrders === 1 ? 'order' : 'orders' }}</p>
+      </section>
+      <section class="t-tiles">
+        <div class="t-tile warn static">
+          <span class="t-tile-icon"><app-icon name="clock" [size]="18" /></span>
+          <span class="t-tile-value pending-amount">{{ s.pendingMinor | money }}</span>
+          <span class="t-tile-label">Pending payout</span>
+        </div>
+        <div class="t-tile static">
+          <span class="t-tile-icon"><app-icon name="check" [size]="18" /></span>
+          <span class="t-tile-value paid-amount">{{ s.paidOutMinor | money }}</span>
+          <span class="t-tile-label">Paid out</span>
+        </div>
+        <div class="t-tile static">
+          <span class="t-tile-icon"><app-icon name="trend" [size]="18" /></span>
+          <span class="t-tile-value">{{ s.lifetimeNetMinor | money }}</span>
+          <span class="t-tile-label">Lifetime earnings</span>
+        </div>
+        <div class="t-tile static">
+          <span class="t-tile-icon"><app-icon name="wallet" [size]="18" /></span>
+          <span class="t-tile-value small">{{ s.lastPayout ? (s.lastPayout.amountMinor | money) : '—' }}</span>
+          <span class="t-tile-label">{{ s.lastPayout ? 'Last payout ' + (s.lastPayout.paidAt | date: 'd MMM') : 'No payouts yet' }}</span>
+        </div>
+      </section>
+      @if (payoutMethod(); as p) {
+        <p class="notice payout-note">Payouts go to {{ p.bankName ?? 'UPI' }} {{ p.maskedAccount }} ({{ p.holderName }}). Earnings are after the platform fee.</p>
+      }
+    }
+
+    <section class="t-section" aria-labelledby="txn-title">
+      <div class="t-section-head"><h2 id="txn-title">Transaction history</h2></div>
+      <div class="chips txn-filters" role="tablist">
+        @for (f of filters; track f.id) {
+          <button type="button" role="tab" class="chip" [class.active]="filter() === f.id" [attr.aria-selected]="filter() === f.id"
+            [attr.data-filter]="f.id" (click)="onFilter(f.id)">{{ f.label }}</button>
+        }
+      </div>
+      @switch (txns().status) {
+        @case ('loading') {
+          <p class="loading small" role="status"><span class="spinner" aria-hidden="true"></span> Loading…</p>
+        }
+        @case ('error') {
+          <p class="notice error" role="alert">{{ $any(txns()).message }} <button type="button" class="link-btn" (click)="onRetry()">Retry</button></p>
+        }
+        @case ('ready') {
+          <div class="row-list txn-list">
+            @for (t of $any(txns()).items; track t.id) {
+              <div class="txn" [attr.data-txn]="t.id" [attr.data-type]="t.type">
+                <span class="row-icon" [class.payout]="t.type === 'payout'"><app-icon [name]="t.type === 'payout' ? 'wallet' : 'scissors'" [size]="18" /></span>
+                <span class="row-text">
+                  <span class="row-title">{{ t.type === 'payout' ? 'Payout to bank' : 'Order ' + t.orderNumber }}</span>
+                  <span class="row-sub">
+                    {{ t.createdAt | date: 'd MMM y' }}
+                    @if (t.type === 'order_earning') { · {{ t.grossMinor | money }} − fee {{ t.platformFeeMinor | money }} }
+                    @if (t.payoutReference) { · {{ t.payoutReference }} }
+                  </span>
+                </span>
+                <span class="txn-right">
+                  <strong class="txn-amount" [class.out]="t.type === 'payout'">{{ t.type === 'payout' ? '−' : '+' }}{{ t.netMinor | money }}</strong>
+                  <span class="txn-status status-{{ t.status }}">{{ statusLabel(t) }}</span>
+                </span>
+              </div>
+            } @empty {
+              <p class="t-empty empty-txn">No transactions yet. Earnings appear when you deliver orders.</p>
+            }
+          </div>
+          @if ($any(txns()).pagination.hasNext) {
+            <button type="button" class="btn-secondary load-more" (click)="onLoadMore()">Load more</button>
+          }
+        }
+      }
+    </section>
+    <div class="t-bottom-spacer"></div>
+  </div>
+</ion-content>
+
+<app-tailor-tab-bar active="earnings" />

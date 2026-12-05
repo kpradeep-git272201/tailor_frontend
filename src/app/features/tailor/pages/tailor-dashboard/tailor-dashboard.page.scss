@@ -1,0 +1,232 @@
+@use '../../../../shared/styles/page';
+@use '../../../../shared/styles/account';
+@use '../../../../shared/styles/tailor';
+
+.welcome {
+  margin: 0 0 16px;
+  padding: 22px 18px 16px;
+  border-radius: 0 0 26px 26px;
+  background: linear-gradient(150deg, var(--app-color-primary) 0%, #1f3d63 100%);
+  color: #fff;
+}
+
+.welcome-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  .avatar {
+    border: 2px solid rgba(255, 255, 255, 0.5);
+  }
+}
+
+.welcome-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.welcome-greeting {
+  margin: 0;
+  font-size: 13px;
+  color: #c7d4e2;
+}
+
+.welcome-name {
+  margin: 2px 0;
+  font-family: var(--font-heading);
+  font-size: 22px;
+  line-height: 1.2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.welcome-meta {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  font-size: 12px;
+  color: var(--app-color-marigold);
+}
+
+.bell-btn {
+  position: relative;
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.bell-badge {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--app-color-marigold);
+  color: var(--app-color-primary);
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 16px;
+}
+
+.online-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(45, 212, 191, 0.14);
+
+  &.offline {
+    background: rgba(255, 255, 255, 0.08);
+
+    .online-dot {
+      background: #8da2b5;
+      box-shadow: none;
+    }
+  }
+}
+
+.online-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--app-color-teal-on-dark);
+  box-shadow: 0 0 0 4px rgba(45, 212, 191, 0.25);
+}
+
+.online-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  font-size: 12px;
+  color: #c7d4e2;
+
+  strong {
+    font-size: 14px;
+    color: #fff;
+  }
+}
+
+.dash-message {
+  margin-top: -4px;
+}
+
+.earnings-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  padding: 16px;
+  border: none;
+  border-radius: 18px;
+  background: var(--app-color-surface);
+  box-shadow: var(--app-shadow-card);
+  text-align: left;
+  font-family: var(--font-body);
+  cursor: pointer;
+}
+
+.earn-main {
+  display: flex;
+  flex-direction: column;
+}
+
+.earn-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--app-color-text-muted);
+}
+
+.earn-value {
+  font-size: 26px;
+  font-weight: 800;
+  color: var(--app-color-teal);
+}
+
+.earn-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--app-color-border-subtle);
+
+  span {
+    display: flex;
+    flex-direction: column;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--app-color-primary);
+  }
+
+  em {
+    font-style: normal;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--app-color-text-muted);
+  }
+}
+
+.deadline-row.overdue .row-sub {
+  color: var(--app-color-danger);
+  font-weight: 600;
+}
+
+.deadline-date {
+  width: 40px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 4px 0;
+  border-radius: 10px;
+  background: var(--app-color-bg);
+  color: var(--app-color-primary);
+  font-size: 10.5px;
+  text-transform: uppercase;
+
+  strong {
+    font-size: 16px;
+    line-height: 1.1;
+  }
+}
+
+.quick-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.quick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 14px;
+  background: var(--app-color-surface);
+  box-shadow: var(--app-shadow-card);
+  color: var(--app-color-primary);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+
+  app-icon {
+    color: var(--app-color-teal);
+  }
+}

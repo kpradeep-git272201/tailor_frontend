@@ -1,0 +1,89 @@
+@use '../../../../shared/styles/page';
+@use '../../../../shared/styles/account';
+
+.complaint-text {
+  margin-bottom: 12px !important;
+  font-size: 13px;
+  color: var(--app-color-text-body);
+}
+
+.raise-btn {
+  width: 100%;
+}
+
+.ticket-status {
+  flex: none;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--app-color-teal-tint);
+  color: var(--app-color-teal);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.faq-group {
+  padding: 6px 16px;
+}
+
+.faq-category {
+  margin: 8px 0 2px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--app-color-text-muted);
+}
+
+.faq {
+  border-top: 1px solid var(--app-color-border-subtle);
+
+  &:first-of-type {
+    border-top: none;
+  }
+
+  summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 0;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--app-color-text-title);
+    cursor: pointer;
+    list-style: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    &::after {
+      content: '+';
+      flex: none;
+      font-size: 18px;
+      font-weight: 500;
+      color: var(--app-color-teal);
+    }
+  }
+
+  &[open] summary::after {
+    content: '−';
+  }
+
+  p {
+    margin: 0 0 12px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--app-color-text-body);
+  }
+}
+
+a.row-btn {
+  text-decoration: none;
+}
+
+.contact-hours {
+  margin: -4px 20px 16px;
+  font-size: 12px;
+  color: var(--app-color-text-muted);
+}

@@ -1,0 +1,30 @@
+[
+  {
+    "id": "privacy",
+    "title": "Privacy Policy",
+    "version": "draft-1",
+    "lastUpdated": "2026-12-05",
+    "sections": [
+      { "heading": "What we collect", "body": "Your name, mobile number, email address and profile photo; your delivery addresses; the measurements you save; your orders and payment method; and your app preferences." },
+      { "heading": "Your location", "body": "We ask for your device location only when you have no saved address or when you tap Use my current location. It is used to fill in your address and to measure the distance to tailors. To look up the address, only the latitude and longitude are sent to the address lookup service." },
+      { "heading": "How we use your information", "body": "To take and deliver your orders, to share the details a tailor needs (your name, measurements, articles and delivery date) with the tailor you choose, to send you order updates, and to answer your support requests." },
+      { "heading": "Where it is stored", "body": "In this version of the app, your profile changes, addresses, measurements, orders, preferences and support requests are stored on this device." },
+      { "heading": "Your choices", "body": "You can edit your profile, addresses and measurements at any time, turn order update categories on or off in Settings, and delete your account from Privacy & Legal." },
+      { "heading": "Contact", "body": "For privacy questions, use Help & Support in the app." }
+    ]
+  },
+  {
+    "id": "terms",
+    "title": "Terms & Conditions",
+    "version": "draft-1",
+    "lastUpdated": "2026-12-05",
+    "sections": [
+      { "heading": "Using the app", "body": "The app lets you choose fabrics and articles, book a tailor and place stitching orders. You must give correct contact, address and measurement details." },
+      { "heading": "Prices", "body": "The prices shown in your bag and on the order review include fabric, stitching, delivery and handling. The total you confirm is the amount of the order." },
+      { "heading": "Delivery dates", "body": "Delivery dates are tentative estimates based on your tailor's schedule and may change. Your tailor will update the date if needed." },
+      { "heading": "Cancellations", "body": "You can cancel an order until stitching starts. After that the order cannot be cancelled in the app; contact Help & Support." },
+      { "heading": "Payments", "body": "Cash on Delivery is paid when the order is delivered. Online payment will be available once a payment provider is connected." },
+      { "heading": "Fit and alterations", "body": "Garments are stitched to the measurements you provide. If something does not fit, raise a complaint from Help & Support with your order." }
+    ]
+  }
+]

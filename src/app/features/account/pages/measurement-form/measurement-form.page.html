@@ -1,0 +1,72 @@
+<ion-content [fullscreen]="true" class="page-ion-content">
+  <div class="page-viewport">
+    <header class="page-topbar">
+      <button type="button" class="back-btn" (click)="onBack()" aria-label="Go back"><app-icon name="back" [size]="22" /></button>
+      <h1 class="topbar-title">{{ template() ? (editingId() ? 'Edit ' : 'Add ') + template()!.articleName + ' Measurements' : 'Measurements' }}</h1>
+    </header>
+
+    @switch (state()) {
+      @case ('loading') {
+        <p class="loading" role="status"><span class="spinner" aria-hidden="true"></span> Loading…</p>
+      }
+      @case ('error') {
+        <section class="state-block" role="alert">
+          <h2>Couldn't load the measurement fields</h2>
+          <p>Please go back and try again.</p>
+        </section>
+      }
+      @case ('not_found') {
+        <section class="state-block" role="alert">
+          <h2>Measurements not found</h2>
+          <p>They may have been deleted.</p>
+          <button type="button" class="btn-primary" (click)="onBack()">Back</button>
+        </section>
+      }
+      @default {
+        <form class="card account-section account-form" (submit)="$event.preventDefault(); onSave()" novalidate>
+          <label class="field">
+            <span>Name of this set</span>
+            <input type="text" [formControl]="nameControl" maxlength="40" placeholder="e.g. Me, Dad, Slim fit" [attr.aria-invalid]="!!error('name')" class="name-input" />
+            @if (error('name'); as e) { <small class="field-error">{{ e }}</small> }
+          </label>
+
+          <div class="unit-row">
+            <span class="unit-label" id="unit-label">Unit</span>
+            <div class="chips" role="radiogroup" aria-labelledby="unit-label">
+              <button type="button" role="radio" class="chip" [class.active]="unit() === 'in'" [attr.aria-checked]="unit() === 'in'" (click)="onSelectUnit('in')" data-unit="in">Inches</button>
+              <button type="button" role="radio" class="chip" [class.active]="unit() === 'cm'" [attr.aria-checked]="unit() === 'cm'" (click)="onSelectUnit('cm')" data-unit="cm">Centimetres</button>
+            </div>
+          </div>
+
+          <div class="measure-grid">
+            @for (f of template()!.fields; track f.id) {
+              <label class="field measure-field" [attr.data-field]="f.id">
+                <span>{{ f.label }} <em>{{ f.required ? '' : '(optional)' }}</em></span>
+                <div class="unit-input">
+                  <input type="number" inputmode="decimal" step="0.1" [formControl]="values.controls[f.id]" [attr.aria-invalid]="!!error(f.id)" [attr.aria-describedby]="'hint-' + f.id" />
+                  <span class="unit-suffix">{{ unitLabel() }}</span>
+                </div>
+                <small class="field-hint" [id]="'hint-' + f.id">{{ f.hint }} ({{ range(f) }})</small>
+                @if (error(f.id); as e) { <small class="field-error">{{ e }}</small> }
+              </label>
+            }
+          </div>
+
+          <label class="field">
+            <span>Notes for the tailor <em>(optional)</em></span>
+            <textarea [formControl]="notesControl" maxlength="300" placeholder="e.g. Prefer a relaxed fit" [attr.aria-invalid]="!!error('notes')"></textarea>
+            @if (error('notes'); as e) { <small class="field-error">{{ e }}</small> }
+          </label>
+
+          @if (saveError()) {
+            <p class="notice error save-error" role="alert">{{ saveError() }}</p>
+          }
+          <div class="form-actions">
+            <button type="button" class="btn-secondary" (click)="onBack()">Cancel</button>
+            <button type="submit" class="btn-primary save-btn" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save' }}</button>
+          </div>
+        </form>
+      }
+    }
+  </div>
+</ion-content>

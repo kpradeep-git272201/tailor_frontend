@@ -1,0 +1,13 @@
+{
+  "defaultLanguage": "en",
+  "languages": [
+    { "code": "en", "label": "English", "nativeLabel": "English", "isAvailable": true },
+    { "code": "hi", "label": "Hindi", "nativeLabel": "हिन्दी", "isAvailable": false }
+  ],
+  "notificationCategories": [
+    { "id": "order", "label": "Order updates", "description": "Order confirmed, payment, processing, stitching, ready and cancellations." },
+    { "id": "tailor", "label": "Tailor assignment", "description": "When a tailor is assigned to your order." },
+    { "id": "trial", "label": "Trial reminders", "description": "When your garments are ready for a fitting trial." },
+    { "id": "delivery", "label": "Delivery updates", "description": "Out for delivery and delivered." }
+  ]
+}

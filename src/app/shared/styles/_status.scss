@@ -1,0 +1,48 @@
+// Order and payment status pills (My Orders, Order Details). Tones come from settings/order-statuses.json.
+// Use with `@use '.../shared/styles/status';`.
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+  background: var(--app-color-teal-tint);
+  color: var(--app-color-teal);
+
+  &::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  &.tone-progress {
+    background: rgba(var(--app-color-primary-rgb), 0.08);
+    color: var(--app-color-primary);
+  }
+
+  &.tone-warning {
+    background: var(--app-color-marigold-tint);
+    color: #7a5410;
+  }
+
+  &.tone-success {
+    background: var(--app-color-success-bg);
+    color: var(--app-color-success);
+  }
+
+  &.tone-danger {
+    background: var(--app-color-danger-bg);
+    color: #9f1239;
+  }
+
+  &.plain::before {
+    display: none;
+  }
+}

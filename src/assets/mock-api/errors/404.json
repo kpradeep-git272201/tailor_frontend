@@ -1,0 +1,12 @@
+{
+  "success": false,
+  "status": 404,
+  "message": "We could not find what you were looking for.",
+  "error": {
+    "code": "NOT_FOUND"
+  },
+  "meta": {
+    "requestId": "req_fixture_error_404",
+    "timestamp": "2026-12-05T08:00:00Z"
+  }
+}

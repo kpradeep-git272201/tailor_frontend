@@ -1,0 +1,65 @@
+<ion-content [fullscreen]="true" class="page-ion-content">
+  <div class="page-viewport">
+    <header class="page-topbar">
+      <button type="button" class="back-btn" (click)="onBack()" aria-label="Go back"><app-icon name="back" [size]="22" /></button>
+      <h1 class="topbar-title">My Measurements</h1>
+    </header>
+
+    @if (isLoading()) {
+      <p class="loading" role="status"><span class="spinner" aria-hidden="true"></span> Loading your measurements…</p>
+    } @else if (loadFailed()) {
+      <section class="state-block" role="alert">
+        <h2>Couldn't load measurements</h2>
+        <p>Please check your connection and try again.</p>
+        <button type="button" class="btn-primary retry-btn" (click)="onRetry()">Try Again</button>
+      </section>
+    } @else {
+      <p class="notice intro">Save your measurements once for each article. You can keep several sets, for example for family members.</p>
+      @if (message()) {
+        <p class="notice status-msg" role="status">{{ message() }}</p>
+      }
+      @if (total() === 0) {
+        <section class="state-block empty-measurements">
+          <span class="state-icon"><app-icon name="ruler" [size]="34" /></span>
+          <h2>No measurements saved</h2>
+          <p>Choose an article below to add your first set.</p>
+        </section>
+      }
+
+      @for (g of groups(); track g.template.articleId) {
+        <section class="card account-section article-group" [attr.data-article]="g.template.articleId">
+          <div class="group-head">
+            <h2 class="section-title">{{ g.template.articleName }}</h2>
+            <button type="button" class="link-btn add-set-btn" (click)="onAdd(g.template.articleId)" [attr.aria-label]="'Add ' + g.template.articleName + ' measurements'">
+              <app-icon name="plus" [size]="14" /> Add
+            </button>
+          </div>
+          @for (s of g.sets; track s.profile.id) {
+            <article class="measure-set" [attr.data-set]="s.profile.id">
+              <div class="set-text">
+                <p class="set-name">{{ s.profile.name }}</p>
+                <p class="set-summary">{{ s.summary || 'No values' }}</p>
+                <p class="set-date">Updated {{ s.profile.updatedAt | date: 'd MMM y' }}</p>
+              </div>
+              <button type="button" class="icon-btn edit-set" (click)="onEdit(s.profile)" [attr.aria-label]="'Edit ' + s.profile.name"><app-icon name="edit" [size]="18" /></button>
+              <button type="button" class="icon-btn danger delete-set" (click)="onAskDelete(s.profile)" [attr.aria-label]="'Delete ' + s.profile.name"><app-icon name="trash" [size]="18" /></button>
+            </article>
+          } @empty {
+            <p class="set-empty">No {{ g.template.articleName.toLowerCase() }} measurements yet.</p>
+          }
+        </section>
+      }
+    }
+  </div>
+</ion-content>
+
+@if (pendingDelete(); as p) {
+  <app-confirm-dialog
+    title="Delete measurements?"
+    [message]="'“' + p.name + '” will be deleted. This cannot be undone.'"
+    confirmLabel="Delete"
+    [danger]="true"
+    (confirmed)="onConfirmDelete()"
+    (cancelled)="onCancelDelete()"
+  />
+}

@@ -4,6 +4,7 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { ActivatedRoute } from '@angular/router';
 import { IonContent, IonRouterOutlet, NavController } from '@ionic/angular';
 import { take } from 'rxjs';
+import { ConfirmDialogComponent } from '../../../../shared/components/confirm-dialog/confirm-dialog.component';
 import {
   Address,
   AddressLabel,
@@ -51,14 +52,16 @@ const DETECTION_MESSAGE: Partial<Record<LocationDetection['status'], string>> = 
  * Lists the saved addresses (tap to deliver there), adds or edits an address,
  * and can fill the form from the current location. Query parameters open the
  * form directly: `?form=new` (with `&from=location` to prefill from the detected
- * location) or `?edit=<addressId>`. All address logic lives in AddressService.
+ * location) or `?edit=<addressId>`. `?manage=1` (Menu > Your Addresses) manages
+ * the list instead: set the default, edit or delete (after confirming), and stay on the page.
+ * All address logic lives in AddressService.
  */
 @Component({
   selector: 'app-address-book',
   templateUrl: './address-book.page.html',
   styleUrls: ['./address-book.page.scss'],
   standalone: true,
-  imports: [IonContent, ReactiveFormsModule],
+  imports: [IonContent, ReactiveFormsModule, ConfirmDialogComponent],
 })
 export class AddressBookPage implements OnInit {
   private readonly addressService = inject(AddressService);
@@ -68,6 +71,10 @@ export class AddressBookPage implements OnInit {
 
   /** undefined while loading. */
   public readonly addresses = toSignal(this.addressService.addresses$, { initialValue: undefined });
+  /** Opened from the Menu to manage addresses (no selecting for delivery). */
+  public readonly manage = signal(this.route.snapshot.queryParamMap.get('manage') === '1');
+  public readonly pendingDelete = signal<Address | null>(null);
+  public readonly listMessage = signal<string | null>(null);
   public readonly selected = toSignal(this.addressService.selectedAddress$, { initialValue: null });
   public readonly detection = this.addressService.detection;
   public readonly isLocating = computed(() => this.detection().status === 'locating');
@@ -141,6 +148,25 @@ export class AddressBookPage implements OnInit {
     this.leave();
   }
 
+  public onSetDefault(address: Address): void {
+    if (this.addressService.setDefaultAddress(address.id)) this.listMessage.set(`${this.labelText(address)} address is now your default.`);
+  }
+
+  public onAskDelete(address: Address): void {
+    this.pendingDelete.set(address);
+  }
+
+  public onCancelDelete(): void {
+    this.pendingDelete.set(null);
+  }
+
+  public onConfirmDelete(): void {
+    const target = this.pendingDelete();
+    this.pendingDelete.set(null);
+    if (!target) return;
+    this.listMessage.set(this.addressService.deleteAddress(target.id) ? 'Address deleted.' : 'This address was already deleted.');
+  }
+
   public onAddNew(): void {
     this.openNew();
   }
@@ -196,6 +222,11 @@ export class AddressBookPage implements OnInit {
       },
       this.editingId() ?? undefined
     );
+    if (this.manage() && !this.openedDirectly) {
+      this.formOpen.set(false);
+      this.listMessage.set('Address saved.');
+      return;
+    }
     this.leave();
   }
 
@@ -263,7 +294,7 @@ export class AddressBookPage implements OnInit {
     if (this.outlet?.canGoBack()) {
       this.navCtrl.back();
     } else {
-      this.navCtrl.navigateBack('/bag');
+      this.navCtrl.navigateBack(this.manage() ? '/account' : '/bag');
     }
   }
 }

@@ -1,0 +1,56 @@
+<ion-content [fullscreen]="true" class="page-ion-content">
+  <div class="page-viewport">
+    <header class="page-topbar">
+      <button type="button" class="back-btn" (click)="onBack()" aria-label="Go back"><app-icon name="back" [size]="22" /></button>
+      <h1 class="topbar-title">Stitching prices</h1>
+    </header>
+
+    @switch (status()) {
+      @case ('loading') {
+        <p class="loading" role="status"><span class="spinner" aria-hidden="true"></span> Loading…</p>
+      }
+      @case ('error') {
+        <section class="state-block" role="alert">
+          <span class="state-icon"><app-icon name="alert" [size]="26" /></span>
+          <h2>Couldn't load your prices</h2>
+          <p>{{ loadError() }}</p>
+          <button type="button" class="btn-primary retry-btn" (click)="load()">Try again</button>
+        </section>
+      }
+      @case ('ready') {
+        <p class="intro">Your stitching charge for each article. Customers see it when they choose you. Fabric is charged separately.</p>
+        @if (!rows().length) {
+          <section class="t-empty"><app-icon name="tag" [size]="26" /><p>No articles to price yet.</p></section>
+        }
+        <ul class="price-list">
+          @for (r of rows(); track r.row.article.id) {
+            <li class="card price-row" [attr.data-article]="r.row.article.id" [class.inactive]="!r.isActive">
+              <img class="price-img" [src]="r.row.article.imageUrl" alt="" loading="lazy" />
+              <div class="price-main">
+                <div class="price-head">
+                  <span class="price-name">{{ r.row.article.name }}</span>
+                  <button type="button" class="switch small active-switch" role="switch" [attr.aria-checked]="r.isActive"
+                    [attr.aria-label]="'Take ' + r.row.article.name + ' orders'" (click)="onToggle(r.row.article.id)"></button>
+                </div>
+                <div class="price-edit">
+                  <label class="price-field">
+                    <span class="rupee" aria-hidden="true">₹</span>
+                    <input type="number" class="price-input" inputmode="numeric" min="100" max="50000" step="10" [value]="r.value" placeholder="Price"
+                      [attr.aria-label]="r.row.article.name + ' price in rupees'" [attr.aria-invalid]="!!r.error" (input)="onInput(r.row.article.id, $any($event.target).value)" />
+                  </label>
+                  <button type="button" class="btn-primary save-price" [disabled]="r.saving || !isDirty(r)" (click)="onSave(r.row.article.id)">
+                    {{ r.saving ? 'Saving…' : 'Save' }}
+                  </button>
+                </div>
+                @if (r.error) { <p class="field-error price-error">{{ r.error }}</p> }
+                @else if (r.saved) { <p class="saved-note" role="status">Saved</p> }
+                @else if (!r.isActive) { <p class="hint">You don't take this article now.</p> }
+              </div>
+            </li>
+          }
+        </ul>
+        <div class="t-bottom-spacer"></div>
+      }
+    }
+  </div>
+</ion-content>

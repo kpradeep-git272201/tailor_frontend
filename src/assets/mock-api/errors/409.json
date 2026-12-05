@@ -1,0 +1,12 @@
+{
+  "success": false,
+  "status": 409,
+  "message": "This was changed in the meantime. Please refresh and try again.",
+  "error": {
+    "code": "CONFLICT"
+  },
+  "meta": {
+    "requestId": "req_fixture_error_409",
+    "timestamp": "2026-12-05T08:00:00Z"
+  }
+}

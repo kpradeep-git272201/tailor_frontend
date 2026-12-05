@@ -153,4 +153,40 @@ describe('AddressService', () => {
     create(null);
     expect(service.profileDefaults()).toEqual({ recipientName: '', phoneNumber: '' });
   });
+
+  describe('managing the list (Menu > Your Addresses)', () => {
+    const ids = () => latest<Address[]>(service.addresses$).map((a) => a.id);
+    const defaults = () => latest<Address[]>(service.addresses$).filter((a) => a.isDefault).map((a) => a.id);
+
+    it('should make another address the only default, and keep it after reload', () => {
+      expect(service.setDefaultAddress('addr_work')).toBe(true);
+      expect(defaults()).toEqual(['addr_work']);
+      create();
+      expect(defaults()).toEqual(['addr_work']);
+      expect(service.setDefaultAddress('addr_missing')).toBe(false);
+    });
+
+    it('should delete a server address for good and pass the default on', () => {
+      service.selectAddress('addr_home');
+      expect(service.deleteAddress('addr_home')).toBe(true);
+      expect(ids()).toEqual(['addr_work']);
+      expect(defaults()).toEqual(['addr_work']);
+      expect(latest<Address | null>(service.selectedAddress$)?.id).toBe('addr_work');
+      create(); // the server still returns addr_home: it stays deleted
+      expect(ids()).toEqual(['addr_work']);
+      expect(service.deleteAddress('addr_home')).toBe(false);
+    });
+
+    it('should delete an address added on this device', () => {
+      const added = service.saveAddress({ ...emptyAddressInput('IN'), recipientName: 'A', phoneNumber: '+919999999999', line1: 'x', line2: 'y', city: 'c', state: 's', postalCode: '282001' });
+      expect(service.deleteAddress(added.id)).toBe(true);
+      expect(ids()).toEqual(['addr_home', 'addr_work']);
+    });
+
+    it('should forget local changes of a user on account deletion', () => {
+      service.deleteAddress('addr_work');
+      service.clearForUser('usr_1');
+      expect(ids()).toEqual(['addr_home', 'addr_work']);
+    });
+  });
 });

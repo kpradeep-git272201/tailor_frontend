@@ -194,8 +194,12 @@ export class ArticlesPage implements OnInit {
       this.router.navigate(['/tailors']);
     } else if (tabId === 'fabric') {
       this.router.navigate(['/fabrics']);
+    } else if (tabId === 'order') {
+      this.router.navigate(['/orders']);
     } else if (tabId === 'cart') {
       this.router.navigate(['/bag']);
+    } else if (tabId === 'menu') {
+      this.router.navigate(['/account']);
     }
   }
 

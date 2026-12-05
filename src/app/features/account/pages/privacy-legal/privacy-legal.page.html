@@ -1,0 +1,50 @@
+<ion-content [fullscreen]="true" class="page-ion-content">
+  <div class="page-viewport">
+    <header class="page-topbar">
+      <button type="button" class="back-btn" (click)="onBack()" aria-label="Go back"><app-icon name="back" [size]="22" /></button>
+      <h1 class="topbar-title">Privacy &amp; Legal</h1>
+    </header>
+
+    <ul class="row-list">
+      <li>
+        <button type="button" class="row-btn legal-row" data-doc="privacy" (click)="onOpen('privacy')">
+          <span class="row-icon"><app-icon name="shield" /></span>
+          <span class="row-text"><span class="row-title">Privacy Policy</span><span class="row-sub">What we collect and how we use it</span></span>
+          <span class="row-chevron"><app-icon name="chevron" [size]="18" /></span>
+        </button>
+      </li>
+      <li>
+        <button type="button" class="row-btn legal-row" data-doc="terms" (click)="onOpen('terms')">
+          <span class="row-icon"><app-icon name="doc" /></span>
+          <span class="row-text"><span class="row-title">Terms &amp; Conditions</span><span class="row-sub">Orders, prices, cancellations and payments</span></span>
+          <span class="row-chevron"><app-icon name="chevron" [size]="18" /></span>
+        </button>
+      </li>
+    </ul>
+
+    @if (signedIn()) {
+      <h2 class="group-title">Account</h2>
+      <section class="card account-section delete-card">
+        <h3 class="delete-title">Delete account</h3>
+        <p class="delete-text">
+          Deletes your profile, saved addresses, measurements, orders, preferences and support requests from this app,
+          empties your bag and signs you out. This cannot be undone.
+        </p>
+        <button type="button" class="btn-secondary delete-btn" (click)="onAskDelete()">Delete My Account</button>
+      </section>
+    }
+  </div>
+</ion-content>
+
+@if (confirmDelete()) {
+  <app-confirm-dialog
+    title="Delete your account?"
+    message="All your account data in this app will be permanently deleted and you will be signed out."
+    confirmLabel="Delete Account"
+    confirmText="DELETE"
+    [danger]="true"
+    [busy]="deleting()"
+    (confirmed)="onConfirmDelete()"
+    (cancelled)="onCancelDelete()"
+  />
+}

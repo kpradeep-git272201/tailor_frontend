@@ -16,7 +16,8 @@ This document also defines the contracts that the frontend cannot implement with
 | Booleans | Always sent explicitly as `true` or `false`. |
 | Relations | Referenced by id, never copied. For example, the home feed sends `topRatedTailorIds`, not tailor objects. |
 | Display text | Not sent by the API. Send values (`experienceYears`, `coordinates`, `availability.status`, E.164 `contactNumber`); the app formats them. Distances are never sent or stored: the app measures them from the delivery address. |
-| Errors | Follow RFC 7807 and use the HTTP status code; there is no `success` flag. See [Error response](#error-response). |
+| Envelope | Auth and tailor endpoints wrap every response in `{ success, status, message, data, pagination?, meta }`, and errors in `{ success: false, status, message, error: { code, details? }, meta }`. See [Response envelope](#response-envelope-auth-and-tailor-endpoints). The catalog files below are still the bare `data` part. |
+| Errors | Use the HTTP status code and the error envelope. Validation errors (422) list `{ field, message }` per field. |
 | Lists | Small lookup lists are bare arrays: articles, categories, tailor pricing. Lists that grow are paged. See [Paged response](#paged-response). |
 
 ## Endpoints backed by mock JSON
@@ -41,6 +42,12 @@ This document also defines the contracts that the frontend cannot implement with
 | `GET /api/v1/me/addresses` | `user/addresses.json` (filtered by `userId`) | `Address[]` | AddressService |
 | `GET /api/v1/settings/location` | `settings/location-settings.json` | `LocationSettings` | AddressService |
 | `GET /api/v1/settings/payment-methods` | `settings/payment-methods.json` | `PaymentSettings` | PaymentService |
+| `GET /api/v1/settings/order-statuses` | `settings/order-statuses.json` | `OrderStatusSettings` | OrderService (`getStatusSettings`) |
+| `GET /api/v1/me/orders` | `orders/orders.json` (filtered by `userId`) | `Order[]` | OrderService (`getMyOrders`) |
+| `GET /api/v1/measurements/templates` | `measurements/measurement-templates.json` | `MeasurementTemplate[]` | MeasurementService (`getTemplates`) |
+| `GET /api/v1/settings/preferences` | `settings/app-preferences.json` | `AppPreferenceSettings` | PreferencesService (`getSettings`) |
+| `GET /api/v1/support/help-center` | `support/help-center.json` | `HelpCenterContent` | SupportService (`getHelpCenter`) |
+| `GET /api/v1/legal/{privacy|terms}` | `legal/legal-documents.json` | `LegalDocument` | SupportService (`getLegalDocument`) |
 
 `tailors/auto-assign-rules.json` is mock-only. In production, Auto Assign is the server call below.
 
@@ -64,7 +71,7 @@ This document also defines the contracts that the frontend cannot implement with
 
 ### Error response
 
-Every non-2xx response uses this body:
+Superseded by the [response envelope](#response-envelope-auth-and-tailor-endpoints) used by the auth and tailor endpoints. Earlier draft, kept for reference:
 
 ```json
 {
@@ -128,8 +135,9 @@ The app saves orders on the device in the `Order` shape (`order.models.ts`); the
 | Call | Body / response |
 |---|---|
 | `POST /api/v1/orders` | Header `Idempotency-Key: <checkoutKey>`. Body `{ cartItemIds, deliveryAddressId, paymentMethod: 'online' \| 'cod' }` → `Order` (`201`; `200` with the existing order for a repeated key; `422` with the checkout issues) |
-| `GET /api/v1/orders/{id}` | `Order` |
-| `GET /api/v1/orders` (paged) | `Order[]` |
+| `GET /api/v1/orders/{id}` | `Order` (only the signed-in user's) |
+| `GET /api/v1/me/orders` (paged) | `Order[]`, newest first |
+| `POST /api/v1/orders/{id}/cancel` | Body `{ note? }` → `Order` (`409` when the status no longer allows it) |
 | `POST /api/v1/orders/{id}/payments` | Online only: creates the gateway order/session → `{ gateway, sessionId, … }` for the gateway checkout |
 | Gateway webhook → server | Marks the payment `paid` / `failed`, moves the order to `placed`. The app reads the result with `GET /orders/{id}`; it never marks a payment as paid itself. |
 
@@ -138,17 +146,22 @@ interface Order {
   id: string;                     // unique (UUID based)
   orderNumber: string;            // short reference, e.g. "TA-7F3K9Q2M"
   userId: string | null;
-  status: 'placed' | 'payment_pending'; // later: confirmed, stitching, ready, delivered, cancelled
+  status: 'payment_pending' | 'confirmed' | 'processing' | 'stitching' | 'trial' | 'ready' | 'out_for_delivery' | 'delivered' | 'completed' | 'cancelled';
+  statusHistory: { status: OrderStatus; at: string; note?: string | null }[]; // oldest first; last = status
   createdAt: string;
+  updatedAt: string;              // last status/payment change
+  deliveredAt: string | null;     // actual delivery time
   items: CheckoutItem[];          // snapshot: names, quantities, fabric + stitching prices, tailorId, tentativeDeliveryDate
   tailors: CheckoutTailor[];      // snapshot: name, distance from the address, stitching total, delivery date
   deliveryAddress: OrderAddress;  // snapshot of the address
   billing: CheckoutBilling;       // fabric, stitching, delivery, handling, grand total
   estimatedDeliveryDate: string | null;
-  payment: { method: 'online' | 'cod'; methodLabel: string; status: 'cod_due' | 'awaiting_payment' | 'paid' | 'failed'; amount: number; currency: string; gatewayReference: string | null };
+  payment: { method: 'online' | 'cod'; methodLabel: string; status: 'cod_due' | 'awaiting_payment' | 'paid' | 'failed' | 'not_due' | 'refund_pending' | 'refunded'; amount: number; currency: string; gatewayReference: string | null };
   idempotencyKey: string;
 }
 ```
+
+**Order lifecycle (My Orders).** Status labels, descriptions, colours (`tone`), list category (`active` / `history` / `cancelled`), timeline position (`step`), `optional` stages (payment, trial, out for delivery, completed: shown only when reached) and `customerCancellable` come from `settings/order-statuses.json`. A COD order starts `confirmed`; an online order starts `payment_pending`. The server (tailor/admin tools, payment webhook) moves orders along `statusHistory`; the app only cancels (while `customerCancellable`: payment pending, confirmed, processing). Cancelling an unpaid order sets the payment to `not_due`; a paid one to `refund_pending`. The app merges the server's orders with the ones saved on the device by id; the copy with the later `updatedAt` wins. Orders saved by earlier app versions (`status: "placed"`, no history) are read as `confirmed`.
 
 No payment gateway is integrated (`gateway.provider: null` in `settings/payment-methods.json`). An online order is saved as `payment_pending` / `awaiting_payment` and shown as "payment pending". It is never shown as paid.
 
@@ -160,6 +173,7 @@ interface CustomerDto {
   mobileNumber: string;           // E.164
   name: string;
   email: string | null;
+  photoUrl: string | null;        // profile photo (see PUT /me/photo)
   isProfileComplete: boolean;
   createdAt: string;
   updatedAt: string;
@@ -186,13 +200,15 @@ interface Address {               // user/addresses.json; same shape on the API
 }
 ```
 
-**Endpoints:** `GET/PATCH /api/v1/me`, `GET/POST /api/v1/me/addresses`, `PUT /api/v1/me/addresses/{id}` (replace the local copies in `tailor_app_addresses`; the selected address id can stay on the device).
+**Endpoints:** `GET/PATCH /api/v1/me`, `GET/POST /api/v1/me/addresses`, `PUT /api/v1/me/addresses/{id}`, `DELETE /api/v1/me/addresses/{id}` (`204`; the server picks a new default when the default is deleted), `PUT /api/v1/me/addresses/{id}/default` (→ `Address[]`). These replace the local copies in `tailor_app_addresses` (including its `deletedIds`, which hides deleted server addresses until the API exists); the selected address id can stay on the device.
 
 **Location.** The device position comes from the browser Geolocation API, requested only when the user has no address (once per session) or taps "Use my current location". Reverse geocoding uses OpenStreetMap Nominatim (`settings/location-settings.json`); only latitude and longitude are sent. The public Nominatim server allows light use only (1 request/second, no bulk). For production, use a backend proxy (e.g. `GET /api/v1/geo/reverse?lat=&lng=`) or a commercial geocoder. Set `provider: "none"` to turn the lookup off. Native builds can switch to `@capacitor/geolocation` in `GeolocationService`.
 
 **Tailor location.** `tailors.json` carries `coordinates` and `serviceRadiusKm` per tailor. A nearby search can later move to the server (`GET /api/v1/tailors?lat=&lng=&radiusKm=`, returning `distanceKm`).
 
 ### Authentication (replaces `auth/login.json`, which is mock-only)
+
+Implemented through `AuthApi`. See [Roles and the Tailor portal](#roles-and-the-tailor-portal) for the current contract with roles. The table below is the original draft.
 
 | Call | Body → response |
 |---|---|
@@ -201,3 +217,176 @@ interface Address {               // user/addresses.json; same shape on the API
 | `POST /api/v1/auth/refresh` | `{ refreshToken }` → same as verify |
 
 `AuthSession.expiresAt` is already an ISO string. Sessions saved earlier with epoch milliseconds still load.
+
+### My Account (Menu)
+
+The Menu pages work today with the mock JSON above and data kept on the device. Each local store below should be replaced by its endpoint. The mock JSON is checked by `scripts/validate-mock-data.mjs`.
+
+| Feature | Today | Endpoint |
+|---|---|---|
+| Edit profile (name, email) | `AuthService.updateCurrentUser` updates the session in `tailor_app_auth` | `PATCH /api/v1/me` `{ name, email }` → `CustomerDto` (`422` with field errors) |
+| Profile photo | Resized on the device to a 256 px JPEG data URL, kept in the session | `PUT /api/v1/me/photo` (multipart, JPG/PNG/WebP ≤ 5 MB) → `{ photoUrl }`; `DELETE /api/v1/me/photo` → `204` |
+| Change mobile number | Not offered (read-only, "contact support") | Needs OTP to the new number: `POST /api/v1/me/mobile/otp`, `POST /api/v1/me/mobile/verify` |
+| My Measurements | localStorage `tailor_app_measurements` | `GET/POST /api/v1/me/measurements`, `PUT/DELETE /api/v1/me/measurements/{id}` |
+| Settings | localStorage `tailor_app_preferences` (per user) | `GET/PUT /api/v1/me/preferences` `{ language, notifications }` |
+| Notifications | Built from the user's orders (status history and tailors); read ids in localStorage `tailor_app_notifications_read` | `GET /api/v1/me/notifications` (paged), `POST /api/v1/me/notifications/read` `{ ids }`; push/SMS need `POST /api/v1/me/devices` `{ token, platform }` |
+| Complaints | localStorage `tailor_app_support_tickets` (shown as "saved in the app") | `POST /api/v1/support/tickets` `{ orderId, categoryId, description }` → `SupportTicket`; `GET /api/v1/me/support/tickets` |
+| Contact Us | `contact.phone/email/whatsapp` are `null` in `support/help-center.json`, so the page says the details are not set up | Fill in the real values (E.164 phone/WhatsApp) |
+| Payment methods | Options from `settings/payment-methods.json`; transactions are the user's orders' `payment` | `GET /api/v1/me/payments` once a gateway is integrated; saved cards/UPI need the gateway's vault |
+| Delete account | `AccountService.deleteAccount` clears every local store for the user, the bag and the session | `DELETE /api/v1/me` → `204` (server deletes the account and its data); the server addresses in the mock come back on the next mock login |
+
+```ts
+interface MeasurementTemplate { articleId: string; articleName: string; fields: MeasurementField[] }
+interface MeasurementField { id: string; label: string; hint: string; required: boolean; minIn: number; maxIn: number } // range in inches
+interface MeasurementProfile {
+  id: string; userId: string; articleId: string;
+  name: string;                    // e.g. "Me", "Regular fit"
+  unit: 'in' | 'cm';               // values are stored in this unit
+  values: Record<string, number>;  // field id → value, one decimal
+  notes: string;
+  createdAt: string; updatedAt: string;
+}
+interface UserPreferences { language: string; notifications: Record<'order' | 'tailor' | 'trial' | 'delivery', boolean> }
+interface SupportTicket {
+  id: string; ticketNumber: string; userId: string;
+  orderId: string; orderNumber: string;
+  categoryId: string; categoryLabel: string;
+  description: string;             // 20–1000 characters
+  status: 'submitted' | 'in_progress' | 'resolved';
+  createdAt: string;
+}
+interface LegalDocument { id: 'privacy' | 'terms'; title: string; version: string; lastUpdated: string; sections: { heading: string; body: string }[] }
+```
+
+The Privacy Policy and Terms in `legal/legal-documents.json` are drafts (`version: "draft-1"`) and need legal review before release. Hindi is listed with `isAvailable: false` until the app is translated.
+
+## Roles and the Tailor portal
+
+One account can hold the `customer` role, the `tailor` role or both (`UserProfile.roles`). After OTP login the user picks a role on **Role selection** (`/select-role`). The session stores the choice as `activeRole`. Sessions saved before roles existed load as `roles: ['customer']`, `activeRole: 'customer'`.
+
+| Area | Routes | Guard |
+|---|---|---|
+| Role selection | `/select-role` | `roleSelectGuard`: signed in |
+| Customer | `/home`, `/fabrics`, `/tailors`, `/articles…`, `/bag`, `/addresses`, `/checkout/review`, `/orders…`, `/account…` | `customerAreaGuard`: guests and customers. A session acting as tailor is sent to `/tailor/dashboard`; one with no role chosen, to `/select-role`. `authGuard` stays on the account-only pages. |
+| Tailor | `/tailor/dashboard`, `/tailor/orders`, `/tailor/orders/:id`, `/tailor/work`, `/tailor/earnings`, `/tailor/menu`, `/tailor/availability`, `/tailor/pricing`, `/tailor/notifications` | `tailorGuard`: signed in **and** acting as tailor. Guests go to `/login`; customers go to `/home`. |
+| Shared | `/login`, `/otp`, `/account/legal/:id` | none |
+
+Switching roles: the customer Menu shows **Switch to Tailor** to tailor accounts, and the tailor Menu shows **Switch to Customer**. Both call `PUT /auth/session/role`. The server must enforce the role too. The route guards only shape the UI.
+
+### Response envelope (auth and tailor endpoints)
+
+Every response of the new endpoints uses one envelope. `ApiClient` unwraps it (`readEnvelope`), so services receive `data` or an `ApiError`.
+
+```json
+{ "success": true, "status": 200, "message": null, "data": {}, "meta": { "requestId": "req_…", "timestamp": "2026-12-05T08:00:00Z" } }
+```
+
+List endpoints add `pagination`. The query uses `page` (1-based) and `pageSize` (1–100, default 20):
+
+```json
+{ "success": true, "status": 200, "message": null, "data": [], "pagination": { "page": 1, "pageSize": 20, "totalItems": 13, "totalPages": 1, "hasNext": false }, "meta": { "requestId": "req_…", "timestamp": "…" } }
+```
+
+Errors use the HTTP status and this body. A 422 lists one `{ field, message }` per invalid field, and forms show each message next to its field (`ApiError.fieldErrors`):
+
+```json
+{ "success": false, "status": 422, "message": "Some details are not valid.", "error": { "code": "VALIDATION_FAILED", "details": [{ "field": "stitchingPriceMinor", "message": "Enter a price between ₹100 and ₹50,000" }] }, "meta": { "requestId": "req_…", "timestamp": "…" } }
+```
+
+| Status | `error.code` | When |
+|---|---|---|
+| 400 | `VALIDATION_FAILED` | Malformed request |
+| 401 | `UNAUTHORIZED` | No token, or the token has expired |
+| 403 | `FORBIDDEN` | The user lacks the tailor role, the session is not acting as tailor, or no tailor account is linked |
+| 404 | `NOT_FOUND` | Unknown id, or another tailor's order |
+| 409 | `CONFLICT` | The status change is not allowed now (for example, accepting a request that is no longer open) |
+| 422 | `VALIDATION_FAILED` | Field errors in `details` |
+| 500 | `SERVER_ERROR` | Anything else |
+| 0 (client) | `NETWORK_ERROR` | Offline or timed out (`ApiClient`, `timeoutMs`) |
+
+The catalog endpoints listed earlier still return bare arrays from `src/assets/mock-data`. To move them to the envelope, wrap each file's content in `data`, and read it through `ApiClient` instead of `MockDataService`. Their services and pages do not change.
+
+### Requests
+
+`apiAuthInterceptor` adds `Authorization: Bearer <accessToken>`, `X-Active-Role: customer|tailor` and `Accept: application/json` to requests sent to `environment.api.baseUrl` only.
+
+### Endpoints
+
+| Call | Body → `data` | Errors |
+|---|---|---|
+| `POST /auth/otp` | `OtpRequestPayload { countryCode, mobileNumber }` → `OtpChallengeDto { cooldownSeconds, expiresInSeconds, devHintOtp? }` | 422 |
+| `POST /auth/otp/verify` | `OtpVerifyPayload { countryCode, mobileNumber, otp }` → `AuthTokensDto { accessToken, refreshToken, expiresAt, user: UserProfile (with roles) }` | 422 |
+| `PUT /auth/session/role` | `ActiveRoleRequest { role }` → `ActiveRoleDto { activeRole, accessToken, expiresAt }` | 401, 403 |
+| `GET /tailor/me` | → `TailorAccountDto` (account status, linked `tailorId`, `commissionRateBps`, masked payout method) | 401, 403 |
+| `GET /tailor/lookups` | → `TailorLookupsDto { acceptWindowHours, rejectReasons[], trialLocations[] }` | 401, 403 |
+| `GET /tailor/me/availability` | → `TailorAvailabilityDto` (the tailor's `tailor-capacity` record plus `workingHours`) | 401, 403 |
+| `PATCH /tailor/me/availability` | `UpdateAvailabilityRequest` (any of `isAcceptingOrders`, `workingDays`, `workingHours`, `dailyCapacityHours`) → `TailorAvailabilityDto` | 422 |
+| `GET /tailor/me/pricing` | → `TailorPricingDto[]` (the tailor's rows of `tailor-pricing`) | 401, 403 |
+| `PUT /tailor/me/pricing/{articleId}` | `UpdatePricingRequest { stitchingPriceMinor, isActive }` → `TailorPricingDto` | 404, 422 |
+| `GET /tailor/orders?status=a,b&sort=&page=&pageSize=` | → `TailorOrderDto[]`, paged. `sort` is `-requested_at` (default), `due_date` or `-updated_at`. | 401, 403 |
+| `GET /tailor/orders/{id}` | → `TailorOrderDto` | 404 |
+| `POST /tailor/orders/{id}/accept` | → `TailorOrderDto` (status `accepted`) | 404, 409 |
+| `POST /tailor/orders/{id}/reject` | `RejectTailorOrderRequest { reasonCode, note }` → `TailorOrderDto` | 404, 409, 422 |
+| `PATCH /tailor/orders/{id}/status` | `UpdateTailorOrderStatusRequest { status: in_progress, ready, out_for_delivery or delivered; note }` → `TailorOrderDto` | 404, 409, 422 |
+| `POST /tailor/orders/{id}/trial` | `ScheduleTrialRequest { scheduledAt, location, note }` → `TailorOrderDto` (status `trial_scheduled`) | 404, 409, 422 |
+| `GET /tailor/orders/{id}/measurements` | → `OrderMeasurementDto[]` | 404 |
+| `GET /tailor/earnings/summary` | → `EarningsSummaryDto` (lifetime, pending, paid out, this month, today, completed orders, last payout) | 401, 403 |
+| `GET /tailor/earnings/transactions?type=&page=&pageSize=` | → `EarningTransactionDto[]`, paged | 401, 403 |
+| `GET /tailor/notifications?page=&pageSize=` | → `TailorNotificationDto[]`, paged | 401, 403 |
+| `POST /tailor/notifications/read` | `{ ids: string[] }` → `{ updated }` | 422 |
+
+Paths are relative to `environment.api.baseUrl` (`/api/v1`). They are defined once in `core/api/api-endpoints.ts`. DTOs are in `core/models/auth.models.ts` and `core/models/tailor-portal.models.ts`.
+
+### Tailor order workflow (the server must enforce it)
+
+```
+requested --accept--> accepted --> in_progress --(trial)--> trial_scheduled --> ready --> out_for_delivery --> delivered
+    |--reject--> rejected          (a trial can be re-scheduled while in_progress / trial_scheduled)
+    |--(no answer by respondBy)--> expired
+    '--(customer cancels before stitching starts)--> cancelled
+```
+
+- **One tailor order per tailor per customer order.** A customer order with lines for two tailors creates two tailor orders. `TailorOrderDto` carries only that tailor's items, priced at its stitching price. Fabric prices are not shown to the tailor.
+- **Customer status.** Each tailor status maps to a customer status: accepted → `processing`, in_progress → `stitching`, trial_scheduled → `trial`, ready → `ready`, out_for_delivery → `out_for_delivery`, delivered → `delivered`. The customer order shows the least advanced status across its tailors (`customerStatusFromParts`), and it only moves forward.
+- **Rejection / expiry.** The customer order is not changed. The backend must reassign the lines (Auto Assign) or notify the customer. This is not simulated.
+- **Contact details.** The customer's phone number is shown only once the order is accepted.
+- **Validation** (same rules in `core/utils/tailor-order.utils.ts`):
+  - **Decline:** the reason must be a known code. "Other" needs a note of at least 5 characters, and the note is at most 300 characters.
+  - **Trial:** must be in the future and on or before `dueDate`. At the shop it must also fall on a working day, within working hours.
+  - **Availability:** at least one working day; 1–16 whole hours; closing at least 1 hour after opening.
+  - **Prices:** whole rupees from ₹100 to ₹50,000.
+- **Earnings.** Delivering an order creates an `order_earning` with `grossMinor` equal to the stitching total. `platformFeeMinor` is `gross × commissionRateBps / 10000`, rounded. `netMinor` is `gross − fee`, with status `pending` until the payout.
+
+### Mock data source and switching to the real API
+
+| Piece | File |
+|---|---|
+| Configuration | `environment.api = { dataSource: 'mock' or 'http', baseUrl, mockBaseUrl, mockLatencyMs, timeoutMs }`, injected as `API_CONFIG` |
+| HTTP client | `core/api/api-client.service.ts` (`ApiClient`: envelope, timeout, `toApiError`) and `api-auth.interceptor.ts` |
+| Data sources | `AuthApi` and `TailorApi` (abstract classes used as DI tokens), with `Http*` and `Mock*` implementations chosen by `dataSource` |
+| Mock server | `MockApi` (latency, envelopes, paging, error fixtures) and `MockDb` (writes kept in localStorage `tailor_app_mock_db`, laid over the seed files) |
+| Fixtures | `src/assets/mock-api/tailor/*.json` and `errors/*.json`: the exact response bodies. `auth/login.json` lists the test accounts (`9999999999` customer + tailor, `8888888888` customer only; OTP `123456`). |
+| Services | `TailorAccountService`, `TailorOrderService`, `TailorEarningsService`, `TailorNotificationService`, `TailorDashboardService`. Pages use only these services. |
+
+The mock behaves like the server. It enforces the guards (401/403), the workflow (409) and the validation (422). It also connects both sides on one device:
+- Orders placed in the customer app are offered to their tailor as new requests.
+- Tailor progress moves the customer's order forward (`OrderService.recordFulfilmentStatus`).
+- Availability and price changes are written to `tailors/tailor-capacity.json` and `tailors/tailor-pricing.json`, which the customer side reads (delivery dates, tailor selection, bag prices).
+
+To try the error and empty states, set localStorage `tailor_app_mock_api_scenario` to `empty`, `server_error`, `offline` or `slow`, then reload.
+
+**Switching to the backend:**
+1. Implement the endpoints above with the same envelope.
+2. In `environment.prod.ts`, set `api.dataSource: 'http'` and `api.baseUrl`. No page or service changes.
+3. Remove the mock-only parts:
+   - `devHintOtp`
+   - `auth/login.json`
+   - the device-order bridge in `MockTailorApi`
+   - `OrderService.recordFulfilmentStatus`, because the server changes the customer's order.
+4. Add `POST /auth/refresh` (refresh token is already stored in the session) and server push for new requests (the app currently refreshes on each visit).
+
+`npm run validate:mock-data` checks the mock data:
+- the envelopes, enums and ISO timestamps
+- relations (tailor, article, fabric and variant ids; measurement items; transactions referencing delivered orders)
+- totals and commission math
+- the error fixtures

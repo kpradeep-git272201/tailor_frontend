@@ -1,0 +1,1040 @@
+{
+  "success": true,
+  "status": 200,
+  "message": null,
+  "data": [
+    {
+      "id": "tord_rj1001",
+      "orderId": "ord_3b6f0c2e-9a41-4d1e-8f20-1a2b3c4d1001",
+      "orderNumber": "TA-3B6F0C2E",
+      "tailorId": "tailor_rajesh",
+      "status": "requested",
+      "statusHistory": [
+        {
+          "status": "requested",
+          "at": "2026-12-05T06:30:00Z",
+          "note": null
+        }
+      ],
+      "customer": {
+        "id": "usr_cust_rj1001",
+        "name": "Amit Verma",
+        "phoneNumber": "+919000020001"
+      },
+      "items": [
+        {
+          "id": "oitm_rj1001_1",
+          "articleId": "art_shirt",
+          "articleName": "Shirt",
+          "fabricId": "fab_shirt_cotton_blue",
+          "variantId": "var_shirt_cotton_blue",
+          "fabricName": "Oxford Blue Cotton",
+          "colorName": "Oxford Blue",
+          "imageUrl": "assets/images/home/fabric_cotton_blue.jpg",
+          "quantity": 2,
+          "stitchingUnitPriceMinor": 79900,
+          "measurementProfileId": "omsr_rj1001_1"
+        }
+      ],
+      "deliveryAddress": {
+        "recipientName": "Amit Verma",
+        "phoneNumber": "+919000020001",
+        "line1": "House 14, Green Park",
+        "line2": "Dayal Bagh",
+        "landmark": "",
+        "city": "Agra",
+        "state": "Uttar Pradesh",
+        "postalCode": "282005",
+        "countryCode": "IN",
+        "coordinates": {
+          "latitude": 27.2244,
+          "longitude": 78.0103
+        }
+      },
+      "currency": "INR",
+      "stitchingTotalMinor": 159800,
+      "requestedAt": "2026-12-05T06:30:00Z",
+      "respondBy": "2026-12-06T06:30:00Z",
+      "acceptedAt": null,
+      "dueDate": "2026-12-14",
+      "deliveredAt": null,
+      "trial": null,
+      "rejection": null,
+      "createdAt": "2026-12-05T06:30:00Z",
+      "updatedAt": "2026-12-05T06:30:00Z"
+    },
+    {
+      "id": "tord_rj1002",
+      "orderId": "ord_5c1d9e7a-2b3c-4f5a-9b6c-7d8e9fa01002",
+      "orderNumber": "TA-5C1D9E7A",
+      "tailorId": "tailor_rajesh",
+      "status": "requested",
+      "statusHistory": [
+        {
+          "status": "requested",
+          "at": "2026-12-05T04:10:00Z",
+          "note": null
+        }
+      ],
+      "customer": {
+        "id": "usr_cust_rj1002",
+        "name": "Neha Gupta",
+        "phoneNumber": "+919000020002"
+      },
+      "items": [
+        {
+          "id": "oitm_rj1002_1",
+          "articleId": "art_kurta",
+          "articleName": "Kurta",
+          "fabricId": "fab_kurta_festive",
+          "variantId": "var_kurta_festive",
+          "fabricName": "Crimson Festive Pathani Kurta",
+          "colorName": "Crimson",
+          "imageUrl": "assets/images/articles/kurta.jpg",
+          "quantity": 1,
+          "stitchingUnitPriceMinor": 99900,
+          "measurementProfileId": null
+        }
+      ],
+      "deliveryAddress": {
+        "recipientName": "Neha Gupta",
+        "phoneNumber": "+919000020002",
+        "line1": "Flat 302, Lotus Residency",
+        "line2": "Sikandra",
+        "landmark": "",
+        "city": "Agra",
+        "state": "Uttar Pradesh",
+        "postalCode": "282007",
+        "countryCode": "IN",
+        "coordinates": {
+          "latitude": 27.2135,
+          "longitude": 77.9488
+        }
+      },
+      "currency": "INR",
+      "stitchingTotalMinor": 99900,
+      "requestedAt": "2026-12-05T04:10:00Z",
+      "respondBy": "2026-12-06T04:10:00Z",
+      "acceptedAt": null,
+      "dueDate": "2026-12-15",
+      "deliveredAt": null,
+      "trial": null,
+      "rejection": null,
+      "createdAt": "2026-12-05T04:10:00Z",
+      "updatedAt": "2026-12-05T04:10:00Z"
+    },
+    {
+      "id": "tord_rj1003",
+      "orderId": "ord_7a2e4b6c-8d9e-4a1b-8c2d-3e4f5a6b1003",
+      "orderNumber": "TA-7A2E4B6C",
+      "tailorId": "tailor_rajesh",
+      "status": "accepted",
+      "statusHistory": [
+        {
+          "status": "requested",
+          "at": "2026-12-03T10:15:00Z",
+          "note": null
+        },
+        {
+          "status": "accepted",
+          "at": "2026-12-03T12:40:00Z",
+          "note": "Accepted by the tailor"
+        }
+      ],
+      "customer": {
+        "id": "usr_cust_rj1003",
+        "name": "Rohit Mehra",
+        "phoneNumber": "+919000020003"
+      },
+      "items": [
+        {
+          "id": "oitm_rj1003_1",
+          "articleId": "art_pant",
+          "articleName": "Pant",
+          "fabricId": "fab_pant_chinos",
+          "variantId": "var_pant_chinos",
+          "fabricName": "Custom Tailored Slim Chino",
+          "colorName": "Sand Beige",
+          "imageUrl": "assets/images/articles/pant.jpg",
+          "quantity": 2,
+          "stitchingUnitPriceMinor": 84900,
+          "measurementProfileId": "omsr_rj1003_1"
+        }
+      ],
+      "deliveryAddress": {
+        "recipientName": "Rohit Mehra",
+        "phoneNumber": "+919000020003",
+        "line1": "22 Civil Lines",
+        "line2": "Fatehabad Road",
+        "landmark": "",
+        "city": "Agra",
+        "state": "Uttar Pradesh",
+        "postalCode": "282001",
+        "countryCode": "IN",
+        "coordinates": {
+          "latitude": 27.1592,
+          "longitude": 78.0533
+        }
+      },
+      "currency": "INR",
+      "stitchingTotalMinor": 169800,
+      "requestedAt": "2026-12-03T10:15:00Z",
+      "respondBy": "2026-12-04T10:15:00Z",
+      "acceptedAt": "2026-12-03T12:40:00Z",
+      "dueDate": "2026-12-10",
+      "deliveredAt": null,
+      "trial": null,
+      "rejection": null,
+      "createdAt": "2026-12-03T10:15:00Z",
+      "updatedAt": "2026-12-03T12:40:00Z"
+    },
+    {
+      "id": "tord_rj1004",
+      "orderId": "ord_9d4f6a8b-1c2d-4e3f-9a4b-5c6d7e8f1004",
+      "orderNumber": "TA-9D4F6A8B",
+      "tailorId": "tailor_rajesh",
+      "status": "in_progress",
+      "statusHistory": [
+        {
+          "status": "requested",
+          "at": "2026-11-30T09:00:00Z",
+          "note": null
+        },
+        {
+          "status": "accepted",
+          "at": "2026-11-30T11:20:00Z",
+          "note": "Accepted by the tailor"
+        },
+        {
+          "status": "in_progress",
+          "at": "2026-12-02T05:30:00Z",
+          "note": "Stitching started"
+        }
+      ],
+      "customer": {
+        "id": "usr_cust_rj1004",
+        "name": "Karan Malhotra",
+        "phoneNumber": "+919000020004"
+      },
+      "items": [
+        {
+          "id": "oitm_rj1004_1",
+          "articleId": "art_suit",
+          "articleName": "Suit",
+          "fabricId": "fab_suit_navy",
+          "variantId": "var_suit_navy",
+          "fabricName": "Midnight Navy Italian Cut 2-Piece",
+          "colorName": "Midnight Navy",
+          "imageUrl": "assets/images/articles/suit.jpg",
+          "quantity": 1,
+          "stitchingUnitPriceMinor": 449900,
+          "measurementProfileId": "omsr_rj1004_1"
+        }
+      ],
+      "deliveryAddress": {
+        "recipientName": "Karan Malhotra",
+        "phoneNumber": "+919000020004",
+        "line1": "Villa 9, Taj Enclave",
+        "line2": "Shahganj",
+        "landmark": "",
+        "city": "Agra",
+        "state": "Uttar Pradesh",
+        "postalCode": "282010",
+        "countryCode": "IN",
+        "coordinates": {
+          "latitude": 27.1871,
+          "longitude": 77.9802
+        }
+      },
+      "currency": "INR",
+      "stitchingTotalMinor": 449900,
+      "requestedAt": "2026-11-30T09:00:00Z",
+      "respondBy": "2026-12-01T09:00:00Z",
+      "acceptedAt": "2026-11-30T11:20:00Z",
+      "dueDate": "2026-12-12",
+      "deliveredAt": null,
+      "trial": null,
+      "rejection": null,
+      "createdAt": "2026-11-30T09:00:00Z",
+      "updatedAt": "2026-12-02T05:30:00Z"
+    },
+    {
+      "id": "tord_rj1005",
+      "orderId": "ord_b2c4d6e8-3f4a-4b5c-8d6e-7f8a9b0c1005",
+      "orderNumber": "TA-B2C4D6E8",
+      "tailorId": "tailor_rajesh",
+      "status": "trial_scheduled",
+      "statusHistory": [
+        {
+          "status": "requested",
+          "at": "2026-11-28T07:45:00Z",
+          "note": null
+        },
+        {
+          "status": "accepted",
+          "at": "2026-11-28T08:30:00Z",
+          "note": "Accepted by the tailor"
+        },
+        {
+          "status": "in_progress",
+          "at": "2026-11-29T05:00:00Z",
+          "note": "Stitching started"
+        },
+        {
+          "status": "trial_scheduled",
+          "at": "2026-12-04T13:10:00Z",
+          "note": "Trial on 7 Dec, 11:00 AM at the shop"
+        }
+      ],
+      "customer": {
+        "id": "usr_cust_rj1005",
+        "name": "Arjun Kapoor",
+        "phoneNumber": "+919000020005"
+      },
+      "items": [
+        {
+          "id": "oitm_rj1005_1",
+          "articleId": "art_sherwani",
+          "articleName": "Sherwani",
+          "fabricId": "fab_sherwani_zari",
+          "variantId": "var_sherwani_zari",
+          "fabricName": "Zardozi Embroidered Royal Sherwani",
+          "colorName": "Ivory Gold",
+          "imageUrl": "assets/images/articles/sherwani.jpg",
+          "quantity": 1,
+          "stitchingUnitPriceMinor": 599900,
+          "measurementProfileId": "omsr_rj1005_1"
+        }
+      ],
+      "deliveryAddress": {
+        "recipientName": "Arjun Kapoor",
+        "phoneNumber": "+919000020005",
+        "line1": "7 Rajpur Chungi",
+        "line2": "Kamla Nagar",
+        "landmark": "",
+        "city": "Agra",
+        "state": "Uttar Pradesh",
+        "postalCode": "282005",
+        "countryCode": "IN",
+        "coordinates": {
+          "latitude": 27.2185,
+          "longitude": 78.02
+        }
+      },
+      "currency": "INR",
+      "stitchingTotalMinor": 599900,
+      "requestedAt": "2026-11-28T07:45:00Z",
+      "respondBy": "2026-11-29T07:45:00Z",
+      "acceptedAt": "2026-11-28T08:30:00Z",
+      "dueDate": "2026-12-16",
+      "deliveredAt": null,
+      "trial": {
+        "scheduledAt": "2026-12-07T05:30:00Z",
+        "location": "tailor_shop",
+        "note": "Bring the mojari for length check"
+      },
+      "rejection": null,
+      "createdAt": "2026-11-28T07:45:00Z",
+      "updatedAt": "2026-12-04T13:10:00Z"
+    },
+    {
+      "id": "tord_rj1006",
+      "orderId": "ord_c3d5e7f9-4a5b-4c6d-9e7f-8a9b0c1d1006",
+      "orderNumber": "TA-C3D5E7F9",
+      "tailorId": "tailor_rajesh",
+      "status": "in_progress",
+      "statusHistory": [
+        {
+          "status": "requested",
+          "at": "2026-11-29T06:00:00Z",
+          "note": null
+        },
+        {
+          "status": "accepted",
+          "at": "2026-11-29T06:45:00Z",
+          "note": "Accepted by the tailor"
+        },
+        {
+          "status": "in_progress",
+          "at": "2026-12-01T04:30:00Z",
+          "note": "Stitching started"
+        }
+      ],
+      "customer": {
+        "id": "usr_cust_rj1006",
+        "name": "Vivek Jain",
+        "phoneNumber": "+919000020006"
+      },
+      "items": [
+        {
+          "id": "oitm_rj1006_1",
+          "articleId": "art_shirt",
+          "articleName": "Shirt",
+          "fabricId": "fab_shirt_mint_front",
+          "variantId": "var_shirt_mint_front",
+          "fabricName": "Mint Mandarin Shirt",
+          "colorName": "Mint",
+          "imageUrl": "assets/images/articles/shirt_front.png",
+          "quantity": 3,
+          "stitchingUnitPriceMinor": 79900,
+          "measurementProfileId": "omsr_rj1006_1"
+        }
+      ],
+      "deliveryAddress": {
+        "recipientName": "Vivek Jain",
+        "phoneNumber": "+919000020006",
+        "line1": "Shop 3, Raja Ki Mandi",
+        "line2": "Dayal Bagh",
+        "landmark": "",
+        "city": "Agra",
+        "state": "Uttar Pradesh",
+        "postalCode": "282005",
+        "countryCode": "IN",
+        "coordinates": {
+          "latitude": 27.2244,
+          "longitude": 78.0103
+        }
+      },
+      "currency": "INR",
+      "stitchingTotalMinor": 239700,
+      "requestedAt": "2026-11-29T06:00:00Z",
+      "respondBy": "2026-11-30T06:00:00Z",
+      "acceptedAt": "2026-11-29T06:45:00Z",
+      "dueDate": "2026-12-06",
+      "deliveredAt": null,
+      "trial": null,
+      "rejection": null,
+      "createdAt": "2026-11-29T06:00:00Z",
+      "updatedAt": "2026-12-01T04:30:00Z"
+    },
+    {
+      "id": "tord_rj1007",
+      "orderId": "ord_d4e6f8a0-5b6c-4d7e-8f9a-0b1c2d3e1007",
+      "orderNumber": "TA-D4E6F8A0",
+      "tailorId": "tailor_rajesh",
+      "status": "ready",
+      "statusHistory": [
+        {
+          "status": "requested",
+          "at": "2026-11-27T11:00:00Z",
+          "note": null
+        },
+        {
+          "status": "accepted",
+          "at": "2026-11-27T12:00:00Z",
+          "note": "Accepted by the tailor"
+        },
+        {
+          "status": "in_progress",
+          "at": "2026-11-28T05:00:00Z",
+          "note": "Stitching started"
+        },
+        {
+          "status": "ready",
+          "at": "2026-12-04T12:30:00Z",
+          "note": "Stitching finished, ready for delivery"
+        }
+      ],
+      "customer": {
+        "id": "usr_cust_rj1007",
+        "name": "Sanjay Rao",
+        "phoneNumber": "+919000020007"
+      },
+      "items": [
+        {
+          "id": "oitm_rj1007_1",
+          "articleId": "art_shirt",
+          "articleName": "Shirt",
+          "fabricId": "fab_shirt_silk_ivory",
+          "variantId": "var_shirt_silk_ivory",
+          "fabricName": "Ivory Silk Shirt",
+          "colorName": "Ivory",
+          "imageUrl": "assets/images/articles/slik-fabric.png",
+          "quantity": 1,
+          "stitchingUnitPriceMinor": 79900,
+          "measurementProfileId": "omsr_rj1007_1"
+        }
+      ],
+      "deliveryAddress": {
+        "recipientName": "Sanjay Rao",
+        "phoneNumber": "+919000020007",
+        "line1": "11 Balkeshwar Colony",
+        "line2": "Sikandra",
+        "landmark": "",
+        "city": "Agra",
+        "state": "Uttar Pradesh",
+        "postalCode": "282007",
+        "countryCode": "IN",
+        "coordinates": {
+          "latitude": 27.2135,
+          "longitude": 77.9488
+        }
+      },
+      "currency": "INR",
+      "stitchingTotalMinor": 79900,
+      "requestedAt": "2026-11-27T11:00:00Z",
+      "respondBy": "2026-11-28T11:00:00Z",
+      "acceptedAt": "2026-11-27T12:00:00Z",
+      "dueDate": "2026-12-06",
+      "deliveredAt": null,
+      "trial": null,
+      "rejection": null,
+      "createdAt": "2026-11-27T11:00:00Z",
+      "updatedAt": "2026-12-04T12:30:00Z"
+    },
+    {
+      "id": "tord_rj1008",
+      "orderId": "ord_e5f7a9b1-6c7d-4e8f-9a0b-1c2d3e4f1008",
+      "orderNumber": "TA-E5F7A9B1",
+      "tailorId": "tailor_rajesh",
+      "status": "out_for_delivery",
+      "statusHistory": [
+        {
+          "status": "requested",
+          "at": "2026-11-26T08:00:00Z",
+          "note": null
+        },
+        {
+          "status": "accepted",
+          "at": "2026-11-26T09:10:00Z",
+          "note": "Accepted by the tailor"
+        },
+        {
+          "status": "in_progress",
+          "at": "2026-11-27T05:00:00Z",
+          "note": "Stitching started"
+        },
+        {
+          "status": "ready",
+          "at": "2026-12-03T10:00:00Z",
+          "note": "Stitching finished, ready for delivery"
+        },
+        {
+          "status": "out_for_delivery",
+          "at": "2026-12-05T04:00:00Z",
+          "note": "Handed over for delivery"
+        }
+      ],
+      "customer": {
+        "id": "usr_cust_rj1008",
+        "name": "Meera Iyer",
+        "phoneNumber": "+919000020008"
+      },
+      "items": [
+        {
+          "id": "oitm_rj1008_1",
+          "articleId": "art_pant",
+          "articleName": "Pant",
+          "fabricId": "fab_pant_chinos",
+          "variantId": "var_pant_chinos",
+          "fabricName": "Custom Tailored Slim Chino",
+          "colorName": "Sand Beige",
+          "imageUrl": "assets/images/articles/pant.jpg",
+          "quantity": 1,
+          "stitchingUnitPriceMinor": 84900,
+          "measurementProfileId": "omsr_rj1008_1"
+        }
+      ],
+      "deliveryAddress": {
+        "recipientName": "Meera Iyer",
+        "phoneNumber": "+919000020008",
+        "line1": "B-204, Sun City",
+        "line2": "Fatehabad Road",
+        "landmark": "",
+        "city": "Agra",
+        "state": "Uttar Pradesh",
+        "postalCode": "282001",
+        "countryCode": "IN",
+        "coordinates": {
+          "latitude": 27.1592,
+          "longitude": 78.0533
+        }
+      },
+      "currency": "INR",
+      "stitchingTotalMinor": 84900,
+      "requestedAt": "2026-11-26T08:00:00Z",
+      "respondBy": "2026-11-27T08:00:00Z",
+      "acceptedAt": "2026-11-26T09:10:00Z",
+      "dueDate": "2026-12-05",
+      "deliveredAt": null,
+      "trial": null,
+      "rejection": null,
+      "createdAt": "2026-11-26T08:00:00Z",
+      "updatedAt": "2026-12-05T04:00:00Z"
+    },
+    {
+      "id": "tord_rj1009",
+      "orderId": "ord_f6a8b0c2-7d8e-4f9a-8b1c-2d3e4f5a1009",
+      "orderNumber": "TA-F6A8B0C2",
+      "tailorId": "tailor_rajesh",
+      "status": "delivered",
+      "statusHistory": [
+        {
+          "status": "requested",
+          "at": "2026-11-22T09:00:00Z",
+          "note": null
+        },
+        {
+          "status": "accepted",
+          "at": "2026-11-22T10:00:00Z",
+          "note": "Accepted by the tailor"
+        },
+        {
+          "status": "in_progress",
+          "at": "2026-11-24T05:00:00Z",
+          "note": "Stitching started"
+        },
+        {
+          "status": "ready",
+          "at": "2026-12-02T11:00:00Z",
+          "note": "Stitching finished, ready for delivery"
+        },
+        {
+          "status": "out_for_delivery",
+          "at": "2026-12-03T04:30:00Z",
+          "note": "Handed over for delivery"
+        },
+        {
+          "status": "delivered",
+          "at": "2026-12-03T09:15:00Z",
+          "note": "Delivered to the customer"
+        }
+      ],
+      "customer": {
+        "id": "usr_cust_rj1009",
+        "name": "Farhan Ali",
+        "phoneNumber": "+919000020009"
+      },
+      "items": [
+        {
+          "id": "oitm_rj1009_1",
+          "articleId": "art_kurta",
+          "articleName": "Kurta",
+          "fabricId": "fab_kurta_festive",
+          "variantId": "var_kurta_festive",
+          "fabricName": "Crimson Festive Pathani Kurta",
+          "colorName": "Crimson",
+          "imageUrl": "assets/images/articles/kurta.jpg",
+          "quantity": 2,
+          "stitchingUnitPriceMinor": 99900,
+          "measurementProfileId": "omsr_rj1009_1"
+        }
+      ],
+      "deliveryAddress": {
+        "recipientName": "Farhan Ali",
+        "phoneNumber": "+919000020009",
+        "line1": "45 Lohamandi",
+        "line2": "Shahganj",
+        "landmark": "",
+        "city": "Agra",
+        "state": "Uttar Pradesh",
+        "postalCode": "282010",
+        "countryCode": "IN",
+        "coordinates": {
+          "latitude": 27.1871,
+          "longitude": 77.9802
+        }
+      },
+      "currency": "INR",
+      "stitchingTotalMinor": 199800,
+      "requestedAt": "2026-11-22T09:00:00Z",
+      "respondBy": "2026-11-23T09:00:00Z",
+      "acceptedAt": "2026-11-22T10:00:00Z",
+      "dueDate": "2026-12-04",
+      "deliveredAt": "2026-12-03T09:15:00Z",
+      "trial": null,
+      "rejection": null,
+      "createdAt": "2026-11-22T09:00:00Z",
+      "updatedAt": "2026-12-03T09:15:00Z"
+    },
+    {
+      "id": "tord_rj1010",
+      "orderId": "ord_a7b9c1d3-8e9f-4a0b-9c2d-3e4f5a6b1010",
+      "orderNumber": "TA-A7B9C1D3",
+      "tailorId": "tailor_rajesh",
+      "status": "delivered",
+      "statusHistory": [
+        {
+          "status": "requested",
+          "at": "2026-11-18T07:00:00Z",
+          "note": null
+        },
+        {
+          "status": "accepted",
+          "at": "2026-11-18T08:00:00Z",
+          "note": "Accepted by the tailor"
+        },
+        {
+          "status": "in_progress",
+          "at": "2026-11-20T05:00:00Z",
+          "note": "Stitching started"
+        },
+        {
+          "status": "ready",
+          "at": "2026-11-26T12:00:00Z",
+          "note": "Stitching finished, ready for delivery"
+        },
+        {
+          "status": "out_for_delivery",
+          "at": "2026-11-27T04:00:00Z",
+          "note": "Handed over for delivery"
+        },
+        {
+          "status": "delivered",
+          "at": "2026-11-27T10:30:00Z",
+          "note": "Delivered to the customer"
+        }
+      ],
+      "customer": {
+        "id": "usr_cust_rj1010",
+        "name": "Deepak Nair",
+        "phoneNumber": "+919000020010"
+      },
+      "items": [
+        {
+          "id": "oitm_rj1010_1",
+          "articleId": "art_shirt",
+          "articleName": "Shirt",
+          "fabricId": "fab_shirt_wool_grey",
+          "variantId": "var_shirt_wool_grey",
+          "fabricName": "Heather Grey Wool Shirt",
+          "colorName": "Heather Grey",
+          "imageUrl": "assets/images/articles/wool-fabric.png",
+          "quantity": 2,
+          "stitchingUnitPriceMinor": 79900,
+          "measurementProfileId": "omsr_rj1010_1"
+        }
+      ],
+      "deliveryAddress": {
+        "recipientName": "Deepak Nair",
+        "phoneNumber": "+919000020010",
+        "line1": "19 Kamla Nagar Main Road",
+        "line2": "Kamla Nagar",
+        "landmark": "",
+        "city": "Agra",
+        "state": "Uttar Pradesh",
+        "postalCode": "282005",
+        "countryCode": "IN",
+        "coordinates": {
+          "latitude": 27.2185,
+          "longitude": 78.02
+        }
+      },
+      "currency": "INR",
+      "stitchingTotalMinor": 159800,
+      "requestedAt": "2026-11-18T07:00:00Z",
+      "respondBy": "2026-11-19T07:00:00Z",
+      "acceptedAt": "2026-11-18T08:00:00Z",
+      "dueDate": "2026-11-29",
+      "deliveredAt": "2026-11-27T10:30:00Z",
+      "trial": null,
+      "rejection": null,
+      "createdAt": "2026-11-18T07:00:00Z",
+      "updatedAt": "2026-11-27T10:30:00Z"
+    },
+    {
+      "id": "tord_rj0990",
+      "orderId": "ord_b8c0d2e4-9f0a-4b1c-8d3e-4f5a6b7c0990",
+      "orderNumber": "TA-B8C0D2E4",
+      "tailorId": "tailor_rajesh",
+      "status": "delivered",
+      "statusHistory": [
+        {
+          "status": "requested",
+          "at": "2026-11-08T07:00:00Z",
+          "note": null
+        },
+        {
+          "status": "accepted",
+          "at": "2026-11-08T09:00:00Z",
+          "note": "Accepted by the tailor"
+        },
+        {
+          "status": "in_progress",
+          "at": "2026-11-10T05:00:00Z",
+          "note": "Stitching started"
+        },
+        {
+          "status": "trial_scheduled",
+          "at": "2026-11-15T09:00:00Z",
+          "note": "Trial on 17 Nov, 4:00 PM at the shop"
+        },
+        {
+          "status": "ready",
+          "at": "2026-11-19T12:00:00Z",
+          "note": "Stitching finished, ready for delivery"
+        },
+        {
+          "status": "out_for_delivery",
+          "at": "2026-11-20T04:00:00Z",
+          "note": "Handed over for delivery"
+        },
+        {
+          "status": "delivered",
+          "at": "2026-11-20T11:00:00Z",
+          "note": "Delivered to the customer"
+        }
+      ],
+      "customer": {
+        "id": "usr_cust_rj0990",
+        "name": "Ravi Shankar",
+        "phoneNumber": "+919000020011"
+      },
+      "items": [
+        {
+          "id": "oitm_rj0990_1",
+          "articleId": "art_suit",
+          "articleName": "Suit",
+          "fabricId": "fab_suit_navy",
+          "variantId": "var_suit_navy",
+          "fabricName": "Midnight Navy Italian Cut 2-Piece",
+          "colorName": "Midnight Navy",
+          "imageUrl": "assets/images/articles/suit.jpg",
+          "quantity": 1,
+          "stitchingUnitPriceMinor": 449900,
+          "measurementProfileId": "omsr_rj0990_1"
+        }
+      ],
+      "deliveryAddress": {
+        "recipientName": "Ravi Shankar",
+        "phoneNumber": "+919000020011",
+        "line1": "3 Pratap Pura",
+        "line2": "Dayal Bagh",
+        "landmark": "",
+        "city": "Agra",
+        "state": "Uttar Pradesh",
+        "postalCode": "282005",
+        "countryCode": "IN",
+        "coordinates": {
+          "latitude": 27.2244,
+          "longitude": 78.0103
+        }
+      },
+      "currency": "INR",
+      "stitchingTotalMinor": 449900,
+      "requestedAt": "2026-11-08T07:00:00Z",
+      "respondBy": "2026-11-09T07:00:00Z",
+      "acceptedAt": "2026-11-08T09:00:00Z",
+      "dueDate": "2026-11-22",
+      "deliveredAt": "2026-11-20T11:00:00Z",
+      "trial": {
+        "scheduledAt": "2026-11-17T10:30:00Z",
+        "location": "tailor_shop",
+        "note": null
+      },
+      "rejection": null,
+      "createdAt": "2026-11-08T07:00:00Z",
+      "updatedAt": "2026-11-20T11:00:00Z"
+    },
+    {
+      "id": "tord_rj1011",
+      "orderId": "ord_c9d1e3f5-0a1b-4c2d-9e4f-5a6b7c8d1011",
+      "orderNumber": "TA-C9D1E3F5",
+      "tailorId": "tailor_rajesh",
+      "status": "rejected",
+      "statusHistory": [
+        {
+          "status": "requested",
+          "at": "2026-12-01T08:00:00Z",
+          "note": null
+        },
+        {
+          "status": "rejected",
+          "at": "2026-12-01T09:30:00Z",
+          "note": "Fully booked until the 10th"
+        }
+      ],
+      "customer": {
+        "id": "usr_cust_rj1011",
+        "name": "Pooja Bansal",
+        "phoneNumber": "+919000020012"
+      },
+      "items": [
+        {
+          "id": "oitm_rj1011_1",
+          "articleId": "art_blouse",
+          "articleName": "Blouse",
+          "fabricId": "fab_blouse_royal",
+          "variantId": "var_blouse_royal",
+          "fabricName": "Royal Blue Deep Back Blouse",
+          "colorName": "Royal Blue",
+          "imageUrl": "assets/images/articles/blouse.jpg",
+          "quantity": 1,
+          "stitchingUnitPriceMinor": 89900,
+          "measurementProfileId": "omsr_rj1011_1"
+        }
+      ],
+      "deliveryAddress": {
+        "recipientName": "Pooja Bansal",
+        "phoneNumber": "+919000020012",
+        "line1": "8 Vijay Nagar",
+        "line2": "Sikandra",
+        "landmark": "",
+        "city": "Agra",
+        "state": "Uttar Pradesh",
+        "postalCode": "282007",
+        "countryCode": "IN",
+        "coordinates": {
+          "latitude": 27.2135,
+          "longitude": 77.9488
+        }
+      },
+      "currency": "INR",
+      "stitchingTotalMinor": 89900,
+      "requestedAt": "2026-12-01T08:00:00Z",
+      "respondBy": "2026-12-02T08:00:00Z",
+      "acceptedAt": null,
+      "dueDate": "2026-12-08",
+      "deliveredAt": null,
+      "trial": null,
+      "rejection": {
+        "reasonCode": "capacity_full",
+        "note": "Fully booked until the 10th",
+        "rejectedAt": "2026-12-01T09:30:00Z"
+      },
+      "createdAt": "2026-12-01T08:00:00Z",
+      "updatedAt": "2026-12-01T09:30:00Z"
+    },
+    {
+      "id": "tord_rj1012",
+      "orderId": "ord_d0e2f4a6-1b2c-4d3e-8f5a-6b7c8d9e1012",
+      "orderNumber": "TA-D0E2F4A6",
+      "tailorId": "tailor_rajesh",
+      "status": "cancelled",
+      "statusHistory": [
+        {
+          "status": "requested",
+          "at": "2026-12-02T07:30:00Z",
+          "note": null
+        },
+        {
+          "status": "accepted",
+          "at": "2026-12-02T08:00:00Z",
+          "note": "Accepted by the tailor"
+        },
+        {
+          "status": "cancelled",
+          "at": "2026-12-02T15:00:00Z",
+          "note": "Cancelled by the customer"
+        }
+      ],
+      "customer": {
+        "id": "usr_cust_rj1012",
+        "name": "Nikhil Saxena",
+        "phoneNumber": "+919000020013"
+      },
+      "items": [
+        {
+          "id": "oitm_rj1012_1",
+          "articleId": "art_shirt",
+          "articleName": "Shirt",
+          "fabricId": "fab_shirt_cotton_blue",
+          "variantId": "var_shirt_cotton_blue",
+          "fabricName": "Oxford Blue Cotton",
+          "colorName": "Oxford Blue",
+          "imageUrl": "assets/images/home/fabric_cotton_blue.jpg",
+          "quantity": 1,
+          "stitchingUnitPriceMinor": 79900,
+          "measurementProfileId": "omsr_rj1012_1"
+        }
+      ],
+      "deliveryAddress": {
+        "recipientName": "Nikhil Saxena",
+        "phoneNumber": "+919000020013",
+        "line1": "27 Bodla",
+        "line2": "Fatehabad Road",
+        "landmark": "",
+        "city": "Agra",
+        "state": "Uttar Pradesh",
+        "postalCode": "282001",
+        "countryCode": "IN",
+        "coordinates": {
+          "latitude": 27.1592,
+          "longitude": 78.0533
+        }
+      },
+      "currency": "INR",
+      "stitchingTotalMinor": 79900,
+      "requestedAt": "2026-12-02T07:30:00Z",
+      "respondBy": "2026-12-03T07:30:00Z",
+      "acceptedAt": "2026-12-02T08:00:00Z",
+      "dueDate": "2026-12-09",
+      "deliveredAt": null,
+      "trial": null,
+      "rejection": null,
+      "createdAt": "2026-12-02T07:30:00Z",
+      "updatedAt": "2026-12-02T15:00:00Z"
+    },
+    {
+      "id": "tord_an2001",
+      "orderId": "ord_e1f3a5b7-2c3d-4e4f-9a6b-7c8d9e0f2001",
+      "orderNumber": "TA-E1F3A5B7",
+      "tailorId": "tailor_ananya",
+      "status": "requested",
+      "statusHistory": [
+        {
+          "status": "requested",
+          "at": "2026-12-05T05:00:00Z",
+          "note": null
+        }
+      ],
+      "customer": {
+        "id": "usr_cust_an2001",
+        "name": "Kavya Reddy",
+        "phoneNumber": "+919000020014"
+      },
+      "items": [
+        {
+          "id": "oitm_an2001_1",
+          "articleId": "art_blouse",
+          "articleName": "Blouse",
+          "fabricId": "fab_blouse_royal",
+          "variantId": "var_blouse_royal",
+          "fabricName": "Royal Blue Deep Back Blouse",
+          "colorName": "Royal Blue",
+          "imageUrl": "assets/images/articles/blouse.jpg",
+          "quantity": 2,
+          "stitchingUnitPriceMinor": 64900,
+          "measurementProfileId": "omsr_an2001_1"
+        }
+      ],
+      "deliveryAddress": {
+        "recipientName": "Kavya Reddy",
+        "phoneNumber": "+919000020014",
+        "line1": "5 Agra Cantt",
+        "line2": "Shahganj",
+        "landmark": "",
+        "city": "Agra",
+        "state": "Uttar Pradesh",
+        "postalCode": "282010",
+        "countryCode": "IN",
+        "coordinates": {
+          "latitude": 27.1871,
+          "longitude": 77.9802
+        }
+      },
+      "currency": "INR",
+      "stitchingTotalMinor": 129800,
+      "requestedAt": "2026-12-05T05:00:00Z",
+      "respondBy": "2026-12-06T05:00:00Z",
+      "acceptedAt": null,
+      "dueDate": "2026-12-13",
+      "deliveredAt": null,
+      "trial": null,
+      "rejection": null,
+      "createdAt": "2026-12-05T05:00:00Z",
+      "updatedAt": "2026-12-05T05:00:00Z"
+    }
+  ],
+  "pagination": {
+    "page": 1,
+    "pageSize": 100,
+    "totalItems": 14,
+    "totalPages": 1,
+    "hasNext": false
+  },
+  "meta": {
+    "requestId": "req_fixture_tailor_orders",
+    "timestamp": "2026-12-05T08:00:00Z"
+  }
+}

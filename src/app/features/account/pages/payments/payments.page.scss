@@ -1,0 +1,64 @@
+@use '../../../../shared/styles/page';
+@use '../../../../shared/styles/account';
+@use '../../../../shared/styles/status';
+
+.method-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+
+  .row-sub {
+    white-space: normal;
+  }
+}
+
+.method-state {
+  flex: none;
+  max-width: 120px;
+  white-space: normal;
+  text-align: center;
+}
+
+.txn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: calc(100% - 32px);
+  padding: 12px 14px;
+  border: none;
+  font-family: var(--font-body);
+  text-align: left;
+  cursor: pointer;
+}
+
+.txn-main,
+.txn-side {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.txn-side {
+  align-items: flex-end;
+  flex: none;
+}
+
+.txn-order {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--app-color-primary);
+}
+
+.txn-meta {
+  font-size: 11.5px;
+  color: var(--app-color-text-muted);
+}
+
+.txn-amount {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--app-color-text-title);
+}

@@ -99,7 +99,7 @@ describe('OtpPage', () => {
     expect(verifySpy).not.toHaveBeenCalled();
   });
 
-  it('should call verifyOtp and navigate to /home on verification success', () => {
+  it('should call verifyOtp and navigate to Role selection on verification success', () => {
     vi.useFakeTimers();
     const verifySpy = vi.spyOn(authService, 'verifyOtp').mockReturnValue(
       of({
@@ -121,7 +121,7 @@ describe('OtpPage', () => {
     });
 
     vi.advanceTimersByTime(400);
-    expect(navigateSpy).toHaveBeenCalledWith(['/home'], { replaceUrl: true });
+    expect(navigateSpy).toHaveBeenCalledWith(['/select-role'], { replaceUrl: true });
     vi.useRealTimers();
   });
 

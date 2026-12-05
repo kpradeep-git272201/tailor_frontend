@@ -1,0 +1,89 @@
+<ion-content [fullscreen]="true" class="page-ion-content">
+  <div class="page-viewport">
+    <header class="page-topbar">
+      <h1 class="topbar-title">Menu</h1>
+    </header>
+
+    @if (profile().status === 'error') {
+      <p class="notice error" role="alert">{{ $any(profile()).message }} <button type="button" class="link-btn" (click)="onRetry()">Retry</button></p>
+    }
+
+    <section class="profile-summary tailor-profile" aria-label="Your tailor profile">
+      <div class="avatar">
+        @if (view()?.tailor?.imageUrl; as img) { <img [src]="img" alt="" /> } @else { {{ initials() }} }
+      </div>
+      <div class="summary-text">
+        <p class="summary-name">{{ name() }}</p>
+        @if (view()?.tailor; as t) {
+          <p class="summary-meta">{{ t.specialty }}</p>
+          <p class="summary-meta"><app-icon name="star" [size]="12" /> {{ t.rating }} ({{ t.reviewCount }}) · {{ t.experienceLabel }} · {{ t.location }}</p>
+        }
+        @if (view()?.account; as a) {
+          <span class="account-status status-{{ a.status }}">{{ a.status === 'active' ? 'Verified tailor' : a.status === 'pending_verification' ? 'Verification pending' : 'Suspended' }}</span>
+        }
+      </div>
+    </section>
+
+    <h2 class="group-title">Business</h2>
+    <div class="row-list">
+      <button type="button" class="row-btn menu-row" data-menu="availability" (click)="onGo('/tailor/availability')">
+        <span class="row-icon"><app-icon name="clock" /></span>
+        <span class="row-text"><span class="row-title">Availability & working hours</span><span class="row-sub">{{ hoursText() }}</span></span>
+        <span class="row-chevron"><app-icon name="chevron" [size]="18" /></span>
+      </button>
+      <button type="button" class="row-btn menu-row" data-menu="pricing" (click)="onGo('/tailor/pricing')">
+        <span class="row-icon"><app-icon name="tag" /></span>
+        <span class="row-text"><span class="row-title">Stitching prices</span><span class="row-sub">Your price for each article</span></span>
+        <span class="row-chevron"><app-icon name="chevron" [size]="18" /></span>
+      </button>
+      <button type="button" class="row-btn menu-row" data-menu="notifications" (click)="onGo('/tailor/notifications')">
+        <span class="row-icon"><app-icon name="bell" /></span>
+        <span class="row-text"><span class="row-title">Notifications</span><span class="row-sub">Requests, trials, deadlines and payouts</span></span>
+        @if (unread()) { <span class="row-badge">{{ unread() }}</span> }
+        <span class="row-chevron"><app-icon name="chevron" [size]="18" /></span>
+      </button>
+    </div>
+
+    <h2 class="group-title">Account</h2>
+    <div class="row-list">
+      <div class="row-btn static-row">
+        <span class="row-icon"><app-icon name="phone" /></span>
+        <span class="row-text"><span class="row-title">{{ user()?.countryCode }} {{ user()?.mobileNumber }}</span><span class="row-sub">Login mobile number</span></span>
+      </div>
+      @if (canShop()) {
+        <button type="button" class="row-btn menu-row" data-menu="switch" [disabled]="switching()" (click)="onSwitchToCustomer()">
+          <span class="row-icon"><app-icon name="repeat" /></span>
+          <span class="row-text"><span class="row-title">Switch to Customer</span><span class="row-sub">{{ switching() ? 'Switching…' : 'Shop fabrics and book tailors' }}</span></span>
+          <span class="row-chevron"><app-icon name="chevron" [size]="18" /></span>
+        </button>
+      }
+      <button type="button" class="row-btn menu-row" data-menu="terms" (click)="onGo('/account/legal/terms')">
+        <span class="row-icon"><app-icon name="doc" /></span>
+        <span class="row-text"><span class="row-title">Terms & Conditions</span></span>
+        <span class="row-chevron"><app-icon name="chevron" [size]="18" /></span>
+      </button>
+      <button type="button" class="row-btn menu-row" data-menu="privacy" (click)="onGo('/account/legal/privacy')">
+        <span class="row-icon"><app-icon name="shield" /></span>
+        <span class="row-text"><span class="row-title">Privacy Policy</span></span>
+        <span class="row-chevron"><app-icon name="chevron" [size]="18" /></span>
+      </button>
+    </div>
+
+    @if (error()) { <p class="notice error" role="alert">{{ error() }}</p> }
+
+    <div class="row-list logout-list">
+      <button type="button" class="row-btn logout-row" (click)="showLogout.set(true)">
+        <span class="row-icon danger"><app-icon name="logout" /></span>
+        <span class="row-text"><span class="row-title logout-title">Log out</span></span>
+      </button>
+    </div>
+    <div class="t-bottom-spacer"></div>
+  </div>
+</ion-content>
+
+<app-tailor-tab-bar active="menu" />
+
+@if (showLogout()) {
+  <app-confirm-dialog title="Log out?" message="You will need to log in with an OTP again." confirmLabel="Log out" [danger]="true"
+    (confirmed)="onConfirmLogout()" (cancelled)="showLogout.set(false)" />
+}

@@ -1,0 +1,68 @@
+<ion-content [fullscreen]="true" class="page-ion-content">
+  <div class="page-viewport">
+    <header class="page-topbar">
+      <button type="button" class="back-btn" (click)="onBack()" aria-label="Go back"><app-icon name="back" [size]="22" /></button>
+      <h1 class="topbar-title">Settings</h1>
+    </header>
+
+    @if (data() === undefined) {
+      <p class="loading" role="status"><span class="spinner" aria-hidden="true"></span> Loading settings…</p>
+    } @else if (loadFailed()) {
+      <section class="state-block" role="alert">
+        <h2>Couldn't load settings</h2>
+        <p>Please check your connection and try again.</p>
+        <button type="button" class="btn-primary retry-btn" (click)="onRetry()">Try Again</button>
+      </section>
+    } @else {
+      <h2 class="group-title" id="lang-title">Language</h2>
+      <ul class="row-list" role="radiogroup" aria-labelledby="lang-title">
+        @for (l of data()!.settings!.languages; track l.code) {
+          <li>
+            <button
+              type="button"
+              role="radio"
+              class="row-btn lang-row"
+              [attr.data-lang]="l.code"
+              [attr.aria-checked]="data()!.prefs.language === l.code"
+              [disabled]="!l.isAvailable"
+              (click)="onSelectLanguage(l)"
+            >
+              <span class="row-icon"><app-icon name="globe" /></span>
+              <span class="row-text">
+                <span class="row-title">{{ l.label }}</span>
+                <span class="row-sub">{{ l.nativeLabel }}{{ l.isAvailable ? '' : ' · Coming soon' }}</span>
+              </span>
+              @if (data()!.prefs.language === l.code) {
+                <span class="row-check"><app-icon name="check" /></span>
+              }
+            </button>
+          </li>
+        }
+      </ul>
+
+      <h2 class="group-title">Notifications</h2>
+      <ul class="row-list">
+        @for (c of data()!.settings!.notificationCategories; track c.id) {
+          <li class="toggle-row" [attr.data-category]="c.id">
+            <span class="row-text">
+              <span class="row-title" [id]="'notif-' + c.id">{{ c.label }}</span>
+              <span class="row-sub wrap">{{ c.description }}</span>
+            </span>
+            <button
+              type="button"
+              role="switch"
+              class="switch"
+              [attr.aria-checked]="data()!.prefs.notifications[c.id]"
+              [attr.aria-labelledby]="'notif-' + c.id"
+              (click)="onToggle(c.id, c.label)"
+            ></button>
+          </li>
+        }
+      </ul>
+      <p class="settings-note">These choices control the updates shown in Notifications. Push and SMS alerts will follow once they are connected.</p>
+      @if (saved()) {
+        <p class="notice saved-note" role="status">{{ saved() }}</p>
+      }
+    }
+  </div>
+</ion-content>

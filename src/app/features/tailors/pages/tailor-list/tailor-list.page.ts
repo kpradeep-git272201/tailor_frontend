@@ -162,6 +162,10 @@ export class TailorListPage implements OnInit {
       this.router.navigate(['/home']);
     } else if (tabId === 'fabric') {
       this.router.navigate(['/fabrics']);
+    } else if (tabId === 'order') {
+      this.router.navigate(['/orders']);
+    } else if (tabId === 'menu') {
+      this.router.navigate(['/account']);
     }
   }
 }

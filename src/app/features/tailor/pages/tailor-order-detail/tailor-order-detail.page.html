@@ -1,0 +1,169 @@
+<ion-content [fullscreen]="true" class="page-ion-content">
+  <div class="page-viewport">
+    <header class="page-topbar">
+      <button type="button" class="back-btn" (click)="onBack()" aria-label="Go back"><app-icon name="back" [size]="22" /></button>
+      <h1 class="topbar-title">Order Details</h1>
+    </header>
+
+    @switch (state().status) {
+      @case ('loading') {
+        <p class="loading" role="status"><span class="spinner" aria-hidden="true"></span> Loading order…</p>
+      }
+      @case ('error') {
+        <section class="state-block" role="alert">
+          <span class="state-icon"><app-icon name="alert" [size]="26" /></span>
+          @if ($any(state()).code === 'NOT_FOUND') {
+            <h2>Order not found</h2>
+            <p>This order is not assigned to you.</p>
+            <button type="button" class="btn-primary" (click)="onBack()">Back to orders</button>
+          } @else {
+            <h2>Couldn't load this order</h2>
+            <p>{{ $any(state()).message }}</p>
+            <button type="button" class="btn-primary retry-btn" (click)="onRetry()">Try again</button>
+          }
+        </section>
+      }
+    }
+
+    @if (detail(); as d) {
+      @let o = d.order;
+      <section class="card summary-card">
+        <div class="summary-head">
+          <h2 class="order-number">Order {{ o.orderNumber }}</h2>
+          <span class="status-pill tone-{{ status()!.tone }} order-status">{{ status()!.label }}</span>
+        </div>
+        <p class="summary-line">Requested {{ o.requestedAt | date: 'd MMM y, h:mm a' }}</p>
+        <div class="summary-grid">
+          <span><em>Due date</em><strong [class.overdue]="overdue()">{{ o.dueDate | date: 'EEE, d MMM' }}</strong></span>
+          <span><em>Articles</em><strong>{{ count() }}</strong></span>
+          <span><em>Stitching</em><strong class="order-total">{{ o.stitchingTotalMinor | money }}</strong></span>
+        </div>
+        @if (o.status === 'requested') {
+          <p class="notice warn respond-by">Respond by {{ o.respondBy | date: 'EEE d MMM, h:mm a' }}. {{ due() }}.</p>
+        } @else if (o.status !== 'delivered' && o.status !== 'rejected' && o.status !== 'cancelled' && o.status !== 'expired') {
+          <p class="due-text" [class.overdue]="overdue()">{{ due() }}</p>
+        }
+      </section>
+
+      @if (message(); as m) {
+        <p class="notice action-message" [class.error]="m.error" [attr.role]="m.error ? 'alert' : 'status'">{{ m.text }}</p>
+      }
+
+      <section class="card actions-card" aria-label="Actions">
+        @if (o.status === 'requested') {
+          <p class="actions-hint">Accept to start work on this order, or decline it so it goes to another tailor.</p>
+          <div class="action-row">
+            <button type="button" class="btn-danger-outline decline-btn" [disabled]="busy() || !lookups()" (click)="onOpenSheet('reject')">Decline</button>
+            <button type="button" class="btn-primary accept-btn" [disabled]="busy()" (click)="onAccept()">{{ busy() ? 'Please wait…' : 'Accept order' }}</button>
+          </div>
+        } @else if (progress().length || canTrial()) {
+          <div class="action-row">
+            @if (canTrial()) {
+              <button type="button" class="btn-secondary trial-btn" [disabled]="busy() || !lookups()" (click)="onOpenSheet('trial')">
+                {{ o.trial ? 'Reschedule trial' : 'Schedule trial' }}
+              </button>
+            }
+            @for (p of progress(); track p) {
+              <button type="button" class="btn-primary progress-btn" [attr.data-progress]="p" [disabled]="busy()" (click)="onAskProgress(p)">
+                {{ busy() ? 'Please wait…' : progressLabel[p] }}
+              </button>
+            }
+          </div>
+        } @else if (o.status === 'delivered') {
+          <p class="actions-done"><app-icon name="check" [size]="18" /> Delivered {{ o.deliveredAt | date: 'd MMM y, h:mm a' }}. Your earning is in Earnings.</p>
+        } @else if (o.status === 'rejected') {
+          <p class="actions-done declined">You declined this order: {{ rejectReason() }}{{ o.rejection?.note ? ' — ' + o.rejection.note : '' }}</p>
+        } @else if (o.status === 'cancelled') {
+          <p class="actions-done declined">The customer cancelled this order. No work is needed.</p>
+        } @else {
+          <p class="actions-done declined">This request expired.</p>
+        }
+      </section>
+
+      @if (o.trial; as t) {
+        <section class="card trial-card">
+          <h3 class="card-title"><app-icon name="calendar" [size]="18" /> Trial</h3>
+          <p class="trial-when">{{ t.scheduledAt | date: 'EEEE d MMMM, h:mm a' }}</p>
+          <p class="trial-where">{{ t.location === 'tailor_shop' ? 'At your shop' : "At the customer's address" }}{{ t.note ? ' · ' + t.note : '' }}</p>
+        </section>
+      }
+
+      <section class="card customer-card">
+        <h3 class="card-title"><app-icon name="user" [size]="18" /> Customer</h3>
+        <p class="customer-name">{{ o.customer.name }}</p>
+        @if (showContact()) {
+          <a class="customer-phone" [href]="'tel:' + o.customer.phoneNumber"><app-icon name="phone" [size]="16" /> {{ o.customer.phoneNumber }}</a>
+        } @else {
+          <p class="contact-hidden">Contact details are shown after you accept the order.</p>
+        }
+        <p class="address">
+          {{ o.deliveryAddress.line1 }}, {{ o.deliveryAddress.line2 }}{{ o.deliveryAddress.landmark ? ', ' + o.deliveryAddress.landmark : '' }},
+          {{ o.deliveryAddress.city }}, {{ o.deliveryAddress.state }} {{ o.deliveryAddress.postalCode }}
+        </p>
+      </section>
+
+      <section class="card items-card">
+        <h3 class="card-title"><app-icon name="bag" [size]="18" /> Articles <span class="muted">{{ count() }} {{ count() === 1 ? 'item' : 'items' }}</span></h3>
+        @for (m of d.measurements; track m.item.id) {
+          <article class="item" [attr.data-item]="m.item.id">
+            <div class="item-main">
+              <img class="item-img" [src]="m.item.imageUrl ?? 'assets/images/articles/shirt_front.png'" alt="" (error)="onImageError($event)" />
+              <div class="item-text">
+                <p class="item-title">{{ m.item.articleName }}@if (m.item.fabricName) { <span> · {{ m.item.fabricName }}</span> }</p>
+                @if (m.item.colorName) { <p class="item-sub">Colour: {{ m.item.colorName }}</p> }
+                <p class="item-sub">Qty {{ m.item.quantity }} × {{ m.item.stitchingUnitPriceMinor | money }}</p>
+              </div>
+              <span class="item-total">{{ m.item.stitchingUnitPriceMinor * m.item.quantity | money }}</span>
+            </div>
+            <div class="measurements">
+              @if (m.set; as set) {
+                <p class="measure-head">Measurements · {{ set.profileName }} <span class="muted">({{ set.unit === 'in' ? 'inches' : 'cm' }}, {{ set.takenAt | date: 'd MMM y' }})</span></p>
+                <dl class="measure-grid">
+                  @for (r of m.rows; track r.label) {
+                    <div class="measure-cell"><dt>{{ r.label }}</dt><dd>{{ r.value | number: '1.0-1' }}</dd></div>
+                  }
+                </dl>
+                @if (set.notes) { <p class="measure-notes">Note: {{ set.notes }}</p> }
+              } @else {
+                <p class="no-measurements">The customer has not shared measurements for this {{ m.item.articleName.toLowerCase() }}. Take them at the trial or call the customer after accepting.</p>
+              }
+            </div>
+          </article>
+        }
+      </section>
+
+      <section class="card timeline-card">
+        <h3 class="card-title"><app-icon name="clock" [size]="18" /> Timeline</h3>
+        <ol class="timeline">
+          @for (e of timeline(); track $index) {
+            <li class="tl-item" [class.current]="$first">
+              <span class="tl-dot" aria-hidden="true"></span>
+              <span class="tl-text">
+                <strong>{{ e.label }}</strong>
+                <span>{{ e.at | date: 'd MMM y, h:mm a' }}{{ e.note ? ' · ' + e.note : '' }}</span>
+              </span>
+            </li>
+          }
+        </ol>
+      </section>
+    }
+  </div>
+</ion-content>
+
+@if (detail(); as d) {
+  @if (sheet() === 'reject' && lookups()) {
+    <app-reject-sheet [orderNumber]="d.order.orderNumber" [lookups]="lookups()!" [busy]="busy()"
+      [serverError]="sheetError()?.message ?? null" [serverFieldErrors]="sheetError()?.fieldErrors ?? {}"
+      (submitted)="onDecline($event)" (cancelled)="sheet.set(null)" />
+  }
+  @if (sheet() === 'trial' && lookups()) {
+    <app-trial-sheet [dueDate]="d.order.dueDate" [lookups]="lookups()!" [availability]="availability()" [current]="d.order.trial" [busy]="busy()"
+      [serverError]="sheetError()?.message ?? null" [serverFieldErrors]="sheetError()?.fieldErrors ?? {}"
+      (submitted)="onScheduleTrial($event)" (cancelled)="sheet.set(null)" />
+  }
+}
+
+@if (pendingProgress(); as p) {
+  <app-confirm-dialog [title]="progressLabel[p] + '?'" [message]="confirmMessage(p)" [confirmLabel]="progressLabel[p]"
+    (confirmed)="onConfirmProgress()" (cancelled)="pendingProgress.set(null)" />
+}

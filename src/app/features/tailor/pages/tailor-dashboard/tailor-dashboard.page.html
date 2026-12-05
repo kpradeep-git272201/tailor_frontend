@@ -1,0 +1,211 @@
+<ion-content [fullscreen]="true" class="page-ion-content">
+  <div class="page-viewport">
+    @switch (state().status) {
+      @case ('loading') {
+        <p class="loading" role="status"><span class="spinner" aria-hidden="true"></span> Loading your dashboard…</p>
+      }
+      @case ('error') {
+        <section class="state-block" role="alert">
+          <span class="state-icon"><app-icon name="alert" [size]="26" /></span>
+          <h2>Couldn't load your dashboard</h2>
+          <p>{{ $any(state()).message }}</p>
+          @if ($any(state()).code === 'FORBIDDEN') {
+            <button type="button" class="btn-primary" (click)="onSwitchRole()">Choose role</button>
+          } @else {
+            <button type="button" class="btn-primary retry-btn" (click)="onRetry()">Try again</button>
+          }
+        </section>
+      }
+    }
+
+    @if (view(); as v) {
+      <header class="welcome">
+        <div class="welcome-top">
+          <div class="avatar">
+            @if (photo(); as p) { <img [src]="p" alt="" /> } @else { {{ initials() }} }
+          </div>
+          <div class="welcome-text">
+            <p class="welcome-greeting">{{ greeting }},</p>
+            <h1 class="welcome-name">{{ name() }}</h1>
+            @if (v.profile.tailor; as t) {
+              <p class="welcome-meta"><app-icon name="star" [size]="13" /> {{ t.rating }} · {{ t.location }}</p>
+            }
+          </div>
+          <button type="button" class="bell-btn" (click)="onGo('/tailor/notifications')"
+            [attr.aria-label]="v.unreadNotifications ? v.unreadNotifications + ' unread notifications' : 'Notifications'">
+            <app-icon name="bell" [size]="22" />
+            @if (v.unreadNotifications) { <span class="bell-badge">{{ v.unreadNotifications }}</span> }
+          </button>
+        </div>
+        <div class="online-row" [class.offline]="!online()">
+          <span class="online-dot" aria-hidden="true"></span>
+          <span class="online-text">
+            <strong>{{ online() ? 'Online' : 'Offline' }}</strong>
+            <span>{{ online() ? 'Accepting new orders' : 'Not taking new orders' }}</span>
+          </span>
+          <button type="button" class="switch online-switch" role="switch" [attr.aria-checked]="online()" aria-label="Accepting new orders"
+            [disabled]="togglingOnline()" (click)="onToggleOnline()"></button>
+        </div>
+      </header>
+
+      @if (message(); as m) {
+        <p class="notice dash-message" [class.error]="m.error" [attr.role]="m.error ? 'alert' : 'status'">{{ m.text }}</p>
+      }
+
+      <section class="t-tiles" aria-label="Today">
+        <button type="button" class="t-tile warn" data-tile="new" (click)="onGo('/tailor/orders', 'new')">
+          <span class="t-tile-icon"><app-icon name="inbox" [size]="18" /></span>
+          <span class="t-tile-value">{{ v.board.counts.newRequests }}</span>
+          <span class="t-tile-label">New requests</span>
+        </button>
+        <button type="button" class="t-tile" [class.danger]="v.board.counts.overdue > 0" data-tile="today" (click)="onGo('/tailor/work')">
+          <span class="t-tile-icon"><app-icon name="clock" [size]="18" /></span>
+          <span class="t-tile-value">{{ v.board.todaysWork.length }}</span>
+          <span class="t-tile-label">{{ v.board.counts.overdue ? v.board.counts.overdue + ' overdue · due today' : 'Due today' }}</span>
+        </button>
+        <button type="button" class="t-tile" data-tile="stitching" (click)="onGo('/tailor/work')">
+          <span class="t-tile-icon"><app-icon name="scissors" [size]="18" /></span>
+          <span class="t-tile-value">{{ v.board.counts.stitching }}</span>
+          <span class="t-tile-label">Pending stitching</span>
+        </button>
+        <button type="button" class="t-tile" data-tile="ready" (click)="onGo('/tailor/orders', 'active')">
+          <span class="t-tile-icon"><app-icon name="truck" [size]="18" /></span>
+          <span class="t-tile-value">{{ v.board.readyForDelivery.length }}</span>
+          <span class="t-tile-label">Ready / out for delivery</span>
+        </button>
+      </section>
+
+      <section class="t-section">
+        <button type="button" class="earnings-card" (click)="onGo('/tailor/earnings')" aria-label="Open earnings">
+          <span class="earn-main">
+            <span class="earn-label">Earned this month</span>
+            <span class="earn-value">{{ v.earnings.thisMonthNetMinor | money }}</span>
+          </span>
+          <span class="earn-grid">
+            <span><em>Pending payout</em>{{ v.earnings.pendingMinor | money }}</span>
+            <span><em>Completed orders</em>{{ v.earnings.completedOrders }}</span>
+            <span><em>Lifetime</em>{{ v.earnings.lifetimeNetMinor | money }}</span>
+          </span>
+        </button>
+      </section>
+
+      <section class="t-section" aria-labelledby="new-title">
+        <div class="t-section-head">
+          <h2 id="new-title">New order requests @if (v.board.newRequests.length) { <span class="count">{{ v.board.newRequests.length }}</span> }</h2>
+          @if (v.board.newRequests.length > 3) { <button type="button" class="link-btn" (click)="onGo('/tailor/orders', 'new')">View all</button> }
+        </div>
+        @for (o of v.board.newRequests.slice(0, 3); track o.id) {
+          <app-tailor-order-card [order]="o" [today]="today" [showActions]="true" [busy]="busyOrderId() === o.id"
+            (opened)="onOpen($event)" (accepted)="onAccept($event)" (declined)="onDecline($event)" />
+        } @empty {
+          <p class="t-empty">No new requests. {{ online() ? 'New orders will show here.' : 'Go online to get new orders.' }}</p>
+        }
+      </section>
+
+      <section class="t-section" aria-labelledby="today-title">
+        <div class="t-section-head"><h2 id="today-title">Today's work</h2></div>
+        @for (o of v.board.todaysWork; track o.id) {
+          <app-tailor-order-card [order]="o" [today]="today" (opened)="onOpen($event)" />
+        } @empty {
+          <p class="t-empty">Nothing due today.</p>
+        }
+      </section>
+
+      <section class="t-section" aria-labelledby="stitch-title">
+        <div class="t-section-head">
+          <h2 id="stitch-title">Pending stitching @if (v.board.pendingStitching.length) { <span class="count">{{ v.board.pendingStitching.length }}</span> }</h2>
+          <button type="button" class="link-btn" (click)="onGo('/tailor/work')">My Work</button>
+        </div>
+        @if (v.board.pendingStitching.length) {
+          <div class="row-list">
+            @for (o of v.board.pendingStitching.slice(0, 4); track o.id) {
+              <button type="button" class="row-btn stitch-row" [attr.data-order]="o.id" (click)="onOpen(o)">
+                <span class="row-icon"><app-icon name="scissors" [size]="18" /></span>
+                <span class="row-text">
+                  <span class="row-title">{{ summary(o) }}</span>
+                  <span class="row-sub">Order {{ o.orderNumber }} · due {{ o.dueDate | date: 'd MMM' }}</span>
+                </span>
+                <span class="row-chevron"><app-icon name="chevron" [size]="18" /></span>
+              </button>
+            }
+          </div>
+        } @else {
+          <p class="t-empty">No stitching pending.</p>
+        }
+      </section>
+
+      <section class="t-section" aria-labelledby="trial-title">
+        <div class="t-section-head"><h2 id="trial-title">Upcoming trials</h2></div>
+        @if (v.board.upcomingTrials.length) {
+          <div class="row-list">
+            @for (o of v.board.upcomingTrials; track o.id) {
+              <button type="button" class="row-btn trial-row" [attr.data-order]="o.id" (click)="onOpen(o)">
+                <span class="row-icon"><app-icon name="calendar" [size]="18" /></span>
+                <span class="row-text">
+                  <span class="row-title">{{ o.trial!.scheduledAt | date: 'EEE d MMM, h:mm a' }}</span>
+                  <span class="row-sub">{{ o.customer.name }} · {{ summary(o) }} · {{ o.trial!.location === 'tailor_shop' ? 'At the shop' : 'At the customer' }}</span>
+                </span>
+                <span class="row-chevron"><app-icon name="chevron" [size]="18" /></span>
+              </button>
+            }
+          </div>
+        } @else {
+          <p class="t-empty">No trials scheduled.</p>
+        }
+      </section>
+
+      <section class="t-section" aria-labelledby="ready-title">
+        <div class="t-section-head"><h2 id="ready-title">Ready for delivery</h2></div>
+        @for (o of v.board.readyForDelivery; track o.id) {
+          <app-tailor-order-card [order]="o" [today]="today" (opened)="onOpen($event)" />
+        } @empty {
+          <p class="t-empty">No orders waiting for delivery.</p>
+        }
+      </section>
+
+      <section class="t-section" aria-labelledby="deadline-title">
+        <div class="t-section-head"><h2 id="deadline-title">Upcoming deadlines</h2></div>
+        @if (v.board.deadlines.length) {
+          <div class="row-list">
+            @for (d of v.board.deadlines.slice(0, 5); track d.order.id) {
+              <button type="button" class="row-btn deadline-row" [class.overdue]="d.overdue" [attr.data-order]="d.order.id" (click)="onOpen(d.order)">
+                <span class="deadline-date">
+                  <strong>{{ d.order.dueDate | date: 'd' }}</strong>
+                  <span>{{ d.order.dueDate | date: 'MMM' }}</span>
+                </span>
+                <span class="row-text">
+                  <span class="row-title">{{ summary(d.order) }}</span>
+                  <span class="row-sub">{{ d.label }} · Order {{ d.order.orderNumber }}</span>
+                </span>
+                <span class="row-chevron"><app-icon name="chevron" [size]="18" /></span>
+              </button>
+            }
+          </div>
+        } @else {
+          <p class="t-empty">No deadlines coming up.</p>
+        }
+      </section>
+
+      <section class="t-section" aria-labelledby="quick-title">
+        <div class="t-section-head"><h2 id="quick-title">Quick actions</h2></div>
+        <div class="quick-grid">
+          <button type="button" class="quick" data-quick="availability" (click)="onGo('/tailor/availability')"><app-icon name="clock" [size]="20" /> Working hours</button>
+          <button type="button" class="quick" data-quick="pricing" (click)="onGo('/tailor/pricing')"><app-icon name="tag" [size]="20" /> Stitching prices</button>
+          <button type="button" class="quick" data-quick="completed" (click)="onGo('/tailor/orders', 'completed')"><app-icon name="check" [size]="20" /> Completed orders</button>
+          <button type="button" class="quick" data-quick="notifications" (click)="onGo('/tailor/notifications')"><app-icon name="bell" [size]="20" /> Notifications</button>
+        </div>
+      </section>
+    }
+    <div class="t-bottom-spacer"></div>
+  </div>
+</ion-content>
+
+<app-tailor-tab-bar active="dashboard" [newRequests]="view()?.board?.counts?.newRequests ?? 0" />
+
+@if (rejectTarget(); as r) {
+  @if (lookups(); as l) {
+    <app-reject-sheet [orderNumber]="r.orderNumber" [lookups]="l" [busy]="busyOrderId() === r.id"
+      [serverError]="rejectError()?.message ?? null" [serverFieldErrors]="rejectError()?.fieldErrors ?? {}"
+      (submitted)="onConfirmDecline($event)" (cancelled)="onCancelDecline()" />
+  }
+}

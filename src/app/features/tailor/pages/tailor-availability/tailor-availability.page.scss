@@ -1,0 +1,52 @@
+@use '../../../../shared/styles/page';
+@use '../../../../shared/styles/account';
+@use '../../../../shared/styles/tailor';
+
+.avail-form {
+  gap: 0;
+}
+
+.avail-card {
+  padding: 16px;
+}
+
+.card-title {
+  margin: 0 0 10px;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--app-color-primary);
+}
+
+.toggle-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.row-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.hint {
+  margin: 8px 0 0;
+  font-size: 11.5px;
+  color: var(--app-color-text-muted);
+}
+
+.field-error {
+  margin: 6px 0 0;
+}
+
+.save-bar {
+  margin: 4px 16px 24px;
+
+  button {
+    width: 100%;
+  }
+}
+
+.save-message {
+  margin-top: 4px;
+}

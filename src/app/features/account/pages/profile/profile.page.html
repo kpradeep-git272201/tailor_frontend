@@ -1,0 +1,59 @@
+<ion-content [fullscreen]="true" class="page-ion-content">
+  <div class="page-viewport">
+    <header class="page-topbar">
+      <button type="button" class="back-btn" (click)="onBack()" aria-label="Go back"><app-icon name="back" [size]="22" /></button>
+      <h1 class="topbar-title">My Profile</h1>
+    </header>
+
+    @if (user(); as u) {
+      <section class="photo-block" aria-label="Profile photo">
+        <span class="avatar large">
+          @if (photo()) {
+            <img [src]="photo()" alt="Your profile photo" />
+          } @else {
+            {{ initials() || '?' }}
+          }
+        </span>
+        <div class="photo-actions">
+          <label class="photo-btn" [class.busy]="photoBusy()">
+            <app-icon name="camera" [size]="16" />
+            {{ photoBusy() ? 'Processing…' : photo() ? 'Change photo' : 'Add photo' }}
+            <input type="file" accept="image/jpeg,image/png,image/webp" class="photo-input" (change)="onPhotoSelected($event)" [disabled]="photoBusy()" />
+          </label>
+          @if (photo()) {
+            <button type="button" class="link-btn remove-photo" (click)="onRemovePhoto()">Remove</button>
+          }
+        </div>
+        @if (photoError()) {
+          <p class="field-error photo-error" role="alert">{{ photoError() }}</p>
+        }
+      </section>
+
+      <form class="card account-section account-form" [formGroup]="form" (ngSubmit)="onSave()" novalidate>
+        <label class="field">
+          <span>Full name</span>
+          <input type="text" formControlName="name" autocomplete="name" maxlength="60" [attr.aria-invalid]="!!fieldError('name')" />
+          @if (fieldError('name'); as e) { <small class="field-error">{{ e }}</small> }
+        </label>
+        <label class="field">
+          <span>Mobile number</span>
+          <input type="tel" [value]="u.countryCode + ' ' + u.mobileNumber" readonly aria-readonly="true" class="mobile-input" />
+          <small class="field-hint">Your verified login number. To change it, contact Help &amp; Support.</small>
+        </label>
+        <label class="field">
+          <span>Email</span>
+          <input type="email" formControlName="email" autocomplete="email" inputmode="email" maxlength="254" [attr.aria-invalid]="!!fieldError('email')" />
+          @if (fieldError('email'); as e) { <small class="field-error">{{ e }}</small> }
+        </label>
+
+        @if (saveError()) {
+          <p class="notice error save-error" role="alert">{{ saveError() }}</p>
+        }
+        @if (saved()) {
+          <p class="notice saved-note" role="status">Your profile has been saved.</p>
+        }
+        <button type="submit" class="btn-primary save-btn" [disabled]="!isDirty() || photoBusy()">Save Changes</button>
+      </form>
+    }
+  </div>
+</ion-content>

@@ -26,6 +26,12 @@ const login = load('auth/login.json');
 const addresses = load('user/addresses.json');
 const locationSettings = load('settings/location-settings.json');
 const paymentSettings = load('settings/payment-methods.json');
+const orderStatuses = load('settings/order-statuses.json');
+const orders = load('orders/orders.json');
+const measurementTemplates = load('measurements/measurement-templates.json');
+const appPreferences = load('settings/app-preferences.json');
+const helpCenter = load('support/help-center.json');
+const legalDocuments = load('legal/legal-documents.json');
 
 const errors = [];
 const ref = (ok, msg) => { if (!ok) errors.push(msg); };
@@ -218,13 +224,12 @@ for (const id of home.topRatedTailorIds ?? []) ref(T.has(id), `home-data: unknow
 ref(!('topRatedFabrics' in home) && !('topRatedTailors' in home), 'home-data: reference fabrics/tailors by id, do not copy them');
 for (const b of home.banners ?? []) asset(b.imageUrl, `home banner ${b.id}`);
 
-ref(ISO_TS.test(login.mockUser?.createdAt ?? ''), 'auth/login: mockUser.createdAt must be an ISO 8601 UTC timestamp');
 
 // Saved addresses: owned by a known user, complete, Indian PIN code and E.164 phone.
 ids(addresses, 'addresses');
 const LABELS = ['home', 'work', 'other'];
 for (const a of addresses) {
-  ref(a.userId === login.mockUser?.id, `address ${a.id}: unknown userId ${a.userId}`);
+  ref((login.accounts ?? []).some((acc) => acc.user.id === a.userId), `address ${a.id}: unknown userId ${a.userId}`);
   ref(LABELS.includes(a.label), `address ${a.id}: label must be one of ${LABELS.join(', ')}`);
   for (const k of ['recipientName', 'line1', 'line2', 'city', 'state']) ref(typeof a[k] === 'string' && a[k].trim() !== '', `address ${a.id}: ${k} is required`);
   ref(typeof a.landmark === 'string', `address ${a.id}: landmark must be a string`);
@@ -256,6 +261,277 @@ for (const m of paymentSettings.methods ?? []) {
 ref((paymentSettings.methods ?? []).some((m) => m.isEnabled), 'payment-methods: no enabled payment method');
 ref(paymentSettings.gateway && (paymentSettings.gateway.provider === null || typeof paymentSettings.gateway.provider === 'string'), 'payment-methods: gateway.provider must be a string or null');
 
+// Order statuses: every status, category and payment status exactly once.
+const ORDER_STATUSES = ['payment_pending', 'confirmed', 'processing', 'stitching', 'trial', 'ready', 'out_for_delivery', 'delivered', 'completed', 'cancelled'];
+const ORDER_CATEGORIES = ['active', 'history', 'cancelled'];
+const PAYMENT_STATUSES = ['cod_due', 'awaiting_payment', 'paid', 'failed', 'not_due', 'refund_pending', 'refunded'];
+const TONES = ['info', 'progress', 'warning', 'success', 'danger'];
+const exactly = (list, expected, name) => {
+  const got = (list ?? []).map((x) => x.id);
+  ref(got.length === expected.length && expected.every((id) => got.includes(id)), name + ' must list exactly: ' + expected.join(', '));
+  ids(list ?? [], name);
+};
+exactly(orderStatuses.statuses, ORDER_STATUSES, 'order-statuses.statuses');
+exactly(orderStatuses.categories, ORDER_CATEGORIES, 'order-statuses.categories');
+exactly(orderStatuses.paymentStatuses, PAYMENT_STATUSES, 'order-statuses.paymentStatuses');
+const steps = new Set();
+for (const st of orderStatuses.statuses ?? []) {
+  const w = 'order-statuses ' + st.id;
+  ref(typeof st.label === 'string' && st.label !== '' && typeof st.description === 'string', w + ': label and description are required');
+  ref(ORDER_CATEGORIES.includes(st.category), w + ': unknown category ' + st.category);
+  ref(TONES.includes(st.tone), w + ': unknown tone ' + st.tone);
+  ref(st.step === null || (Number.isInteger(st.step) && !steps.has(st.step)), w + ': step must be a unique integer or null');
+  if (st.step !== null) steps.add(st.step);
+  ref((st.step === null) === (st.category === 'cancelled'), w + ': only cancelled statuses are off the timeline');
+  bool(st.optional, w + ': optional');
+  bool(st.customerCancellable, w + ': customerCancellable');
+}
+for (const c of orderStatuses.categories ?? []) {
+  ref([c.label, c.emptyTitle, c.emptyMessage].every((v) => typeof v === 'string' && v !== ''), 'order-statuses category ' + c.id + ': label, emptyTitle and emptyMessage are required');
+}
+for (const p of orderStatuses.paymentStatuses ?? []) {
+  ref(typeof p.label === 'string' && p.label !== '' && TONES.includes(p.tone), 'order-statuses payment ' + p.id + ': label and a known tone are required');
+}
+
+// Orders (server copies): same shape the app saves at checkout.
+ref(Array.isArray(orders), 'orders/orders.json must be an array');
+ids(orders, 'orders');
+for (const o of orders) {
+  const w = 'order ' + o.id;
+  ref(typeof o.orderNumber === 'string' && typeof o.userId === 'string', w + ': orderNumber and userId are required');
+  ref(ORDER_STATUSES.includes(o.status), w + ': unknown status ' + o.status);
+  ref(Array.isArray(o.statusHistory) && o.statusHistory.length > 0 && o.statusHistory.at(-1).status === o.status, w + ': statusHistory must end with the current status');
+  for (const e of o.statusHistory ?? []) ref(ORDER_STATUSES.includes(e.status) && ISO_TS.test(e.at ?? ''), w + ': bad status event');
+  ref(ISO_TS.test(o.createdAt ?? '') && ISO_TS.test(o.updatedAt ?? ''), w + ': createdAt/updatedAt must be ISO timestamps');
+  ref(Array.isArray(o.items) && o.items.length > 0 && Array.isArray(o.tailors), w + ': items and tailors are required');
+  ref(o.payment && PAYMENT_STATUSES.includes(o.payment.status) && PAYMENT_METHODS.includes(o.payment.method), w + ': bad payment');
+  ref(o.billing && typeof o.billing.grandTotal === 'number', w + ': billing is required');
+}
+
+// ------------------------------------------------------------ Menu (My Account)
+const nonEmpty = (v, where) => ref(typeof v === 'string' && v.trim().length > 0, `${where} must be a non-empty string`);
+ref(Array.isArray(measurementTemplates), 'measurement-templates must be an array');
+const templateArticles = new Set();
+for (const t of measurementTemplates) {
+  const w = 'measurement-templates ' + t.articleId;
+  ref(A.has(t.articleId), w + ': unknown articleId');
+  ref(!templateArticles.has(t.articleId), w + ': duplicate article');
+  templateArticles.add(t.articleId);
+  nonEmpty(t.articleName, w + '.articleName');
+  ref(Array.isArray(t.fields) && t.fields.some((f) => f.required), w + ': needs at least one required field');
+  const fieldIds = new Set();
+  for (const fd of t.fields ?? []) {
+    ref(typeof fd.id === 'string' && /^[a-z][A-Za-z]*$/.test(fd.id) && !fieldIds.has(fd.id), `${w}: bad or duplicate field id "${fd.id}"`);
+    fieldIds.add(fd.id);
+    nonEmpty(fd.label, `${w}.${fd.id}.label`);
+    bool(fd.required, `${w}.${fd.id}.required`);
+    ref(typeof fd.minIn === 'number' && typeof fd.maxIn === 'number' && fd.minIn > 0 && fd.minIn < fd.maxIn, `${w}.${fd.id}: need 0 < minIn < maxIn`);
+  }
+}
+for (const id of A.keys()) ref(templateArticles.has(id), `measurement-templates: no template for article ${id}`);
+
+const NOTIFICATION_CATEGORIES = ['order', 'tailor', 'trial', 'delivery'];
+exactly(appPreferences.notificationCategories ?? [], NOTIFICATION_CATEGORIES, 'app-preferences.notificationCategories');
+for (const c of appPreferences.notificationCategories ?? []) nonEmpty(c.label, `app-preferences category ${c.id}.label`);
+for (const l of appPreferences.languages ?? []) {
+  ref(/^[a-z]{2}$/.test(l.code ?? ''), `app-preferences: bad language code ${l.code}`);
+  nonEmpty(l.label, `app-preferences language ${l.code}.label`);
+  bool(l.isAvailable, `app-preferences language ${l.code}.isAvailable`);
+}
+ref((appPreferences.languages ?? []).some((l) => l.code === appPreferences.defaultLanguage && l.isAvailable), 'app-preferences.defaultLanguage must be an available language');
+
+const contact = helpCenter.contact ?? {};
+ref(contact.phone === null || /^\+\d{10,15}$/.test(contact.phone), 'help-center.contact.phone must be null or +<digits>');
+ref(contact.whatsapp === null || /^\+\d{10,15}$/.test(contact.whatsapp), 'help-center.contact.whatsapp must be null or +<digits>');
+ref(contact.email === null || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact.email), 'help-center.contact.email must be null or an email');
+nonEmpty(contact.hours, 'help-center.contact.hours');
+ids(helpCenter.faqs ?? [], 'help-center.faqs');
+for (const q of helpCenter.faqs ?? []) for (const k of ['category', 'question', 'answer']) nonEmpty(q[k], `help-center faq ${q.id}.${k}`);
+ids(helpCenter.complaintCategories ?? [], 'help-center.complaintCategories');
+ref((helpCenter.complaintCategories ?? []).length > 0, 'help-center.complaintCategories must not be empty');
+for (const c of helpCenter.complaintCategories ?? []) nonEmpty(c.label, `help-center complaint ${c.id}.label`);
+
+ids(legalDocuments, 'legal-documents');
+exactly(legalDocuments, ['privacy', 'terms'], 'legal-documents');
+for (const d of legalDocuments) {
+  nonEmpty(d.title, `legal ${d.id}.title`);
+  nonEmpty(d.version, `legal ${d.id}.version`);
+  date(d.lastUpdated, `legal ${d.id}.lastUpdated`);
+  ref(Array.isArray(d.sections) && d.sections.length > 0, `legal ${d.id}: sections required`);
+  for (const sec of d.sections ?? []) {
+    nonEmpty(sec.heading, `legal ${d.id} section heading`);
+    nonEmpty(sec.body, `legal ${d.id} section body`);
+  }
+}
+
+// ------------------------------------------------------------ Mock API (auth + tailor portal)
+// Files under src/assets/mock-api are exact backend responses: success envelopes
+// { success, status, message, data, pagination?, meta } and error envelopes.
+const apiBase = 'src/assets/mock-api/';
+const loadApi = (p) => JSON.parse(readFileSync(apiBase + p, 'utf8'));
+const envelope = (body, name, { list = false } = {}) => {
+  ref(body && body.success === true, `${name}: success must be true`);
+  ref(Number.isInteger(body?.status) && body.status >= 200 && body.status < 300, `${name}: status must be 2xx`);
+  ref(body?.message === null || typeof body?.message === 'string', `${name}: message must be a string or null`);
+  ref(body?.meta && typeof body.meta.requestId === 'string' && ISO_TS.test(body.meta.timestamp ?? ''), `${name}: meta { requestId, timestamp } required`);
+  if (list) {
+    ref(Array.isArray(body?.data), `${name}: data must be an array`);
+    const p = body?.pagination;
+    ref(p && p.page === 1 && Number.isInteger(p.pageSize) && p.totalItems === body.data.length && p.totalPages === Math.max(1, Math.ceil(p.totalItems / p.pageSize)) && p.hasNext === p.totalPages > 1,
+      `${name}: pagination must describe the data (page 1, totalItems, totalPages, hasNext)`);
+  }
+  return body?.data;
+};
+const ERROR_CODES = { 400: 'VALIDATION_FAILED', 401: 'UNAUTHORIZED', 403: 'FORBIDDEN', 404: 'NOT_FOUND', 409: 'CONFLICT', 422: 'VALIDATION_FAILED', 500: 'SERVER_ERROR' };
+for (const [status, code] of Object.entries(ERROR_CODES)) {
+  const e = loadApi(`errors/${status}.json`);
+  ref(e.success === false && e.status === Number(status), `errors/${status}: success false and status ${status}`);
+  ref(e.error?.code === code && (e.error.details === undefined || Array.isArray(e.error.details)), `errors/${status}: error { code: ${code}, details? }`);
+  if (Number(status) === 422) ref(Array.isArray(e.error?.details) && e.error.details.every((d) => typeof d.field === 'string' && typeof d.message === 'string'), 'errors/422: details must list { field, message }');
+  nonEmpty(e.message, `errors/${status}.message`);
+}
+
+// Login accounts: unique numbers, valid roles; addresses belong to one of them.
+const ROLES = ['customer', 'tailor'];
+ref(/^\d{6}$/.test(login.testOtp ?? ''), 'auth/login: testOtp must be 6 digits');
+ref(Array.isArray(login.accounts) && login.accounts.length > 0, 'auth/login: accounts required');
+const userIds = new Set();
+const numbers = new Set();
+for (const a of login.accounts ?? []) {
+  const w = `auth/login account ${a.mobileNumber}`;
+  ref(/^[6-9]\d{9}$/.test(a.mobileNumber ?? '') && !numbers.has(a.mobileNumber), `${w}: mobileNumber must be a unique 10-digit number`);
+  numbers.add(a.mobileNumber);
+  ref(a.user?.mobileNumber === a.mobileNumber && a.user?.countryCode === login.countryCode, `${w}: user.mobileNumber/countryCode must match`);
+  ref(typeof a.user?.id === 'string' && !userIds.has(a.user.id), `${w}: user.id must be unique`);
+  userIds.add(a.user?.id);
+  ref(Array.isArray(a.user?.roles) && a.user.roles.length > 0 && a.user.roles.every((r) => ROLES.includes(r)), `${w}: roles must be a non-empty subset of ${ROLES.join(', ')}`);
+  ref(ISO_TS.test(a.user?.createdAt ?? ''), `${w}: createdAt must be an ISO 8601 UTC timestamp`);
+}
+const userById = new Map((login.accounts ?? []).map((a) => [a.user.id, a.user]));
+
+const tailorAccount = envelope(loadApi('tailor/me.json'), 'tailor/me');
+ref(T.has(tailorAccount?.tailorId), `tailor/me: unknown tailorId ${tailorAccount?.tailorId}`);
+ref(userById.get(tailorAccount?.userId)?.roles?.includes('tailor'), `tailor/me: userId ${tailorAccount?.userId} must be a login account with the tailor role`);
+ref(Number.isInteger(tailorAccount?.commissionRateBps) && tailorAccount.commissionRateBps >= 0 && tailorAccount.commissionRateBps <= 10000, 'tailor/me: commissionRateBps must be 0–10000');
+
+const lookups = envelope(loadApi('tailor/lookups.json'), 'tailor/lookups');
+ref(Number.isInteger(lookups?.acceptWindowHours) && lookups.acceptWindowHours > 0, 'tailor/lookups: acceptWindowHours must be a positive integer');
+const reasonCodes = new Set((lookups?.rejectReasons ?? []).map((r) => r.code));
+ref(reasonCodes.size === (lookups?.rejectReasons ?? []).length && reasonCodes.size > 0, 'tailor/lookups: rejectReasons need unique codes');
+for (const r of lookups?.rejectReasons ?? []) { nonEmpty(r.label, `reject reason ${r.code}.label`); bool(r.requiresNote, `reject reason ${r.code}.requiresNote`); }
+const TRIAL_LOCATIONS = ['tailor_shop', 'customer_address'];
+ref(JSON.stringify((lookups?.trialLocations ?? []).map((l) => l.code)) === JSON.stringify(TRIAL_LOCATIONS), 'tailor/lookups.trialLocations must list exactly: ' + TRIAL_LOCATIONS.join(', '));
+for (const l of lookups?.trialLocations ?? []) nonEmpty(l.label, `trial location ${l.code}.label`);
+
+const TAILOR_STATUSES = ['requested', 'accepted', 'rejected', 'expired', 'in_progress', 'trial_scheduled', 'ready', 'out_for_delivery', 'delivered', 'cancelled'];
+const tailorOrders = envelope(loadApi('tailor/orders.json'), 'tailor/orders', { list: true }) ?? [];
+const TO = ids(tailorOrders, 'tailor/orders');
+const orderNumbers = new Set();
+const itemIds = new Map();
+for (const o of tailorOrders) {
+  const w = `tailor order ${o.id}`;
+  ref(T.has(o.tailorId), `${w}: unknown tailorId ${o.tailorId}`);
+  ref(TAILOR_STATUSES.includes(o.status), `${w}: unknown status ${o.status}`);
+  ref(/^TA-[0-9A-F]{8}$/.test(o.orderNumber ?? '') && !orderNumbers.has(o.orderNumber), `${w}: orderNumber must be a unique TA-XXXXXXXX`);
+  orderNumbers.add(o.orderNumber);
+  ref(o.statusHistory?.[0]?.status === 'requested' && o.statusHistory.at(-1)?.status === o.status, `${w}: statusHistory must start at requested and end at the current status`);
+  for (let i = 0; i < (o.statusHistory ?? []).length; i++) {
+    const h = o.statusHistory[i];
+    ref(TAILOR_STATUSES.includes(h.status) && ISO_TS.test(h.at ?? ''), `${w}: bad statusHistory entry ${i}`);
+    if (i) ref(h.at >= o.statusHistory[i - 1].at, `${w}: statusHistory must be in time order`);
+  }
+  ref(Array.isArray(o.items) && o.items.length > 0, `${w}: items required`);
+  let total = 0;
+  for (const it of o.items ?? []) {
+    ref(A.has(it.articleId), `${w} item ${it.id}: unknown articleId ${it.articleId}`);
+    ref(F.has(it.fabricId) && V.has(it.variantId), `${w} item ${it.id}: unknown fabric/variant`);
+    ref(Number.isInteger(it.quantity) && it.quantity > 0, `${w} item ${it.id}: quantity must be a positive integer`);
+    money(it.stitchingUnitPriceMinor, `${w} item ${it.id}: stitchingUnitPriceMinor`);
+    asset(it.imageUrl, `${w} item ${it.id}`);
+    ref(!itemIds.has(it.id), `${w}: duplicate item id ${it.id}`);
+    itemIds.set(it.id, { order: o, item: it });
+    total += it.stitchingUnitPriceMinor * it.quantity;
+  }
+  ref(o.stitchingTotalMinor === total, `${w}: stitchingTotalMinor ${o.stitchingTotalMinor} must equal the items (${total})`);
+  ref(o.currency === bagCharges.currency, `${w}: currency must be ${bagCharges.currency}`);
+  date(o.dueDate, `${w}.dueDate`);
+  for (const k of ['requestedAt', 'respondBy', 'createdAt', 'updatedAt']) ref(ISO_TS.test(o[k] ?? ''), `${w}: ${k} must be an ISO 8601 UTC timestamp`);
+  ref(Date.parse(o.respondBy) - Date.parse(o.requestedAt) === lookups.acceptWindowHours * 3_600_000, `${w}: respondBy must be requestedAt + ${lookups.acceptWindowHours}h`);
+  const reached = new Set((o.statusHistory ?? []).map((h) => h.status));
+  ref((o.acceptedAt !== null) === reached.has('accepted'), `${w}: acceptedAt must be set exactly when the order was accepted`);
+  ref((o.deliveredAt !== null) === (o.status === 'delivered'), `${w}: deliveredAt must be set exactly when delivered`);
+  ref((o.rejection !== null) === (o.status === 'rejected'), `${w}: rejection must be set exactly when rejected`);
+  if (o.rejection) ref(reasonCodes.has(o.rejection.reasonCode), `${w}: unknown rejection reasonCode ${o.rejection.reasonCode}`);
+  ref((o.trial !== null) === reached.has('trial_scheduled'), `${w}: trial must be set exactly when a trial was scheduled`);
+  if (o.trial) ref(ISO_TS.test(o.trial.scheduledAt ?? '') && TRIAL_LOCATIONS.includes(o.trial.location), `${w}: trial { scheduledAt, location } invalid`);
+  ref(/^\+91[6-9]\d{9}$/.test(o.customer?.phoneNumber ?? ''), `${w}: customer.phoneNumber must be E.164`);
+  ref(/^[1-9]\d{5}$/.test(o.deliveryAddress?.postalCode ?? ''), `${w}: deliveryAddress.postalCode must be a 6-digit PIN code`);
+}
+
+const templateByArticle = new Map(measurementTemplates.map((t) => [t.articleId, t]));
+const orderMeasurements = envelope(loadApi('tailor/order-measurements.json'), 'tailor/order-measurements') ?? [];
+ids(orderMeasurements, 'tailor/order-measurements');
+for (const m of orderMeasurements) {
+  const w = `order measurement ${m.id}`;
+  const link = itemIds.get(m.orderItemId);
+  ref(link && link.order.id === m.tailorOrderId && link.item.articleId === m.articleId, `${w}: must point to an item of ${m.tailorOrderId} with article ${m.articleId}`);
+  if (link) ref(link.item.measurementProfileId === m.id, `${w}: item ${m.orderItemId} must reference it (measurementProfileId)`);
+  ref(m.unit === 'in' && ISO_TS.test(m.takenAt ?? ''), `${w}: unit "in" and takenAt required`);
+  const template = templateByArticle.get(m.articleId);
+  for (const f of template?.fields ?? []) {
+    const v = m.values?.[f.id];
+    if (f.required) ref(typeof v === 'number', `${w}: missing required ${f.id}`);
+    if (typeof v === 'number') ref(v >= f.minIn && v <= f.maxIn, `${w}: ${f.id} ${v} outside ${f.minIn}–${f.maxIn}`);
+  }
+  for (const k of Object.keys(m.values ?? {})) ref(template?.fields.some((f) => f.id === k), `${w}: unknown measurement ${k}`);
+}
+for (const { order, item } of itemIds.values()) {
+  if (item.measurementProfileId) ref(orderMeasurements.some((m) => m.id === item.measurementProfileId), `tailor order ${order.id} item ${item.id}: unknown measurementProfileId`);
+}
+
+const TXN_TYPES = ['order_earning', 'payout'];
+const TXN_STATUSES = ['pending', 'processing', 'paid', 'failed'];
+const txns = envelope(loadApi('tailor/earnings/transactions.json'), 'tailor/earnings/transactions', { list: true }) ?? [];
+ids(txns, 'tailor/earnings/transactions');
+for (const t of txns) {
+  const w = `transaction ${t.id}`;
+  ref(TXN_TYPES.includes(t.type) && TXN_STATUSES.includes(t.status), `${w}: bad type/status`);
+  ref(t.tailorId === tailorAccount.tailorId, `${w}: tailorId must be ${tailorAccount.tailorId}`);
+  for (const k of ['grossMinor', 'platformFeeMinor', 'netMinor']) money(t[k], `${w}.${k}`);
+  ref(t.netMinor === t.grossMinor - t.platformFeeMinor, `${w}: netMinor must be grossMinor - platformFeeMinor`);
+  ref(ISO_TS.test(t.createdAt ?? '') && (t.settledAt === null || ISO_TS.test(t.settledAt)), `${w}: createdAt/settledAt must be ISO timestamps`);
+  ref((t.settledAt !== null) === (t.status === 'paid'), `${w}: settledAt must be set exactly when paid`);
+  if (t.type === 'order_earning') {
+    const o = TO.get(t.tailorOrderId);
+    ref(o && o.status === 'delivered' && o.tailorId === t.tailorId, `${w}: must reference a delivered order of the tailor`);
+    if (o) {
+      ref(t.grossMinor === o.stitchingTotalMinor, `${w}: grossMinor must equal the order's stitchingTotalMinor`);
+      ref(t.platformFeeMinor === Math.round((o.stitchingTotalMinor * tailorAccount.commissionRateBps) / 10000), `${w}: platformFeeMinor must be the commission (${tailorAccount.commissionRateBps} bps)`);
+    }
+  } else {
+    ref(t.tailorOrderId === null && t.platformFeeMinor === 0, `${w}: payouts have no order and no fee`);
+  }
+}
+
+const NOTIFICATION_TYPES = ['order_request', 'order_cancelled', 'trial_reminder', 'delivery_due', 'payout_sent'];
+const tailorNotifications = envelope(loadApi('tailor/notifications.json'), 'tailor/notifications', { list: true }) ?? [];
+ids(tailorNotifications, 'tailor/notifications');
+for (const n of tailorNotifications) {
+  const w = `tailor notification ${n.id}`;
+  ref(NOTIFICATION_TYPES.includes(n.type), `${w}: unknown type ${n.type}`);
+  ref(n.tailorId === tailorAccount.tailorId, `${w}: tailorId must be ${tailorAccount.tailorId}`);
+  ref(ISO_TS.test(n.createdAt ?? '') && (n.readAt === null || ISO_TS.test(n.readAt)), `${w}: createdAt/readAt must be ISO timestamps`);
+  if (n.tailorOrderId !== null) ref(TO.get(n.tailorOrderId)?.orderNumber === n.orderNumber, `${w}: orderNumber must match order ${n.tailorOrderId}`);
+  ref(n.type === 'payout_sent' ? n.amountMinor !== null && n.tailorOrderId === null : n.tailorOrderId !== null, `${w}: payouts carry amountMinor; others reference an order`);
+}
+
+// Tailor capacity: shop hours (used for trial booking).
+for (const c of capacity) {
+  if (c.workingHours === undefined) continue;
+  const hhmm = /^([01]\d|2[0-3]):[0-5]\d$/;
+  ref(hhmm.test(c.workingHours.start ?? '') && hhmm.test(c.workingHours.end ?? '') && c.workingHours.start < c.workingHours.end, `tailor-capacity ${c.id}: workingHours must be HH:mm with start < end`);
+}
+
 timestamps(articles, 'article');
 timestamps(categories, 'category');
 timestamps(fabrics, 'fabric');
@@ -272,4 +548,4 @@ if (errors.length) {
   console.error(`Mock data: ${errors.length} problem(s)\n - ` + errors.join('\n - '));
   process.exit(1);
 }
-console.log(`Mock data OK: ${articles.length} articles, ${categories.length} categories, ${fabrics.length} fabrics, ${variants.length} variants, ${images.length} images, ${premium.length} premium fabrics, ${tailors.length} tailors, ${(autoRules.rules ?? []).length} auto-assign rules, ${pricing.length} tailor prices, ${master.length} stitching standards, ${capacity.length} tailor capacities, ${workload.length} workloads, ${(calendar.holidays ?? []).length} holidays, ${(calendar.tailorLeaves ?? []).length} tailor leaves, ${addresses.length} saved addresses, ${(paymentSettings.methods ?? []).length} payment methods`);
+console.log(`Mock data OK: ${articles.length} articles, ${categories.length} categories, ${fabrics.length} fabrics, ${variants.length} variants, ${images.length} images, ${premium.length} premium fabrics, ${tailors.length} tailors, ${(autoRules.rules ?? []).length} auto-assign rules, ${pricing.length} tailor prices, ${master.length} stitching standards, ${capacity.length} tailor capacities, ${workload.length} workloads, ${(calendar.holidays ?? []).length} holidays, ${(calendar.tailorLeaves ?? []).length} tailor leaves, ${addresses.length} saved addresses, ${(paymentSettings.methods ?? []).length} payment methods, ${(orderStatuses.statuses ?? []).length} order statuses, ${orders.length} server orders, ${measurementTemplates.length} measurement templates, ${(helpCenter.faqs ?? []).length} FAQs, ${legalDocuments.length} legal documents; mock API: ${(login.accounts ?? []).length} login accounts, ${tailorOrders.length} tailor orders, ${orderMeasurements.length} order measurements, ${txns.length} earning transactions, ${tailorNotifications.length} tailor notifications, ${Object.keys(ERROR_CODES).length} error envelopes`);

@@ -1,0 +1,67 @@
+@use '../../../../shared/styles/page';
+@use '../../../../shared/styles/account';
+
+.mark-all-btn {
+  flex: none;
+}
+
+.note {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: calc(100% - 32px);
+  padding: 12px 14px;
+  border: none;
+  font-family: var(--font-body);
+  text-align: left;
+  cursor: pointer;
+
+  &.unread {
+    box-shadow: inset 3px 0 0 var(--app-color-teal), var(--app-shadow-card);
+  }
+}
+
+.note-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.note-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--app-color-text-title);
+
+  .note:not(.unread) & {
+    font-weight: 600;
+  }
+}
+
+.note-message {
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--app-color-text-body);
+}
+
+.note-time {
+  font-size: 11px;
+  color: var(--app-color-text-muted);
+}
+
+.note-dot {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: var(--app-color-teal);
+}
+
+.notes-footer {
+  margin: 8px 16px 16px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--app-color-text-muted);
+}

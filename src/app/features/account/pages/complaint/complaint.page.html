@@ -1,0 +1,63 @@
+<ion-content [fullscreen]="true" class="page-ion-content">
+  <div class="page-viewport">
+    <header class="page-topbar">
+      <button type="button" class="back-btn" (click)="onBack()" aria-label="Go back"><app-icon name="back" [size]="22" /></button>
+      <h1 class="topbar-title">Raise a Complaint</h1>
+    </header>
+
+    @if (created(); as t) {
+      <section class="state-block complaint-done" role="status">
+        <span class="state-icon"><app-icon name="check" [size]="34" /></span>
+        <h2>Complaint submitted</h2>
+        <p>Reference <strong class="ticket-number">{{ t.ticketNumber }}</strong> for order {{ t.orderNumber }}.<br />You can find it under Help &amp; Support.</p>
+        <button type="button" class="btn-primary" (click)="onDone()">Done</button>
+      </section>
+    } @else if (data() === undefined) {
+      <p class="loading" role="status"><span class="spinner" aria-hidden="true"></span> Loading…</p>
+    } @else if (loadFailed()) {
+      <section class="state-block" role="alert">
+        <h2>Couldn't load the complaint form</h2>
+        <p>Please go back and try again.</p>
+      </section>
+    } @else if (!data()!.orders.length) {
+      <section class="state-block no-orders">
+        <span class="state-icon"><app-icon name="bag" [size]="32" /></span>
+        <h2>No orders yet</h2>
+        <p>You can raise a complaint once you have placed an order.</p>
+      </section>
+    } @else {
+      <p class="notice warn sync-note">Your complaint is saved in the app with a reference number. Online support is not connected yet, so it will reach our support team once it is.</p>
+      <form class="card account-section account-form" [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
+        <label class="field">
+          <span>Order</span>
+          <select formControlName="orderId" [attr.aria-invalid]="!!error('orderId')" class="order-select">
+            <option value="">Choose an order</option>
+            @for (o of data()!.orders; track o.id) {
+              <option [value]="o.id">{{ o.orderNumber }} · {{ o.createdAt | date: 'd MMM y' }} · {{ o.items[0]?.articleName }}{{ o.items.length > 1 ? ' +' + (o.items.length - 1) : '' }}</option>
+            }
+          </select>
+          @if (error('orderId'); as e) { <small class="field-error">{{ e }}</small> }
+        </label>
+
+        <fieldset class="field category-field">
+          <legend>What went wrong?</legend>
+          <div class="chips" role="radiogroup">
+            @for (c of data()!.help!.complaintCategories; track c.id) {
+              <button type="button" role="radio" class="chip" [class.active]="form.controls.categoryId.value === c.id" [attr.aria-checked]="form.controls.categoryId.value === c.id" [attr.data-category]="c.id" (click)="onSelectCategory(c.id)">{{ c.label }}</button>
+            }
+          </div>
+          @if (error('categoryId'); as e) { <small class="field-error">{{ e }}</small> }
+        </fieldset>
+
+        <label class="field">
+          <span>Describe the problem</span>
+          <textarea formControlName="description" [attr.maxlength]="maxLength" placeholder="What happened, and what would you like us to do?" [attr.aria-invalid]="!!error('description')"></textarea>
+          <small class="field-hint char-count">{{ length() }} / {{ maxLength }} (at least {{ minLength }})</small>
+          @if (error('description'); as e) { <small class="field-error">{{ e }}</small> }
+        </label>
+
+        <button type="submit" class="btn-primary submit-btn" [disabled]="submitting()">{{ submitting() ? 'Submitting…' : 'Submit Complaint' }}</button>
+      </form>
+    }
+  </div>
+</ion-content>

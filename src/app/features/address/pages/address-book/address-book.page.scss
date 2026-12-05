@@ -299,3 +299,38 @@
     flex: 1 1 0;
   }
 }
+
+/* ---------------------------------------------------------------- Manage mode (Menu > Your Addresses) */
+.default-badge {
+  margin-left: 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--app-color-success-bg);
+  color: var(--app-color-success);
+  font-size: 10.5px;
+  font-weight: 700;
+  vertical-align: middle;
+}
+
+.saved-address.managed {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.manage-body {
+  cursor: default;
+}
+
+.manage-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+
+  .danger {
+    color: var(--app-color-danger);
+  }
+}
+
+.list-message {
+  margin-top: 0;
+}

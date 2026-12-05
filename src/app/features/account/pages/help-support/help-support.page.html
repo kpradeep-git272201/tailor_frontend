@@ -1,0 +1,82 @@
+<ion-content [fullscreen]="true" class="page-ion-content">
+  <div class="page-viewport">
+    <header class="page-topbar">
+      <button type="button" class="back-btn" (click)="onBack()" aria-label="Go back"><app-icon name="back" [size]="22" /></button>
+      <h1 class="topbar-title">Help &amp; Support</h1>
+    </header>
+
+    @if (help() === undefined) {
+      <p class="loading" role="status"><span class="spinner" aria-hidden="true"></span> Loading help…</p>
+    } @else if (help() === null) {
+      <section class="state-block" role="alert">
+        <h2>Couldn't load help</h2>
+        <p>Please check your connection and try again.</p>
+        <button type="button" class="btn-primary retry-btn" (click)="onRetry()">Try Again</button>
+      </section>
+    } @else {
+      <!-- Order complaints -->
+      <section class="card account-section complaint-card">
+        <h2 class="section-title">Problem with an order?</h2>
+        <p class="complaint-text">Tell us what went wrong and we'll look into it.</p>
+        @if (signedIn()) {
+          <button type="button" class="btn-primary raise-btn" (click)="onRaiseComplaint()">Raise a Complaint</button>
+        } @else {
+          <button type="button" class="btn-secondary raise-btn" (click)="onLogin()">Login to raise a complaint</button>
+        }
+      </section>
+
+      @if (tickets().length) {
+        <h2 class="group-title">Your requests</h2>
+        <ul class="row-list">
+          @for (t of tickets(); track t.id) {
+            <li>
+              <button type="button" class="row-btn ticket" (click)="onOpenOrder(t.orderId)" [attr.data-ticket]="t.ticketNumber">
+                <span class="row-icon"><app-icon name="alert" /></span>
+                <span class="row-text">
+                  <span class="row-title">{{ t.categoryLabel }}</span>
+                  <span class="row-sub">{{ t.ticketNumber }} · Order {{ t.orderNumber }} · {{ t.createdAt | date: 'd MMM y' }}</span>
+                </span>
+                <span class="ticket-status">Submitted</span>
+              </button>
+            </li>
+          }
+        </ul>
+      }
+
+      <!-- FAQs -->
+      <h2 class="group-title">Frequently asked questions</h2>
+      @for (g of faqGroups(); track g.category) {
+        <section class="card faq-group" [attr.aria-label]="g.category">
+          <h3 class="faq-category">{{ g.category }}</h3>
+          @for (f of g.items; track f.id) {
+            <details class="faq" [attr.data-faq]="f.id">
+              <summary>{{ f.question }}</summary>
+              <p>{{ f.answer }}</p>
+            </details>
+          }
+        </section>
+      } @empty {
+        <p class="notice">No FAQs yet.</p>
+      }
+
+      <!-- Contact -->
+      <h2 class="group-title">Contact us</h2>
+      @if (hasContact()) {
+        <ul class="row-list contact-list">
+          @if (contact()!.phone; as p) {
+            <li><a class="row-btn contact-phone" [href]="p.href"><span class="row-icon"><app-icon name="phone" /></span><span class="row-text"><span class="row-title">Call us</span><span class="row-sub">{{ p.text }}</span></span></a></li>
+          }
+          @if (contact()!.email; as e) {
+            <li><a class="row-btn contact-email" [href]="e.href"><span class="row-icon"><app-icon name="mail" /></span><span class="row-text"><span class="row-title">Email us</span><span class="row-sub">{{ e.text }}</span></span></a></li>
+          }
+          @if (contact()!.whatsapp; as w) {
+            <li><a class="row-btn contact-whatsapp" [href]="w.href" target="_blank" rel="noopener"><span class="row-icon"><app-icon name="chat" /></span><span class="row-text"><span class="row-title">WhatsApp</span><span class="row-sub">{{ w.text }}</span></span></a></li>
+          }
+        </ul>
+        <p class="contact-hours">{{ contact()!.hours }}</p>
+      } @else {
+        <p class="notice contact-missing">Phone and email support will be available soon. For problems with an order, raise a complaint above.</p>
+      }
+    }
+  </div>
+</ion-content>

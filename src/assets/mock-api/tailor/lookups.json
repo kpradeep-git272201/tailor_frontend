@@ -1,0 +1,49 @@
+{
+  "success": true,
+  "status": 200,
+  "message": null,
+  "data": {
+    "acceptWindowHours": 24,
+    "rejectReasons": [
+      {
+        "code": "capacity_full",
+        "label": "I'm fully booked",
+        "requiresNote": false
+      },
+      {
+        "code": "specialty_mismatch",
+        "label": "I don't stitch this article",
+        "requiresNote": false
+      },
+      {
+        "code": "fabric_unsuitable",
+        "label": "The fabric is not suitable for this design",
+        "requiresNote": false
+      },
+      {
+        "code": "outside_service_area",
+        "label": "The customer is outside my service area",
+        "requiresNote": false
+      },
+      {
+        "code": "other",
+        "label": "Other reason",
+        "requiresNote": true
+      }
+    ],
+    "trialLocations": [
+      {
+        "code": "tailor_shop",
+        "label": "At my shop"
+      },
+      {
+        "code": "customer_address",
+        "label": "At the customer's address"
+      }
+    ]
+  },
+  "meta": {
+    "requestId": "req_fixture_tailor_lookups",
+    "timestamp": "2026-12-05T08:00:00Z"
+  }
+}

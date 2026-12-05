@@ -1,0 +1,20 @@
+@use '../../../../shared/styles/page';
+@use '../../../../shared/styles/account';
+
+.legal-meta {
+  font-size: 11.5px;
+  color: var(--app-color-text-muted);
+}
+
+.legal-heading {
+  margin: 16px 0 4px;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--app-color-primary);
+}
+
+.legal-body {
+  font-size: 13px !important;
+  line-height: 1.6;
+  color: var(--app-color-text-body);
+}

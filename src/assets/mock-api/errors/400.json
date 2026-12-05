@@ -1,0 +1,12 @@
+{
+  "success": false,
+  "status": 400,
+  "message": "The request is not valid.",
+  "error": {
+    "code": "VALIDATION_FAILED"
+  },
+  "meta": {
+    "requestId": "req_fixture_error_400",
+    "timestamp": "2026-12-05T08:00:00Z"
+  }
+}

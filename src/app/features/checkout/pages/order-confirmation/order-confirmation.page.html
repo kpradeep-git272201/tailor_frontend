@@ -59,6 +59,7 @@
         <div class="summary-row grand"><span>{{ isPaymentPending() ? 'Amount due' : 'Total' }}</span><strong class="summary-total">₹{{ o.billing.grandTotal | number }}</strong></div>
       </section>
 
+      <button type="button" class="btn-secondary view-order-btn" (click)="onViewOrder(o.id)">View Order Details</button>
       <button type="button" class="btn-primary continue-btn" (click)="onContinueShopping()">Continue Shopping</button>
     } @else if (order() === null) {
       <section class="confirm-hero missing" role="alert">

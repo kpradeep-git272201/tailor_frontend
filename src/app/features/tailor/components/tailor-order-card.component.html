@@ -1,0 +1,35 @@
+<article class="t-order" [attr.data-order]="order().id" [attr.data-status]="order().status">
+  <div class="t-order-head">
+    <span class="t-order-number">Order {{ order().orderNumber }}</span>
+    <span class="status-pill tone-{{ status().tone }}">{{ status().label }}</span>
+  </div>
+  <div class="t-order-main" role="button" tabindex="0" (click)="opened.emit(order())" (keydown.enter)="opened.emit(order())"
+    [attr.aria-label]="'Open order ' + order().orderNumber">
+    <img class="t-order-img" [src]="image()" alt="" (error)="onImageError($event)" />
+    <div class="t-order-text">
+      <span class="t-order-items">{{ items() }}</span>
+      <span class="t-order-customer">{{ order().customer.name }} · {{ order().deliveryAddress.line2 }}, {{ order().deliveryAddress.city }}</span>
+      @if (order().status === 'trial_scheduled' && order().trial; as trial) {
+        <span class="t-order-meta">Trial {{ trial.scheduledAt | date: 'EEE d MMM, h:mm a' }}</span>
+      } @else if (order().status === 'requested') {
+        <span class="t-order-meta">Requested {{ order().requestedAt | date: 'd MMM, h:mm a' }}</span>
+      }
+    </div>
+  </div>
+  <div class="t-order-foot">
+    @if (isOpen()) {
+      <span class="t-due" [class.overdue]="overdue()" [class.soon]="soon()">{{ due() }} · {{ order().dueDate | date: 'd MMM' }}</span>
+    } @else if (order().status === 'delivered' && order().deliveredAt) {
+      <span class="t-due">Delivered {{ order().deliveredAt | date: 'd MMM y' }}</span>
+    } @else {
+      <span class="t-due">Updated {{ order().updatedAt | date: 'd MMM y' }}</span>
+    }
+    <span class="t-amount">{{ order().stitchingTotalMinor | money }}</span>
+  </div>
+  @if (showActions() && order().status === 'requested') {
+    <div class="t-actions">
+      <button type="button" class="btn-danger-outline decline-btn" [disabled]="busy()" (click)="declined.emit(order())">Decline</button>
+      <button type="button" class="btn-primary accept-btn" [disabled]="busy()" (click)="accepted.emit(order())">{{ busy() ? 'Please wait…' : 'Accept' }}</button>
+    </div>
+  }
+</article>

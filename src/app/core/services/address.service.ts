@@ -36,6 +36,8 @@ interface LocalAddressStore {
   addresses: Address[];
   /** The address the user chose for delivery. */
   selectedId: string | null;
+  /** Saved (server) addresses the user deleted on this device. */
+  deletedIds: string[];
 }
 
 interface AddressBook {
@@ -53,7 +55,66 @@ interface AddressBook {
  * - `detectCurrentLocation()` asks for the device position (only when called)
  *   and looks up the address for it; the result prefills the address form and is
  *   never saved without the user confirming it.
- * - Tailor distances are measured from the delivery address (`deliveryPoint$`).
+ * - Tailor distances are measured from the delivery address (`deliveryPointimport { Injectable, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import {
+  BehaviorSubject,
+  Observable,
+  combineLatest,
+  defer,
+  distinctUntilChanged,
+  filter,
+  from,
+  map,
+  of,
+  switchMap,
+  take,
+  tap,
+} from 'rxjs';
+import {
+  Address,
+  AddressInput,
+  DEFAULT_LOCATION_SETTINGS,
+  GeoPoint,
+  LocationDetection,
+  LocationSettings,
+} from '../models/location.models';
+import { normalizeAddressInput } from '../utils/address.utils';
+import { isValidPoint } from '../utils/geo.utils';
+import { newUuid } from '../utils/id.utils';
+import { AuthService } from './auth.service';
+import { GeolocationService } from './geolocation.service';
+import { MockDataService } from './mock-data.service';
+import { ReverseGeocodingService } from './reverse-geocoding.service';
+
+/** What is kept on the device. */
+interface LocalAddressStore {
+  /** Addresses added on this device, and edited copies of saved (server) ones. */
+  addresses: Address[];
+  /** The address the user chose for delivery. */
+  selectedId: string | null;
+  /** Saved (server) addresses the user deleted on this device. */
+  deletedIds: string[];
+}
+
+interface AddressBook {
+  addresses: Address[];
+  selected: Address | null;
+}
+
+/**
+ * AddressService — the user's delivery addresses and the selected delivery location.
+ *
+ * - Saved addresses: user/addresses.json (the signed-in user's, future
+ *   GET /api/v1/me/addresses) merged with addresses added or edited on this
+ *   device (localStorage; future POST/PUT /api/v1/me/addresses).
+ * - The delivery address is the one the user selected, else their default, else the first.
+ * - `detectCurrentLocation()` asks for the device position (only when called)
+ *   and looks up the address for it; the result prefills the address form and is
+ *   never saved without the user confirming it.
+).
+ * - `deleteAddress()` / `setDefaultAddress()` manage the list (Menu > Your Addresses);
+ *   future DELETE /api/v1/me/addresses/{id} and PUT /api/v1/me/addresses/{id}/default.
  */
 @Injectable({
   providedIn: 'root',
@@ -147,9 +208,52 @@ export class AddressService {
           updatedAt: now,
         };
     const others = this.local$.value.addresses.filter((a) => a.id !== saved.id);
-    this.commit({ addresses: [...others, saved], selectedId: saved.id });
+    this.commit({ ...this.local$.value, addresses: [...others, saved], selectedId: saved.id });
     if (clean.source === 'current_location') this.detection$.next({ status: 'idle' });
     return saved;
+  }
+
+  /**
+   * Deletes an address. When it was the default, the first remaining address
+   * becomes the default; when it was selected for delivery, the default is used.
+   * Returns false when there is no such address.
+   */
+  public deleteAddress(id: string): boolean {
+    this.ensureLoaded();
+    const current = this.currentAddresses();
+    const target = current.find((a) => a.id === id);
+    if (!target) return false;
+    const local = this.local$.value;
+    const isServer = !!this.server$.value?.addresses.some((a) => a.id === id);
+    let addresses = local.addresses.filter((a) => a.id !== id);
+    const remaining = current.filter((a) => a.id !== id);
+    if (target.isDefault && remaining.length && !remaining.some((a) => a.isDefault)) {
+      const next = { ...remaining[0], isDefault: true, updatedAt: new Date().toISOString() };
+      addresses = [...addresses.filter((a) => a.id !== next.id), next];
+    }
+    this.commit({
+      addresses,
+      selectedId: local.selectedId === id ? null : local.selectedId,
+      deletedIds: isServer ? [...new Set([...local.deletedIds, id])] : local.deletedIds,
+    });
+    return true;
+  }
+
+  /** Makes `id` the default address (and no other). Returns false when there is no such address. */
+  public setDefaultAddress(id: string): boolean {
+    this.ensureLoaded();
+    const current = this.currentAddresses();
+    if (!current.some((a) => a.id === id)) return false;
+    const now = new Date().toISOString();
+    const changed = current.filter((a) => a.isDefault !== (a.id === id)).map((a) => ({ ...a, isDefault: a.id === id, updatedAt: now }));
+    const ids = new Set(changed.map((a) => a.id));
+    this.commit({ ...this.local$.value, addresses: [...this.local$.value.addresses.filter((a) => !ids.has(a.id)), ...changed] });
+    return true;
+  }
+
+  /** Removes the addresses `userId` added or edited on this device (account deletion). */
+  public clearForUser(userId: string): void {
+    this.commit({ addresses: this.local$.value.addresses.filter((a) => a.userId !== userId), selectedId: null, deletedIds: [] });
   }
 
   /**
@@ -228,8 +332,12 @@ export class AddressService {
   private merge(server: Address[], local: Address[], userId: string | null): Address[] {
     const mine = local.filter((a) => a.userId === userId || a.userId === null);
     const edits = new Map(mine.map((a) => [a.id, a]));
+    const deleted = new Set(this.local$.value.deletedIds);
     const serverIds = new Set(server.map((a) => a.id));
-    return [...server.map((a) => edits.get(a.id) ?? a), ...mine.filter((a) => !serverIds.has(a.id))];
+    return [
+      ...server.filter((a) => !deleted.has(a.id)).map((a) => edits.get(a.id) ?? a),
+      ...mine.filter((a) => !serverIds.has(a.id)),
+    ];
   }
 
   private currentAddresses(): Address[] {
@@ -252,9 +360,13 @@ export class AddressService {
       const addresses = Array.isArray(parsed?.addresses)
         ? parsed.addresses.filter((a: Partial<Address> | null): a is Address => !!a && typeof a.id === 'string' && typeof a.line1 === 'string')
         : [];
-      return { addresses, selectedId: typeof parsed?.selectedId === 'string' ? parsed.selectedId : null };
+      return {
+        addresses,
+        selectedId: typeof parsed?.selectedId === 'string' ? parsed.selectedId : null,
+        deletedIds: Array.isArray(parsed?.deletedIds) ? parsed.deletedIds.filter((id: unknown) => typeof id === 'string') : [],
+      };
     } catch {
-      return { addresses: [], selectedId: null };
+      return { addresses: [], selectedId: null, deletedIds: [] };
     }
   }
 }

@@ -1,0 +1,26 @@
+{
+  "contact": {
+    "phone": null,
+    "email": null,
+    "whatsapp": null,
+    "hours": "Monday to Saturday, 10:00 AM to 7:00 PM"
+  },
+  "faqs": [
+    { "id": "faq_order_track", "category": "Orders", "question": "How do I track my order?", "answer": "Open Menu > My Orders and tap View Details. The status timeline shows each stage your order has reached, with the date and time." },
+    { "id": "faq_order_cancel", "category": "Orders", "question": "Can I cancel my order?", "answer": "Yes, until your tailor starts stitching. Open the order in My Orders and tap Cancel Order. Once stitching has started, the order can no longer be cancelled." },
+    { "id": "faq_delivery_date", "category": "Orders", "question": "How is the delivery date worked out?", "answer": "The tentative delivery date comes from your tailor's working hours, holidays and current workload. Your tailor may update it while working on your order." },
+    { "id": "faq_tailor_choose", "category": "Tailors", "question": "How do I choose a tailor?", "answer": "In your Shopping Bag, select articles and tap Book Tailor to pick one, or Auto Assign Tailor to let the app choose. Tailors are listed nearest to your delivery address first, with their stitching price and delivery date." },
+    { "id": "faq_tailor_distance", "category": "Tailors", "question": "Why can't I see the distance to a tailor?", "answer": "Distances need a map location for your delivery address. Edit the address and use your current location, or choose an address that has one." },
+    { "id": "faq_payment_methods", "category": "Payments", "question": "Which payment methods can I use?", "answer": "Cash on Delivery and Online Payment. Online payment is not connected yet: such orders are saved as payment pending and no money is taken." },
+    { "id": "faq_measurements", "category": "Measurements", "question": "How do I save my measurements?", "answer": "Open Menu > My Measurements, choose an article such as Shirt or Pant, and enter each measurement in inches or centimetres. You can save several sets, for example for family members." },
+    { "id": "faq_address_default", "category": "Account", "question": "How do I change my default address?", "answer": "Open Menu > Your Addresses and tap Set as default on the address you want to use." }
+  ],
+  "complaintCategories": [
+    { "id": "delay", "label": "Delivery delayed" },
+    { "id": "fitting", "label": "Fitting or size issue" },
+    { "id": "quality", "label": "Stitching or fabric quality" },
+    { "id": "wrong_item", "label": "Wrong article or fabric" },
+    { "id": "payment", "label": "Payment or billing" },
+    { "id": "other", "label": "Something else" }
+  ]
+}

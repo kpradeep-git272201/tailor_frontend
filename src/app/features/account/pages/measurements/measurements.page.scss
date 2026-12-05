@@ -1,0 +1,74 @@
+@use '../../../../shared/styles/page';
+@use '../../../../shared/styles/account';
+
+.group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  .section-title {
+    margin: 0;
+  }
+}
+
+.add-set-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.measure-set {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--app-color-border-subtle);
+}
+
+.set-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.set-name {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--app-color-text-title);
+}
+
+.set-summary {
+  margin-top: 2px !important;
+  font-size: 12.5px;
+  color: var(--app-color-text-body);
+}
+
+.set-date,
+.set-empty {
+  margin-top: 2px !important;
+  font-size: 11.5px;
+  color: var(--app-color-text-muted);
+}
+
+.set-empty {
+  margin-top: 8px !important;
+}
+
+.icon-btn {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border: none;
+  border-radius: 50%;
+  background: var(--app-color-teal-tint);
+  color: var(--app-color-teal);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+
+  &.danger {
+    background: var(--app-color-danger-bg);
+    color: var(--app-color-danger);
+  }
+}

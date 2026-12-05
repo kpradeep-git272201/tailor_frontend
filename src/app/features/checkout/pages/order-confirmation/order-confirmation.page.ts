@@ -11,7 +11,8 @@ import { ADDRESS_LABEL_TEXT, formatAddressInline } from '../../../../core/utils/
  * Order Confirmation — /orders/:id/confirmation
  *
  * Shows the placed order snapshot (OrderService): order number, payment state,
- * delivery address, tailors, estimated delivery and total. An online order
+ * delivery address, tailors, estimated delivery and total, with a link to the
+ * order in My Orders. An online order
  * without a payment gateway is shown as "payment pending", never as paid.
  */
 @Component({
@@ -44,6 +45,11 @@ export class OrderConfirmationPage {
     const o = this.order();
     return o ? ADDRESS_LABEL_TEXT[o.deliveryAddress.label] : '';
   });
+
+  /** Opens the order in My Orders (status, timeline, full details). */
+  public onViewOrder(id: string): void {
+    this.navCtrl.navigateForward(['/orders', id]);
+  }
 
   public onContinueShopping(): void {
     this.navCtrl.navigateRoot('/home');

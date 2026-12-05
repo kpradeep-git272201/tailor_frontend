@@ -1,0 +1,75 @@
+<ion-content [fullscreen]="true" class="page-ion-content">
+  <div class="page-viewport">
+    <header class="page-topbar">
+      <button type="button" class="back-btn" (click)="onBack()" aria-label="Go back"><app-icon name="back" [size]="22" /></button>
+      <h1 class="topbar-title">Availability</h1>
+    </header>
+
+    @switch (status()) {
+      @case ('loading') {
+        <p class="loading" role="status"><span class="spinner" aria-hidden="true"></span> Loading…</p>
+      }
+      @case ('error') {
+        <section class="state-block" role="alert">
+          <span class="state-icon"><app-icon name="alert" [size]="26" /></span>
+          <h2>Couldn't load your availability</h2>
+          <p>{{ loadError() }}</p>
+          <button type="button" class="btn-primary retry-btn" (click)="load()">Try again</button>
+        </section>
+      }
+      @case ('ready') {
+        <form class="account-form avail-form" (submit)="$event.preventDefault(); onSave()" novalidate>
+          <section class="card avail-card">
+            <div class="toggle-line">
+              <span class="row-text">
+                <span class="row-title">Accepting new orders</span>
+                <span class="row-sub">{{ online() ? 'Online: customers can book you.' : 'Offline: you get no new requests. Current orders are not affected.' }}</span>
+              </span>
+              <button type="button" class="switch online-switch" role="switch" [attr.aria-checked]="online()" aria-label="Accepting new orders"
+                (click)="online.set(!online())"></button>
+            </div>
+          </section>
+
+          <section class="card avail-card">
+            <h2 class="card-title">Working days</h2>
+            <div class="chips days">
+              @for (d of days; track d.id) {
+                <button type="button" class="chip day-chip" [class.active]="isDay(d.id)" [attr.aria-pressed]="isDay(d.id)" [attr.data-day]="d.id"
+                  (click)="onToggleDay(d.id)">{{ d.label }}</button>
+              }
+            </div>
+            @if (error('workingDays'); as e) { <p class="field-error">{{ e }}</p> }
+          </section>
+
+          <section class="card avail-card">
+            <h2 class="card-title">Shop hours</h2>
+            <div class="row-2">
+              <label class="field"><span>Opens</span><input type="time" class="start-input" step="900" [value]="start()" (input)="start.set($any($event.target).value)" /></label>
+              <label class="field"><span>Closes</span><input type="time" class="end-input" step="900" [value]="end()" (input)="end.set($any($event.target).value)" /></label>
+            </div>
+            @if (error('workingHours'); as e) { <p class="field-error hours-error">{{ e }}</p> }
+            <p class="hint">Trials at your shop can be booked only in these hours.</p>
+          </section>
+
+          <section class="card avail-card">
+            <h2 class="card-title">Daily stitching capacity</h2>
+            <label class="field">
+              <span>Hours of stitching per working day</span>
+              <input type="number" class="capacity-input" inputmode="numeric" min="1" max="16" step="1" [value]="capacity()" (input)="onCapacity($any($event.target).value)"
+                [attr.aria-invalid]="!!error('dailyCapacityHours')" />
+            </label>
+            @if (error('dailyCapacityHours'); as e) { <p class="field-error">{{ e }}</p> }
+            <p class="hint">Used to work out the delivery dates customers see. A two-person shop can enter up to 16.</p>
+          </section>
+
+          @if (message(); as m) {
+            <p class="notice save-message" [class.error]="m.error" [attr.role]="m.error ? 'alert' : 'status'">{{ m.text }}</p>
+          }
+          <div class="save-bar">
+            <button type="submit" class="btn-primary save-btn" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save availability' }}</button>
+          </div>
+        </form>
+      }
+    }
+  </div>
+</ion-content>

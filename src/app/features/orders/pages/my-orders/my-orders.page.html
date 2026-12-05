@@ -1,0 +1,128 @@
+<ion-content [fullscreen]="true" class="page-ion-content">
+  <div class="page-viewport">
+    <header class="page-topbar">
+      <button type="button" class="back-btn" (click)="onBack()" aria-label="Go back">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="19" y1="12" x2="5" y2="12"></line>
+          <polyline points="12 19 5 12 12 5"></polyline>
+        </svg>
+      </button>
+      <h1 class="topbar-title">My Orders</h1>
+    </header>
+
+    @if (isLoading()) {
+      <div class="orders-loading" role="status" aria-label="Loading your orders">
+        @for (i of [1, 2, 3]; track i) {
+          <div class="card skeleton-card" aria-hidden="true">
+            <span class="sk sk-line short"></span>
+            <div class="sk-row"><span class="sk sk-img"></span><span class="sk-col"><span class="sk sk-line"></span><span class="sk sk-line mid"></span></span></div>
+          </div>
+        }
+      </div>
+    } @else if (loadFailed()) {
+      <section class="orders-state" role="alert">
+        <h2>Couldn't load your orders</h2>
+        <p>Please check your connection and try again.</p>
+        <button type="button" class="btn-primary retry-btn" (click)="onRetry()">Try Again</button>
+      </section>
+    } @else if (orders().length === 0) {
+      <section class="orders-state empty-orders">
+        <span class="state-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"></path>
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <path d="M16 10a4 4 0 01-8 0"></path>
+          </svg>
+        </span>
+        <h2>No orders yet</h2>
+        <p>When you place an order, you can track it here.</p>
+        <button type="button" class="btn-primary shop-btn" (click)="onStartShopping()">Start Shopping</button>
+      </section>
+      @if (serverError()) {
+        <p class="notice warn server-error">Some of your orders could not be loaded. Showing orders saved on this device.</p>
+      }
+    } @else {
+      <div class="order-filters" role="tablist" aria-label="Order filters">
+        @for (f of filters(); track f.id) {
+          <button
+            type="button"
+            role="tab"
+            class="filter-chip"
+            [class.active]="filter() === f.id"
+            [attr.aria-selected]="filter() === f.id"
+            [attr.data-filter]="f.id"
+            (click)="onSelectFilter(f.id)"
+          >
+            {{ f.label }} <span class="filter-count">{{ f.count }}</span>
+          </button>
+        }
+      </div>
+
+      @if (serverError()) {
+        <p class="notice warn server-error">Some of your orders could not be loaded. Showing orders saved on this device.</p>
+      }
+
+      @for (c of cards(); track c.order.id) {
+        <article class="card order-card" [attr.data-order-id]="c.order.id">
+          <header class="order-card-head">
+            <div>
+              <p class="order-number">Order {{ c.order.orderNumber }}</p>
+              <p class="order-date">Placed on {{ c.order.createdAt | date: 'd MMM y' }}</p>
+            </div>
+            <span class="status-pill order-status" [class]="'tone-' + c.statusTone">{{ c.statusLabel }}</span>
+          </header>
+
+          <div class="order-card-body">
+            <img class="order-img" [src]="c.summary.image" alt="" loading="lazy" (error)="onImageError($event)" />
+            <div class="order-info">
+              <h2 class="order-title">
+                {{ c.summary.title }}
+                @if (c.summary.moreCount) {
+                  <span class="order-more">+{{ c.summary.moreCount }} more</span>
+                }
+              </h2>
+              <p class="order-fabric">{{ c.summary.fabricText }}</p>
+              <p class="order-qty">Qty {{ c.summary.quantity }}</p>
+              @if (c.summary.tailorText) {
+                <p class="order-tailor">Tailor: {{ c.summary.tailorText }}</p>
+              }
+            </div>
+          </div>
+
+          <dl class="order-facts">
+            <div><dt>Total</dt><dd class="order-total">₹{{ c.order.billing.grandTotal | number }}</dd></div>
+            <div>
+              <dt>Payment</dt>
+              <dd class="order-payment">{{ c.order.payment.methodLabel }} · <span [class]="'pay-' + c.paymentTone">{{ c.paymentLabel }}</span></dd>
+            </div>
+            <div>
+              @switch (c.delivery.kind) {
+                @case ('cancelled') {
+                  <dt>Cancelled</dt><dd class="order-delivery">{{ c.delivery.date ? (c.delivery.date | date: 'd MMM y') : '—' }}</dd>
+                }
+                @case ('delivered') {
+                  <dt>Delivered</dt><dd class="order-delivery">{{ c.delivery.date ? (c.delivery.date | date: 'd MMM y') : 'Yes' }}</dd>
+                }
+                @case ('expected') {
+                  <dt>Expected delivery</dt><dd class="order-delivery">{{ c.delivery.date | date: 'd MMM y' }}</dd>
+                }
+                @default {
+                  <dt>Expected delivery</dt><dd class="order-delivery">To be confirmed</dd>
+                }
+              }
+            </div>
+          </dl>
+
+          <button type="button" class="btn-secondary view-details-btn" (click)="onViewDetails(c.order)" [attr.aria-label]="'View details of order ' + c.order.orderNumber">
+            View Details
+          </button>
+        </article>
+      } @empty {
+        <section class="orders-state category-empty">
+          <h2>{{ emptyCategory()?.emptyTitle ?? 'No orders' }}</h2>
+          <p>{{ emptyCategory()?.emptyMessage ?? '' }}</p>
+        </section>
+      }
+    }
+  </div>
+</ion-content>

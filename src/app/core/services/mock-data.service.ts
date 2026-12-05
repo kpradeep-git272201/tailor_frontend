@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, catchError, of, shareReplay } from 'rxjs';
+import { Observable, catchError, map, of, shareReplay } from 'rxjs';
+import { MockDb } from '../api/mock/mock-db.service';
 
 /** Base folder of the mock JSON files (served from `src/assets`). */
 export const MOCK_DATA_BASE_URL = 'assets/mock-data';
@@ -15,12 +16,17 @@ export const MOCK_DATA_BASE_URL = 'assets/mock-data';
  * Feature services (ArticleService, FabricService, HomeService) call `load()`
  * with a path. When the backend is ready, those services swap `load()` for
  * `HttpClient` calls to the API — components do not change.
+ *
+ * Records the mock backend changed (MockDb: e.g. a tailor going offline or
+ * changing a price in the tailor portal) are laid over the file on every load,
+ * so customer pages see the same data the tailor saved.
  */
 @Injectable({
   providedIn: 'root',
 })
 export class MockDataService {
   private readonly http = inject(HttpClient);
+  private readonly db = inject(MockDb);
   private readonly cache = new Map<string, Observable<unknown>>();
 
   /**
@@ -40,7 +46,12 @@ export class MockDataService {
       );
       this.cache.set(path, request);
     }
-    return request;
+    return request.pipe(map((value) => this.overlay(path, value)));
+  }
+
+  private overlay<T>(path: string, value: T): T {
+    if (!Array.isArray(value) || !this.db.has(path)) return value;
+    return this.db.apply(path, value as { id: string }[]) as T;
   }
 
   /** Drops the cached copy so the next `load()` re-reads the file. */

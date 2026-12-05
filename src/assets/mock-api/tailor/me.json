@@ -1,0 +1,26 @@
+{
+  "success": true,
+  "status": 200,
+  "message": null,
+  "data": {
+    "id": "tacc_rajesh",
+    "userId": "usr_tailor_99999",
+    "tailorId": "tailor_rajesh",
+    "status": "active",
+    "commissionRateBps": 1000,
+    "payoutMethod": {
+      "type": "bank_account",
+      "bankName": "State Bank of India",
+      "maskedAccount": "XXXXXX4821",
+      "holderName": "Rajesh Kumar"
+    },
+    "payoutSchedule": "weekly",
+    "joinedAt": "2026-10-17T08:00:00Z",
+    "createdAt": "2026-10-17T08:00:00Z",
+    "updatedAt": "2026-11-30T06:00:00Z"
+  },
+  "meta": {
+    "requestId": "req_fixture_tailor_me",
+    "timestamp": "2026-12-05T08:00:00Z"
+  }
+}

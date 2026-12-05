@@ -1,0 +1,90 @@
+@use '../../../../shared/styles/page';
+@use '../../../../shared/styles/tailor';
+
+.mark-all {
+  margin-left: auto;
+  font-size: 12.5px;
+}
+
+.note-list {
+  list-style: none;
+  margin: 0 16px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.note {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--app-color-border);
+  border-radius: 14px;
+  background: #fff;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+
+  &.unread {
+    background: #f3f8ff;
+    border-color: #cfe0f5;
+  }
+}
+
+.note-icon {
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #eef2f7;
+  color: var(--app-color-primary);
+
+  &.type-order_request { background: #e6f6f4; color: #0f766e; }
+  &.type-order_cancelled { background: #fdecef; color: var(--app-color-danger); }
+  &.type-payout_sent { background: #ecfdf3; color: var(--app-color-success); }
+  &.type-delivery_due { background: #fff6e5; color: #b45309; }
+}
+
+.note-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.note-title {
+  font-weight: 700;
+  font-size: 13.5px;
+  color: var(--app-color-primary);
+}
+
+.note-msg {
+  font-size: 12.5px;
+  color: var(--app-color-text);
+}
+
+.note-time {
+  font-size: 11px;
+  color: var(--app-color-text-muted);
+}
+
+.dot {
+  flex: 0 0 8px;
+  width: 8px;
+  height: 8px;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: var(--app-color-teal, #0d9488);
+}
+
+.load-more {
+  display: block;
+  margin: 12px auto 0;
+}

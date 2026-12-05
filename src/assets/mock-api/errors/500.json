@@ -1,0 +1,12 @@
+{
+  "success": false,
+  "status": 500,
+  "message": "Something went wrong on our side. Please try again.",
+  "error": {
+    "code": "SERVER_ERROR"
+  },
+  "meta": {
+    "requestId": "req_fixture_error_500",
+    "timestamp": "2026-12-05T08:00:00Z"
+  }
+}

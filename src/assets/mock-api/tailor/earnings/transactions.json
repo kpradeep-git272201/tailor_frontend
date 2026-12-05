@@ -1,0 +1,78 @@
+{
+  "success": true,
+  "status": 200,
+  "message": null,
+  "data": [
+    {
+      "id": "txn_earn_rj1009",
+      "tailorId": "tailor_rajesh",
+      "type": "order_earning",
+      "status": "pending",
+      "tailorOrderId": "tord_rj1009",
+      "orderNumber": "TA-F6A8B0C2",
+      "grossMinor": 199800,
+      "platformFeeMinor": 19980,
+      "netMinor": 179820,
+      "currency": "INR",
+      "payoutReference": null,
+      "createdAt": "2026-12-03T09:15:00Z",
+      "settledAt": null
+    },
+    {
+      "id": "txn_payout_20261130",
+      "tailorId": "tailor_rajesh",
+      "type": "payout",
+      "status": "paid",
+      "tailorOrderId": null,
+      "orderNumber": null,
+      "grossMinor": 548730,
+      "platformFeeMinor": 0,
+      "netMinor": 548730,
+      "currency": "INR",
+      "payoutReference": "UTR SBIN226334918",
+      "createdAt": "2026-11-30T06:00:00Z",
+      "settledAt": "2026-11-30T06:00:00Z"
+    },
+    {
+      "id": "txn_earn_rj1010",
+      "tailorId": "tailor_rajesh",
+      "type": "order_earning",
+      "status": "paid",
+      "tailorOrderId": "tord_rj1010",
+      "orderNumber": "TA-A7B9C1D3",
+      "grossMinor": 159800,
+      "platformFeeMinor": 15980,
+      "netMinor": 143820,
+      "currency": "INR",
+      "payoutReference": null,
+      "createdAt": "2026-11-27T10:30:00Z",
+      "settledAt": "2026-11-30T06:00:00Z"
+    },
+    {
+      "id": "txn_earn_rj0990",
+      "tailorId": "tailor_rajesh",
+      "type": "order_earning",
+      "status": "paid",
+      "tailorOrderId": "tord_rj0990",
+      "orderNumber": "TA-B8C0D2E4",
+      "grossMinor": 449900,
+      "platformFeeMinor": 44990,
+      "netMinor": 404910,
+      "currency": "INR",
+      "payoutReference": null,
+      "createdAt": "2026-11-20T11:00:00Z",
+      "settledAt": "2026-11-30T06:00:00Z"
+    }
+  ],
+  "pagination": {
+    "page": 1,
+    "pageSize": 100,
+    "totalItems": 4,
+    "totalPages": 1,
+    "hasNext": false
+  },
+  "meta": {
+    "requestId": "req_fixture_tailor_transactions",
+    "timestamp": "2026-12-05T08:00:00Z"
+  }
+}

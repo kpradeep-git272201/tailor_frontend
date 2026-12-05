@@ -1,0 +1,12 @@
+{
+  "success": false,
+  "status": 401,
+  "message": "Your session has expired. Please log in again.",
+  "error": {
+    "code": "UNAUTHORIZED"
+  },
+  "meta": {
+    "requestId": "req_fixture_error_401",
+    "timestamp": "2026-12-05T08:00:00Z"
+  }
+}

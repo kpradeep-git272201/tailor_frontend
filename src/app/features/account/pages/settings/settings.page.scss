@@ -1,0 +1,29 @@
+@use '../../../../shared/styles/page';
+@use '../../../../shared/styles/account';
+
+.lang-row:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.row-check {
+  color: var(--app-color-teal);
+}
+
+.toggle-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+}
+
+.row-sub.wrap {
+  white-space: normal;
+}
+
+.settings-note {
+  margin: -2px 20px 12px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--app-color-text-muted);
+}

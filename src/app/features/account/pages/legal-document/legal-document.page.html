@@ -1,0 +1,30 @@
+<ion-content [fullscreen]="true" class="page-ion-content">
+  <div class="page-viewport">
+    <header class="page-topbar">
+      <button type="button" class="back-btn" (click)="onBack()" aria-label="Go back"><app-icon name="back" [size]="22" /></button>
+      <h1 class="topbar-title">{{ document()?.title ?? 'Legal' }}</h1>
+    </header>
+
+    @if (state() === 'loading') {
+      <p class="loading" role="status"><span class="spinner" aria-hidden="true"></span> Loading…</p>
+    } @else if (state() === 'error') {
+      <section class="state-block" role="alert">
+        <h2>Couldn't load this document</h2>
+        <p>Please check your connection and try again.</p>
+      </section>
+    } @else if (state() === 'not_found') {
+      <section class="state-block" role="alert">
+        <h2>Document not found</h2>
+        <button type="button" class="btn-primary" (click)="onBack()">Back</button>
+      </section>
+    } @else if (document(); as d) {
+      <article class="card account-section legal-doc">
+        <p class="legal-meta">Last updated {{ d.lastUpdated | date: 'd MMMM y' }} · Version {{ d.version }}</p>
+        @for (s of d.sections; track $index) {
+          <h2 class="legal-heading">{{ s.heading }}</h2>
+          <p class="legal-body">{{ s.body }}</p>
+        }
+      </article>
+    }
+  </div>
+</ion-content>

@@ -1,10 +1,13 @@
 import { Injectable, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { BehaviorSubject, Observable, combineLatest, defer, finalize, map, of, shareReplay, switchMap, take } from 'rxjs';
-import { CheckoutDraft, CheckoutIssue, Order, PaymentMethodId } from '../models/order.models';
+import { CheckoutDraft, CheckoutIssue, Order, OrderStatus, OrderStatusSettings, PaymentMethodId } from '../models/order.models';
 import { isValidPoint } from '../utils/geo.utils';
 import { newUuid } from '../utils/id.utils';
 import { buildCheckoutDraft, buildOrder, checkoutKey, confirmationIssues, orderNumberFrom } from '../utils/order.utils';
+import { canCustomerCancel, cancelledOrder, mergeOrders, normalizeOrder } from '../utils/order-tracking.utils';
+import { CUSTOMER_STAGE_RANK } from '../utils/tailor-order.utils';
+import { MockDataService } from './mock-data.service';
 import { AddressService } from './address.service';
 import { AuthService } from './auth.service';
 import { PaymentService } from './payment.service';
@@ -21,6 +24,21 @@ export class CheckoutValidationError extends Error {
   }
 }
 
+/** An order action (e.g. cancelling) was refused; the message is shown to the user. */
+export class OrderActionError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'OrderActionError';
+  }
+}
+
+/** The signed-in user's orders, newest first. */
+export interface MyOrders {
+  orders: Order[];
+  /** The server's orders could not be loaded: only orders saved on this device are listed. */
+  serverError: boolean;
+}
+
 /**
  * OrderService — checkout and placed orders.
  *
@@ -33,8 +51,14 @@ export class CheckoutValidationError extends Error {
  *   The same checkout submitted twice returns the first order (idempotency key),
  *   and a submit while one is in progress joins it.
  *
+ * - `getMyOrders()` lists the signed-in user's orders (My Orders): the server's
+ *   (orders/orders.json, future GET /api/v1/me/orders) merged with the ones saved
+ *   on this device, the copy changed last winning. Every placed order is in it.
+ * - `cancelOrder()` cancels while settings/order-statuses.json allows it.
+ *
  * Orders are kept in localStorage until the Orders API exists.
- * Future API: POST /api/v1/orders with header `Idempotency-Key: <checkoutKey>`, GET /api/v1/orders/{id}.
+ * Future API: POST /api/v1/orders with header `Idempotency-Key: <checkoutKey>`, GET /api/v1/me/orders,
+ * GET /api/v1/orders/{id}, POST /api/v1/orders/{id}/cancel.
  */
 @Injectable({
   providedIn: 'root',
@@ -49,6 +73,9 @@ export class OrderService {
   private readonly address = inject(AddressService);
   private readonly auth = inject(AuthService);
   private readonly payment = inject(PaymentService);
+  private readonly mockData = inject(MockDataService);
+  private readonly ordersPath = 'orders/orders.json';
+  private readonly statusSettingsPath = 'settings/order-statuses.json';
 
   private readonly orders$ = new BehaviorSubject<Order[]>(this.readStorage());
   /** Orders placed on this device, newest last. */
@@ -113,8 +140,89 @@ export class OrderService {
     );
   }
 
+  /** Order status labels, categories and timeline (settings/order-statuses.json); null if they could not be loaded. */
+  public getStatusSettings(): Observable<OrderStatusSettings | null> {
+    return this.mockData
+      .load<OrderStatusSettings | null>(this.statusSettingsPath, null)
+      .pipe(map((s) => (s && Array.isArray(s.statuses) && Array.isArray(s.categories) && Array.isArray(s.paymentStatuses) ? s : null)));
+  }
+
+  /** The signed-in user's orders (a guest's: the ones placed while signed out), newest first. Re-emits on every change. */
+  public getMyOrders(): Observable<MyOrders> {
+    return defer(() => {
+      const userId = this.auth.currentUser()?.id ?? null;
+      const server$ = userId
+        ? this.mockData.load<unknown[] | null>(this.ordersPath, null).pipe(
+            map((list) =>
+              Array.isArray(list)
+                ? {
+                    orders: list.map(normalizeOrder).filter((o): o is Order => o !== null && o.userId === userId),
+                    serverError: false,
+                  }
+                : { orders: [], serverError: true }
+            )
+          )
+        : of({ orders: [] as Order[], serverError: false });
+      return combineLatest([server$, this.orders$]).pipe(
+        map(([server, local]) => ({
+          orders: mergeOrders(server.orders, local.filter((o) => o.userId === userId)),
+          serverError: server.serverError,
+        }))
+      );
+    });
+  }
+
+  /** One of the user's orders; null when there is no such order. */
   public getOrder(id: string): Observable<Order | null> {
-    return this.orders$.pipe(map((orders) => orders.find((o) => o.id === id) ?? null));
+    return this.getMyOrders().pipe(map(({ orders }) => orders.find((o) => o.id === id) ?? null));
+  }
+
+  /**
+   * Cancels the order while its status allows it (`customerCancellable`).
+   * Errors with OrderActionError when it does not.
+   * Future API: POST /api/v1/orders/{id}/cancel.
+   */
+  public cancelOrder(id: string, note: string | null = null): Observable<Order> {
+    return combineLatest([this.getStatusSettings(), this.getOrder(id)]).pipe(
+      take(1),
+      map(([settings, order]) => {
+        if (!order) throw new OrderActionError('This order was not found.');
+        if (!settings) throw new OrderActionError('Could not cancel the order right now. Please try again.');
+        if (!canCustomerCancel(order, settings)) throw new OrderActionError('This order can no longer be cancelled.');
+        const updated = cancelledOrder(order, new Date().toISOString(), note);
+        const local = this.orders$.value;
+        this.save(local.some((o) => o.id === id) ? local.map((o) => (o.id === id ? updated : o)) : [...local, updated]);
+        return updated;
+      })
+    );
+  }
+
+  /**
+   * MOCK BACKEND ONLY — the tailor portal's mock data source reports the progress
+   * of an order saved on this device (the real server updates the order itself and
+   * the app re-reads it). Applied only when it moves the order forward; returns
+   * the updated order, or null when nothing changed.
+   */
+  public recordFulfilmentStatus(orderId: string, status: OrderStatus, note: string | null = null): Order | null {
+    const order = this.orders$.value.find((o) => o.id === orderId);
+    const next = CUSTOMER_STAGE_RANK[status];
+    const current = order ? CUSTOMER_STAGE_RANK[order.status] : undefined;
+    if (!order || next === undefined || current === undefined || next <= current) return null;
+    const at = new Date().toISOString();
+    const updated: Order = {
+      ...order,
+      status,
+      statusHistory: [...order.statusHistory, { status, at, note }],
+      updatedAt: at,
+      deliveredAt: status === 'delivered' ? at : order.deliveredAt,
+    };
+    this.save(this.orders$.value.map((o) => (o.id === orderId ? updated : o)));
+    return updated;
+  }
+
+  /** Removes the orders of `userId` saved on this device (account deletion). */
+  public clearForUser(userId: string): void {
+    this.save(this.orders$.value.filter((o) => o.userId !== userId));
   }
 
   private save(orders: Order[]): void {
@@ -128,13 +236,9 @@ export class OrderService {
 
   private readStorage(): Order[] {
     try {
-      const parsed = JSON.parse(localStorage.getItem(OrderService.STORAGE_KEY) ?? '[]');
-      return Array.isArray(parsed)
-        ? parsed.filter(
-            (o: Partial<Order> | null): o is Order =>
-              !!o && typeof o.id === 'string' && typeof o.idempotencyKey === 'string' && Array.isArray(o.items) && !!o.payment
-          )
-        : [];
+      const parsed: unknown = JSON.parse(localStorage.getItem(OrderService.STORAGE_KEY) ?? '[]');
+      // normalizeOrder also upgrades orders saved by earlier versions (no status history, status "placed").
+      return Array.isArray(parsed) ? parsed.map(normalizeOrder).filter((o): o is Order => o !== null) : [];
     } catch {
       return [];
     }
