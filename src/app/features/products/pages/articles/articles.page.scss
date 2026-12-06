@@ -213,6 +213,10 @@
       transform: scale(0.95);
     }
 
+    // The badge sits on the ring, so the item (not the clipped thumbnail) is its anchor.
+    position: relative;
+
+    // Unselected: muted ring with a thin white gap around the photo.
     ion-thumbnail.articles {
       --size: 66px;
       width: 66px;
@@ -222,12 +226,10 @@
       margin: 0 auto;
       position: relative;
       background-color: #ffffff;
-      border: 2.5px solid #1c7267;
-      padding: 2px;
-      box-shadow: 0 2px 6px rgba(28, 114, 103, 0.14);
-      transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1),
-                  border-color 0.2s ease,
-                  box-shadow 0.2s ease;
+      border: 2.5px solid #9fb5b2; // muted grey-teal, as in the reference
+      padding: 2.5px;
+      box-shadow: 0 2px 6px rgba(20, 43, 74, 0.1);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
 
       .material-img {
         width: 100%;
@@ -236,17 +238,29 @@
         object-fit: cover;
         display: block;
       }
+    }
 
-      .check-icon {
-        position: absolute;
-        bottom: 1px;
-        right: 1px;
-        font-size: 16px;
-        color: #188c83;
-        background: #ffffff;
-        border-radius: 50%;
-        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
-        z-index: 2;
+    // Selected tick: filled teal disc with a white rim, overlapping the ring bottom-right.
+    .check-badge {
+      position: absolute;
+      top: 46px;
+      left: 50%;
+      margin-left: 14px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--app-color-teal, #188c83);
+      color: #ffffff;
+      border: 2px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(20, 43, 74, 0.25);
+      z-index: 2;
+      animation: check-badge-pop 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+
+      svg {
+        display: block;
       }
     }
 
@@ -254,26 +268,45 @@
       font-family: var(--font-body);
       font-size: 13px;
       font-weight: 500;
-      color: var(--app-color-primary, #142b4a);
-      margin: 6px 0 0 0;
+      color: var(--app-color-text-muted, #7a8995);
+      margin: 7px 0 0 0;
       line-height: 1.2;
       text-align: center;
       white-space: nowrap;
-      transition: color 0.15s ease, font-weight 0.15s ease;
+      transition: color 0.15s ease;
     }
 
+    // Selected: bright teal ring with a soft glow, bold teal label.
     &.selected {
       ion-thumbnail.articles {
-        border-color: #10594f;
-        box-shadow: 0 0 0 3px rgba(24, 140, 131, 0.45), 0 4px 12px rgba(24, 140, 131, 0.3);
-        transform: translateY(-2px);
+        border-color: var(--app-color-teal, #188c83);
+        box-shadow: 0 0 0 3px rgba(var(--app-color-teal-rgb, 24, 140, 131), 0.18), 0 4px 14px rgba(var(--app-color-teal-rgb, 24, 140, 131), 0.35);
       }
 
       .thumbnail-text {
-        color: var(--app-color-teal, #188c83);
+        color: #0f5f58; // deep teal, readable on the cream background
         font-weight: 700;
       }
     }
+
+    &:focus-visible {
+      outline: none;
+
+      ion-thumbnail.articles {
+        box-shadow: 0 0 0 3px rgba(var(--app-color-teal-rgb, 24, 140, 131), 0.45);
+      }
+    }
+  }
+}
+
+@keyframes check-badge-pop {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
   }
 }
 

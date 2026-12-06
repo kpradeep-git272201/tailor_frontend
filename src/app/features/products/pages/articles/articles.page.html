@@ -61,14 +61,14 @@
                     loading="lazy"
                     (error)="onImageError($event, 'assets/images/articles/material_cotton.png')"
                   />
-                  @if (selected) {
-                    <ion-icon
-                      name="checkmark-circle"
-                      class="check-icon"
-                      aria-hidden="true"
-                    ></ion-icon>
-                  }
                 </ion-thumbnail>
+                @if (selected) {
+                  <span class="check-badge" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                  </span>
+                }
                 <p class="thumbnail-text">{{ category.name }}</p>
               </div>
             }

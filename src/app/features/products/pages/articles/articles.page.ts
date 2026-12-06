@@ -5,7 +5,6 @@ import { distinctUntilChanged, map, switchMap, tap } from 'rxjs';
 import {
   IonContent,
   IonThumbnail,
-  IonIcon,
   IonGrid,
   IonRow,
   IonCol,
@@ -14,8 +13,6 @@ import {
   IonCardTitle,
   NavController,
 } from '@ionic/angular';
-import { addIcons } from 'ionicons';
-import { checkmarkCircle } from 'ionicons/icons';
 import { ArticleService } from '../../services/article.service';
 import { FabricService } from '../../services/fabric.service';
 import { ShoppingBagService } from '../../../shopping-bag/services/shopping-bag.service';
@@ -46,7 +43,6 @@ const CATEGORY_QUERY_PARAM = 'fabric';
   imports: [
     IonContent,
     IonThumbnail,
-    IonIcon,
     IonGrid,
     IonRow,
     IonCol,
@@ -101,10 +97,6 @@ export class ArticlesPage implements OnInit {
   public readonly hasActiveFilters = computed(
     () => this.activeCategoryIds().size > 0 || this.searchQuery().trim() !== ''
   );
-
-  constructor() {
-    addIcons({ checkmarkCircle, 'checkmark-circle': checkmarkCircle });
-  }
 
   public ngOnInit(): void {
     // Article id → load its catalog. Only re-runs when the article changes,
