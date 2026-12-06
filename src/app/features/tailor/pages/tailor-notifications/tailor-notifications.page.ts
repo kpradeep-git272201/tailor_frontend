@@ -15,6 +15,9 @@ const ICON: Record<TailorNotificationType, AppIconName> = {
   trial_reminder: 'calendar',
   delivery_due: 'truck',
   payout_sent: 'wallet',
+  measurement_submitted: 'ruler',
+  measurement_approved: 'check',
+  measurement_correction: 'alert',
 };
 
 /** Notifications — /tailor/notifications. Tapping one marks it read and opens its order. */

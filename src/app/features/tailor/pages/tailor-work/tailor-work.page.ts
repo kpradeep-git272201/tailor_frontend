@@ -18,6 +18,7 @@ import {
   isOverdue,
   workStepIndex,
 } from '../../utils/tailor-order.utils';
+import { MEASUREMENT_STATUS_INFO } from '../../../measurements/utils/measurement-workflow.utils';
 import { AppIconComponent } from '../../../../shared/components/app-icon/app-icon.component';
 import { ConfirmDialogComponent } from '../../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { TailorTabBarComponent } from '../../components/tailor-tab-bar/tailor-tab-bar.component';
@@ -25,7 +26,7 @@ import { TailorTabBarComponent } from '../../components/tailor-tab-bar/tailor-ta
 /**
  * My Work — /tailor/work. Stitching still to do (accepted, stitching, trial),
  * grouped by due date, with each order's progress, its articles and whether the
- * customer's measurements are in, and the next step.
+ * customer approved their measurements, and the next step.
  */
 @Component({
   selector: 'app-tailor-work',
@@ -69,12 +70,14 @@ export class TailorWorkPage {
     return isOverdue(order, this.today);
   }
 
+  /** The next step; Start stitching only once every item's measurements are approved. */
   public next(order: TailorOrderDto): TailorProgressStatus | null {
-    return PROGRESS_TRANSITIONS[order.status]?.[0] ?? null;
+    const step = PROGRESS_TRANSITIONS[order.status]?.[0] ?? null;
+    return step === 'in_progress' && !order.measurement.canStartStitching ? null : step;
   }
 
-  public missingMeasurements(order: TailorOrderDto): number {
-    return order.items.filter((i) => !i.measurementProfileId).length;
+  public measurementLabel(order: TailorOrderDto): string {
+    return MEASUREMENT_STATUS_INFO[order.measurement.status].label;
   }
 
   public onOpen(order: TailorOrderDto): void {

@@ -3,6 +3,7 @@ import { DatePipe } from '@angular/common';
 import { TailorOrderDto } from '../../models/tailor-portal.models';
 import { TAILOR_STATUS_INFO, daysUntil, dueLabel, isOverdue, itemsSummary } from '../../utils/tailor-order.utils';
 import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
+import { MEASUREMENT_STATUS_INFO } from '../../../measurements/utils/measurement-workflow.utils';
 
 /** An order in the tailor's lists. Tapping the body opens it; requests can be accepted/declined inline. */
 @Component({
@@ -27,6 +28,7 @@ export class TailorOrderCardComponent {
 
   public readonly status = computed(() => TAILOR_STATUS_INFO[this.order().status]);
   public readonly items = computed(() => itemsSummary(this.order()));
+  public readonly measurement = computed(() => MEASUREMENT_STATUS_INFO[this.order().measurement.status]);
   public readonly image = computed(() => this.order().items.find((i) => i.imageUrl)?.imageUrl ?? 'assets/images/articles/shirt_front.png');
   public readonly isOpen = computed(() => !['delivered', 'rejected', 'expired', 'cancelled'].includes(this.order().status));
   public readonly due = computed(() => dueLabel(this.order().dueDate, this.today()));

@@ -1,0 +1,39 @@
+{
+  "success": true,
+  "status": 200,
+  "message": null,
+  "data": [
+    {
+      "id": "masg_rj1003",
+      "tailorOrderId": "tord_rj1003",
+      "orderId": "ord_7a2e4b6c-8d9e-4a1b-8c2d-3e4f5a6b1003",
+      "orderNumber": "TA-7A2E4B6C",
+      "tailorId": "tailor_rajesh",
+      "staffId": "staff_ravi",
+      "staffName": "Ravi Kumar",
+      "staffPhone": "+917777777777",
+      "status": "visit_scheduled",
+      "visits": [
+        {
+          "id": "mvis_rj1003_1",
+          "scheduledAt": "2026-12-08T05:30:00Z",
+          "status": "scheduled",
+          "purpose": "initial",
+          "note": "Call the customer 30 minutes before arriving.",
+          "scheduledBy": "tailor",
+          "confirmedAt": null,
+          "startedAt": null,
+          "completedAt": null,
+          "createdAt": "2026-12-03T13:40:00Z"
+        }
+      ],
+      "assignedAt": "2026-12-03T13:40:00Z",
+      "createdAt": "2026-12-03T13:40:00Z",
+      "updatedAt": "2026-12-03T13:40:00Z"
+    }
+  ],
+  "meta": {
+    "requestId": "req_fixture_measurement_assignments",
+    "timestamp": "2026-12-05T08:00:00Z"
+  }
+}

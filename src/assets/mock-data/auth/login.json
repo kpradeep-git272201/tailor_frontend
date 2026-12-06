@@ -14,7 +14,10 @@
         "name": "Test Customer",
         "email": "customer.test@tailorapp.local",
         "photoUrl": null,
-        "roles": ["customer", "tailor"],
+        "roles": [
+          "customer",
+          "tailor"
+        ],
         "isProfileComplete": false,
         "createdAt": "2026-10-17T08:00:00Z"
       }
@@ -28,9 +31,27 @@
         "name": "Priya Sharma",
         "email": "priya.test@tailorapp.local",
         "photoUrl": null,
-        "roles": ["customer"],
+        "roles": [
+          "customer"
+        ],
         "isProfileComplete": true,
         "createdAt": "2026-11-02T09:30:00Z"
+      }
+    },
+    {
+      "mobileNumber": "7777777777",
+      "user": {
+        "id": "usr_staff_77777",
+        "mobileNumber": "7777777777",
+        "countryCode": "+91",
+        "name": "Ravi Kumar",
+        "email": "ravi.staff@tailorapp.local",
+        "photoUrl": null,
+        "roles": [
+          "staff"
+        ],
+        "isProfileComplete": true,
+        "createdAt": "2026-10-20T08:00:00Z"
       }
     }
   ]

@@ -62,7 +62,7 @@ export function measurementErrors(template: MeasurementTemplate, input: Measurem
   const name = input.name.trim();
   if (!name) errors['name'] = 'Give this set a name, e.g. "Me" or "Regular fit"';
   else if (name.length > 40) errors['name'] = 'Use up to 40 characters';
-  for (const field of template.fields) {
+  for (const field of template.fields.filter((f) => f.type !== 'choice')) {
     const value = input.values[field.id];
     if (value === null || value === undefined || Number.isNaN(value)) {
       if (field.required) errors[field.id] = `Enter the ${field.label.toLowerCase()}`;
@@ -78,7 +78,7 @@ export function measurementErrors(template: MeasurementTemplate, input: Measurem
 /** The values to store: entered fields only, one decimal. */
 export function cleanMeasurementValues(template: MeasurementTemplate, values: MeasurementInput['values']): Record<string, number> {
   const clean: Record<string, number> = {};
-  for (const field of template.fields) {
+  for (const field of template.fields.filter((f) => f.type !== 'choice')) {
     const v = values[field.id];
     if (typeof v === 'number' && Number.isFinite(v)) clean[field.id] = round1(v);
   }

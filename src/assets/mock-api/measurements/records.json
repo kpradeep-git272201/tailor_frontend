@@ -1,0 +1,339 @@
+{
+  "success": true,
+  "status": 200,
+  "message": null,
+  "data": [
+    {
+      "id": "omsr_rj1004_1",
+      "tailorOrderId": "tord_rj1004",
+      "orderId": "ord_9d4f6a8b-1c2d-4e3f-9a4b-5c6d7e8f1004",
+      "orderNumber": "TA-9D4F6A8B",
+      "orderItemId": "oitm_rj1004_1",
+      "articleId": "art_suit",
+      "articleName": "Suit",
+      "templateId": "suit-v1",
+      "templateVersion": 1,
+      "version": 1,
+      "status": "approved",
+      "source": "saved_profile",
+      "collectedBy": {
+        "staffId": null,
+        "name": "Karan Malhotra",
+        "role": "customer"
+      },
+      "savedProfileId": null,
+      "unit": "in",
+      "values": {
+        "chest": 42,
+        "waist": 36,
+        "hip": 41,
+        "shoulder": 18.5,
+        "sleeve": 25,
+        "jacketLength": 30,
+        "trouserWaist": 35,
+        "trouserLength": 41.5
+      },
+      "choices": {},
+      "notes": "Slightly relaxed fit at the waist",
+      "submittedAt": "2026-11-30T09:00:00Z",
+      "customerApproval": {
+        "status": "approved",
+        "at": "2026-11-30T09:00:00Z",
+        "reason": null,
+        "requestedValues": null
+      },
+      "createdAt": "2026-11-30T09:00:00Z",
+      "updatedAt": "2026-11-30T09:00:00Z"
+    },
+    {
+      "id": "omsr_rj1005_1",
+      "tailorOrderId": "tord_rj1005",
+      "orderId": "ord_b2c4d6e8-3f4a-4b5c-8d6e-7f8a9b0c1005",
+      "orderNumber": "TA-B2C4D6E8",
+      "orderItemId": "oitm_rj1005_1",
+      "articleId": "art_sherwani",
+      "articleName": "Sherwani",
+      "templateId": "sherwani-v1",
+      "templateVersion": 1,
+      "version": 1,
+      "status": "approved",
+      "source": "saved_profile",
+      "collectedBy": {
+        "staffId": null,
+        "name": "Arjun Kapoor",
+        "role": "customer"
+      },
+      "savedProfileId": null,
+      "unit": "in",
+      "values": {
+        "neck": 16,
+        "chest": 42,
+        "waist": 37,
+        "hip": 42,
+        "shoulder": 18.5,
+        "sleeve": 25,
+        "length": 44
+      },
+      "choices": {},
+      "notes": "",
+      "submittedAt": "2026-11-28T07:45:00Z",
+      "customerApproval": {
+        "status": "approved",
+        "at": "2026-11-28T07:45:00Z",
+        "reason": null,
+        "requestedValues": null
+      },
+      "createdAt": "2026-11-28T07:45:00Z",
+      "updatedAt": "2026-11-28T07:45:00Z"
+    },
+    {
+      "id": "omsr_rj1006_1",
+      "tailorOrderId": "tord_rj1006",
+      "orderId": "ord_c3d5e7f9-4a5b-4c6d-9e7f-8a9b0c1d1006",
+      "orderNumber": "TA-C3D5E7F9",
+      "orderItemId": "oitm_rj1006_1",
+      "articleId": "art_shirt",
+      "articleName": "Shirt",
+      "templateId": "shirt-v1",
+      "templateVersion": 1,
+      "version": 1,
+      "status": "approved",
+      "source": "saved_profile",
+      "collectedBy": {
+        "staffId": null,
+        "name": "Vivek Jain",
+        "role": "customer"
+      },
+      "savedProfileId": null,
+      "unit": "in",
+      "values": {
+        "neck": 15.5,
+        "chest": 40,
+        "waist": 34,
+        "shoulder": 18,
+        "sleeve": 25,
+        "length": 29,
+        "bicep": 13
+      },
+      "choices": {},
+      "notes": "",
+      "submittedAt": "2026-11-29T06:00:00Z",
+      "customerApproval": {
+        "status": "approved",
+        "at": "2026-11-29T06:00:00Z",
+        "reason": null,
+        "requestedValues": null
+      },
+      "createdAt": "2026-11-29T06:00:00Z",
+      "updatedAt": "2026-11-29T06:00:00Z"
+    },
+    {
+      "id": "omsr_rj1007_1",
+      "tailorOrderId": "tord_rj1007",
+      "orderId": "ord_d4e6f8a0-5b6c-4d7e-8f9a-0b1c2d3e1007",
+      "orderNumber": "TA-D4E6F8A0",
+      "orderItemId": "oitm_rj1007_1",
+      "articleId": "art_shirt",
+      "articleName": "Shirt",
+      "templateId": "shirt-v1",
+      "templateVersion": 1,
+      "version": 1,
+      "status": "approved",
+      "source": "saved_profile",
+      "collectedBy": {
+        "staffId": null,
+        "name": "Sanjay Rao",
+        "role": "customer"
+      },
+      "savedProfileId": null,
+      "unit": "in",
+      "values": {
+        "neck": 15.5,
+        "chest": 40,
+        "waist": 34,
+        "shoulder": 18,
+        "sleeve": 25,
+        "length": 29,
+        "bicep": 13
+      },
+      "choices": {},
+      "notes": "",
+      "submittedAt": "2026-11-27T11:00:00Z",
+      "customerApproval": {
+        "status": "approved",
+        "at": "2026-11-27T11:00:00Z",
+        "reason": null,
+        "requestedValues": null
+      },
+      "createdAt": "2026-11-27T11:00:00Z",
+      "updatedAt": "2026-11-27T11:00:00Z"
+    },
+    {
+      "id": "omsr_rj1008_1",
+      "tailorOrderId": "tord_rj1008",
+      "orderId": "ord_e5f7a9b1-6c7d-4e8f-9a0b-1c2d3e4f1008",
+      "orderNumber": "TA-E5F7A9B1",
+      "orderItemId": "oitm_rj1008_1",
+      "articleId": "art_pant",
+      "articleName": "Pant",
+      "templateId": "pant-v1",
+      "templateVersion": 1,
+      "version": 1,
+      "status": "approved",
+      "source": "saved_profile",
+      "collectedBy": {
+        "staffId": null,
+        "name": "Meera Iyer",
+        "role": "customer"
+      },
+      "savedProfileId": null,
+      "unit": "in",
+      "values": {
+        "waist": 33,
+        "hip": 39,
+        "length": 41,
+        "inseam": 31,
+        "thigh": 23,
+        "bottom": 15
+      },
+      "choices": {},
+      "notes": "",
+      "submittedAt": "2026-11-26T08:00:00Z",
+      "customerApproval": {
+        "status": "approved",
+        "at": "2026-11-26T08:00:00Z",
+        "reason": null,
+        "requestedValues": null
+      },
+      "createdAt": "2026-11-26T08:00:00Z",
+      "updatedAt": "2026-11-26T08:00:00Z"
+    },
+    {
+      "id": "omsr_rj1009_1",
+      "tailorOrderId": "tord_rj1009",
+      "orderId": "ord_f6a8b0c2-7d8e-4f9a-8b1c-2d3e4f5a1009",
+      "orderNumber": "TA-F6A8B0C2",
+      "orderItemId": "oitm_rj1009_1",
+      "articleId": "art_kurta",
+      "articleName": "Kurta",
+      "templateId": "kurta-v1",
+      "templateVersion": 1,
+      "version": 1,
+      "status": "approved",
+      "source": "saved_profile",
+      "collectedBy": {
+        "staffId": null,
+        "name": "Farhan Ali",
+        "role": "customer"
+      },
+      "savedProfileId": null,
+      "unit": "in",
+      "values": {
+        "chest": 41,
+        "waist": 36,
+        "hip": 41,
+        "shoulder": 18,
+        "sleeve": 24.5,
+        "length": 42
+      },
+      "choices": {},
+      "notes": "",
+      "submittedAt": "2026-11-22T09:00:00Z",
+      "customerApproval": {
+        "status": "approved",
+        "at": "2026-11-22T09:00:00Z",
+        "reason": null,
+        "requestedValues": null
+      },
+      "createdAt": "2026-11-22T09:00:00Z",
+      "updatedAt": "2026-11-22T09:00:00Z"
+    },
+    {
+      "id": "omsr_rj1010_1",
+      "tailorOrderId": "tord_rj1010",
+      "orderId": "ord_a7b9c1d3-8e9f-4a0b-9c2d-3e4f5a6b1010",
+      "orderNumber": "TA-A7B9C1D3",
+      "orderItemId": "oitm_rj1010_1",
+      "articleId": "art_shirt",
+      "articleName": "Shirt",
+      "templateId": "shirt-v1",
+      "templateVersion": 1,
+      "version": 1,
+      "status": "approved",
+      "source": "saved_profile",
+      "collectedBy": {
+        "staffId": null,
+        "name": "Deepak Nair",
+        "role": "customer"
+      },
+      "savedProfileId": null,
+      "unit": "in",
+      "values": {
+        "neck": 15.5,
+        "chest": 40,
+        "waist": 34,
+        "shoulder": 18,
+        "sleeve": 25,
+        "length": 29,
+        "bicep": 13
+      },
+      "choices": {},
+      "notes": "",
+      "submittedAt": "2026-11-18T07:00:00Z",
+      "customerApproval": {
+        "status": "approved",
+        "at": "2026-11-18T07:00:00Z",
+        "reason": null,
+        "requestedValues": null
+      },
+      "createdAt": "2026-11-18T07:00:00Z",
+      "updatedAt": "2026-11-18T07:00:00Z"
+    },
+    {
+      "id": "omsr_rj0990_1",
+      "tailorOrderId": "tord_rj0990",
+      "orderId": "ord_b8c0d2e4-9f0a-4b1c-8d3e-4f5a6b7c0990",
+      "orderNumber": "TA-B8C0D2E4",
+      "orderItemId": "oitm_rj0990_1",
+      "articleId": "art_suit",
+      "articleName": "Suit",
+      "templateId": "suit-v1",
+      "templateVersion": 1,
+      "version": 1,
+      "status": "approved",
+      "source": "saved_profile",
+      "collectedBy": {
+        "staffId": null,
+        "name": "Ravi Shankar",
+        "role": "customer"
+      },
+      "savedProfileId": null,
+      "unit": "in",
+      "values": {
+        "chest": 42,
+        "waist": 36,
+        "hip": 41,
+        "shoulder": 18.5,
+        "sleeve": 25,
+        "jacketLength": 30,
+        "trouserWaist": 35,
+        "trouserLength": 41.5
+      },
+      "choices": {},
+      "notes": "Slightly relaxed fit at the waist",
+      "submittedAt": "2026-11-08T07:00:00Z",
+      "customerApproval": {
+        "status": "approved",
+        "at": "2026-11-08T07:00:00Z",
+        "reason": null,
+        "requestedValues": null
+      },
+      "createdAt": "2026-11-08T07:00:00Z",
+      "updatedAt": "2026-11-08T07:00:00Z"
+    }
+  ],
+  "meta": {
+    "requestId": "req_fixture_measurement_records",
+    "timestamp": "2026-12-05T08:00:00Z"
+  }
+}

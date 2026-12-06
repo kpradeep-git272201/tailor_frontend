@@ -1,5 +1,5 @@
 import { GeoPoint } from '../../../models/location.models';
-import { MeasurementUnit } from '../../customer/models/account.models';
+import type { MeasurementStatus } from '../../measurements/models/measurement-workflow.models';
 import { TailorPricingDto } from '../../../core/api/api.dto';
 import { TailorCapacity } from '../../booking/models/stitching-schedule.models';
 import { PageQuery } from '../../../core/api/api.models';
@@ -103,8 +103,11 @@ export interface TailorOrderItemDto {
   imageUrl: string | null;
   quantity: number;
   stitchingUnitPriceMinor: number;
-  /** The customer's measurements for this item (GET /tailor/orders/{id}/measurements); null when not shared yet. */
-  measurementProfileId: string | null;
+  /**
+   * Set by the server: the latest measurement version of this item when the customer
+   * has approved it (GET /tailor/orders/{id}/measurement-workflow); null otherwise.
+   */
+  approvedMeasurementId: string | null;
 }
 
 export interface TailorOrderAddressDto {
@@ -147,8 +150,18 @@ export interface TailorOrderDto {
   deliveredAt: string | null;
   trial: TrialAppointmentDto | null;
   rejection: { reasonCode: string; note: string | null; rejectedAt: string } | null;
+  /** Set by the server: where the measurements of the order are (independent of `status`). */
+  measurement: TailorOrderMeasurementSummary;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface TailorOrderMeasurementSummary {
+  status: MeasurementStatus;
+  approvedItems: number;
+  totalItems: number;
+  /** True when every item has approved measurements (Start stitching is allowed). */
+  canStartStitching: boolean;
 }
 
 /** GET /tailor/orders?status=a,b&sort=&page=&pageSize= */
@@ -176,21 +189,6 @@ export interface ScheduleTrialRequest {
   scheduledAt: string;
   location: TrialLocation;
   note: string | null;
-}
-
-/** GET /tailor/orders/{id}/measurements */
-export interface OrderMeasurementDto {
-  id: string;
-  tailorOrderId: string;
-  orderItemId: string;
-  articleId: string;
-  source: 'customer_profile' | 'tailor_visit';
-  profileName: string;
-  unit: MeasurementUnit;
-  /** Template field id → value in `unit`. */
-  values: Record<string, number>;
-  notes: string;
-  takenAt: string;
 }
 
 /* -------------------------------------------------------------- Earnings */
@@ -237,7 +235,15 @@ export interface EarningsSummaryDto {
 
 /* --------------------------------------------------------- Notifications */
 
-export type TailorNotificationType = 'order_request' | 'order_cancelled' | 'trial_reminder' | 'delivery_due' | 'payout_sent';
+export type TailorNotificationType =
+  | 'order_request'
+  | 'order_cancelled'
+  | 'trial_reminder'
+  | 'delivery_due'
+  | 'payout_sent'
+  | 'measurement_submitted'
+  | 'measurement_approved'
+  | 'measurement_correction';
 
 /** GET /tailor/notifications — the app writes the text from `type` and the references. */
 export interface TailorNotificationDto {

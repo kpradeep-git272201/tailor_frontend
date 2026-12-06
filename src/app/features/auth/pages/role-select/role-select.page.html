@@ -7,7 +7,7 @@
     </header>
 
     <section class="role-options" aria-label="Choose how to continue">
-      @for (o of options; track o.role) {
+      @for (o of visibleOptions(); track o.role) {
         <button
           type="button"
           class="role-card"
@@ -25,7 +25,7 @@
               @if (isAvailable(o.role)) {
                 {{ o.description }}
               } @else {
-                This account is not registered as a tailor.
+                {{ unavailableText(o.role) }}
               }
             </span>
             @if (isCurrent(o.role)) { <span class="role-current">Current</span> }

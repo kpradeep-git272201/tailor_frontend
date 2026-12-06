@@ -6,7 +6,6 @@ import { Page, PageQuery } from '../../../core/api/api.models';
 import {
   EarningTransactionDto,
   EarningsSummaryDto,
-  OrderMeasurementDto,
   RejectTailorOrderRequest,
   ScheduleTrialRequest,
   TailorAccountDto,
@@ -21,6 +20,12 @@ import {
   UpdatePricingRequest,
   UpdateTailorOrderStatusRequest,
 } from '../models/tailor-portal.models';
+import {
+  AssignStaffRequest,
+  MeasurementStaffDto,
+  OrderWorkflowDto,
+  ScheduleVisitRequest,
+} from '../../measurements/models/measurement-workflow.models';
 import type { TailorApi } from './tailor.api';
 
 const E = API_ENDPOINTS.tailor;
@@ -68,8 +73,17 @@ export class HttpTailorApi implements TailorApi {
   public scheduleTrial(id: string, request: ScheduleTrialRequest): Observable<TailorOrderDto> {
     return this.api.post(E.trial(id), request);
   }
-  public getOrderMeasurements(id: string): Observable<OrderMeasurementDto[]> {
-    return this.api.get(E.measurements(id));
+  public listStaff(): Observable<MeasurementStaffDto[]> {
+    return this.api.get(E.staff);
+  }
+  public getMeasurementWorkflow(id: string): Observable<OrderWorkflowDto> {
+    return this.api.get(E.measurementWorkflow(id));
+  }
+  public assignMeasurementStaff(id: string, request: AssignStaffRequest): Observable<OrderWorkflowDto> {
+    return this.api.post(E.measurementAssignment(id), request);
+  }
+  public scheduleMeasurementVisit(id: string, request: ScheduleVisitRequest): Observable<OrderWorkflowDto> {
+    return this.api.post(E.measurementVisits(id), request);
   }
   public getEarningsSummary(): Observable<EarningsSummaryDto> {
     return this.api.get(E.earningsSummary);

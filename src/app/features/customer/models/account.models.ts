@@ -36,13 +36,30 @@ export interface MeasurementField {
   /** How to take it, shown under the field. */
   hint: string;
   required: boolean;
-  /** Allowed range in inches; converted for centimetres. */
+  /** Allowed range in inches; converted for centimetres (number fields). */
   minIn: number;
   maxIn: number;
+  /** `number` (default): a length in the chosen unit. `choice`: one of `options` (e.g. fit). */
+  type?: 'number' | 'choice';
+  options?: string[];
+  /** Section of the form, e.g. "Upper body". */
+  group?: string;
+  /** Example value shown in the empty input. */
+  placeholder?: string;
 }
 
-/** measurements/measurement-templates.json: the fields of one article. */
+/**
+ * measurements/measurement-templates.json: the fields of one article, versioned.
+ * A changed template is a new version (new `templateId`); older versions stay
+ * (`status: retired`) so measurements taken with them still show correctly.
+ */
 export interface MeasurementTemplate {
+  /** e.g. "shirt-v2"; defaults to "<articleId>-v<version>". */
+  templateId?: string;
+  /** Defaults to 1. */
+  version?: number;
+  /** Retired versions are kept for old records; new measurements use the highest active one. */
+  status?: 'active' | 'retired';
   articleId: string;
   articleName: string;
   fields: MeasurementField[];
@@ -73,7 +90,7 @@ export interface MeasurementInput {
 
 /* -------------------------------------------------------------- Preferences */
 
-export type NotificationCategory = 'order' | 'tailor' | 'trial' | 'delivery';
+export type NotificationCategory = 'order' | 'tailor' | 'measurement' | 'trial' | 'delivery';
 
 export interface LanguageOption {
   code: string;

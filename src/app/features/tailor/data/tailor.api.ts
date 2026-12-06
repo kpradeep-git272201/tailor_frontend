@@ -5,7 +5,6 @@ import { Page, PageQuery } from '../../../core/api/api.models';
 import {
   EarningTransactionDto,
   EarningsSummaryDto,
-  OrderMeasurementDto,
   RejectTailorOrderRequest,
   ScheduleTrialRequest,
   TailorAccountDto,
@@ -20,6 +19,12 @@ import {
   UpdatePricingRequest,
   UpdateTailorOrderStatusRequest,
 } from '../models/tailor-portal.models';
+import {
+  AssignStaffRequest,
+  MeasurementStaffDto,
+  OrderWorkflowDto,
+  ScheduleVisitRequest,
+} from '../../measurements/models/measurement-workflow.models';
 import { HttpTailorApi } from './http-tailor.api';
 import { MockTailorApi } from './mock-tailor.api';
 
@@ -58,8 +63,14 @@ export abstract class TailorApi {
   public abstract updateOrderStatus(id: string, request: UpdateTailorOrderStatusRequest): Observable<TailorOrderDto>;
   /** POST /tailor/orders/{id}/trial */
   public abstract scheduleTrial(id: string, request: ScheduleTrialRequest): Observable<TailorOrderDto>;
-  /** GET /tailor/orders/{id}/measurements */
-  public abstract getOrderMeasurements(id: string): Observable<OrderMeasurementDto[]>;
+  /** GET /tailor/staff — the tailor's active measurement staff */
+  public abstract listStaff(): Observable<MeasurementStaffDto[]>;
+  /** GET /tailor/orders/{id}/measurement-workflow — assignment, visits, versions (with drafts), timestamps */
+  public abstract getMeasurementWorkflow(id: string): Observable<OrderWorkflowDto>;
+  /** POST /tailor/orders/{id}/measurement-assignment — assign or reassign staff (409 unless accepted and not all approved) */
+  public abstract assignMeasurementStaff(id: string, request: AssignStaffRequest): Observable<OrderWorkflowDto>;
+  /** POST /tailor/orders/{id}/measurement-visits — schedule or reschedule the visit */
+  public abstract scheduleMeasurementVisit(id: string, request: ScheduleVisitRequest): Observable<OrderWorkflowDto>;
 
   /** GET /tailor/earnings/summary */
   public abstract getEarningsSummary(): Observable<EarningsSummaryDto>;

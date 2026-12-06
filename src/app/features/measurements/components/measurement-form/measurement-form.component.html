@@ -1,0 +1,55 @@
+<form class="mf" novalidate (submit)="$event.preventDefault(); onSubmit()">
+  <div class="mf-unit" role="radiogroup" aria-label="Unit">
+    @for (u of units; track u) {
+      <button type="button" class="mf-unit-btn" role="radio" [attr.aria-checked]="unit() === u" [class.active]="unit() === u"
+        [attr.data-unit]="u" (click)="onUnit(u)">{{ u === 'in' ? 'Inches' : 'Centimetres' }}</button>
+    }
+  </div>
+  <p class="mf-progress">{{ filledRequired() }} of {{ requiredCount() }} required fields filled · <span class="req">*</span> required</p>
+
+  @for (g of groups(); track g.group) {
+    <fieldset class="mf-group">
+      <legend>{{ g.group }}</legend>
+      @for (f of g.fields; track f.id) {
+        @if (isChoice(f)) {
+          <div class="mf-field choice" [attr.data-field]="f.id">
+            <span class="mf-label" [id]="'mf-' + f.id">{{ f.label }}@if (f.required) {<span class="req">*</span>} @else {<em> optional</em>}</span>
+            <div class="chips" role="radiogroup" [attr.aria-labelledby]="'mf-' + f.id" [attr.aria-invalid]="!!error(f.id)">
+              @for (o of f.options ?? []; track o) {
+                <button type="button" class="chip" role="radio" [class.active]="choices()[f.id] === o" [attr.aria-checked]="choices()[f.id] === o"
+                  (click)="onChoice(f.id, o)">{{ o }}</button>
+              }
+            </div>
+            @if (f.hint) { <span class="mf-hint">{{ f.hint }}</span> }
+            @if (error(f.id); as e) { <span class="field-error" role="alert">{{ e }}</span> }
+          </div>
+        } @else {
+          <label class="mf-field" [attr.data-field]="f.id">
+            <span class="mf-label">{{ f.label }}@if (f.required) {<span class="req">*</span>} @else {<em> optional</em>}</span>
+            <span class="mf-input">
+              <input type="number" inputmode="decimal" step="0.1" [attr.aria-invalid]="!!error(f.id)" [placeholder]="placeholder(f)"
+                [value]="values()[f.id] ?? ''" (input)="onValue(f.id, $any($event.target).value)" />
+              <span class="mf-suffix">{{ unitLabel[unit()] }}</span>
+            </span>
+            <span class="mf-hint">{{ f.hint ? f.hint + ' · ' : '' }}{{ range(f) }}</span>
+            @if (suggestion(f); as s) { <span class="mf-suggested">Customer says: {{ s }}</span> }
+            @if (error(f.id); as e) { <span class="field-error" role="alert">{{ e }}</span> }
+          </label>
+        }
+      }
+    </fieldset>
+  }
+
+  <label class="mf-field">
+    <span class="mf-label">Notes <em>optional</em></span>
+    <textarea rows="3" class="mf-notes" [maxLength]="noteMax" [value]="notes()" (input)="notes.set($any($event.target).value)"
+      placeholder="e.g. Prefers a little room at the chest"></textarea>
+    <span class="mf-hint">{{ notes().length }}/{{ noteMax }}</span>
+    @if (error('notes'); as e) { <span class="field-error">{{ e }}</span> }
+  </label>
+
+  <div class="mf-actions">
+    <button type="button" class="btn-secondary save-draft" [disabled]="busy()" (click)="onDraft()">Save draft</button>
+    <button type="submit" class="btn-primary submit-measurements" [disabled]="busy()">{{ busy() ? 'Please wait…' : submitLabel() }}</button>
+  </div>
+</form>

@@ -90,7 +90,7 @@ describe('order-tracking.utils', () => {
       'confirmed:done', 'processing:done', 'stitching:done', 'ready:done', 'delivered:done',
     ]);
     expect(steps.map((s) => s.at === null)).toEqual([false, true, true, false, false]);
-    expect(steps[0].label).toBe('Confirmed');
+    expect(steps[0].label).toBe('Awaiting Acceptance');
   });
 
   it('should end a cancelled order at "Cancelled" with nothing ahead', () => {

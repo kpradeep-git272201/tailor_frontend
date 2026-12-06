@@ -98,7 +98,7 @@ describe('delivery schedule utils', () => {
     const c = makeContext({
       ...ctx,
       today: '2026-12-07', // Monday
-      settings: { trialWorkingDays: 0, deliveryBufferWorkingDays: 2, startOnBookingDay: true, maxSchedulingDays: 180 },
+      settings: { trialWorkingDays: 0, deliveryBufferWorkingDays: 2, startOnBookingDay: true, maxSchedulingDays: 180, measurementLeadWorkingDays: 2 },
     });
     expect(estimateDeliveries([job('c1', 'A')], c).get('c1')).toMatchObject({
       stitchingStartDate: '2026-12-07', deliveryDate: '2026-12-09',

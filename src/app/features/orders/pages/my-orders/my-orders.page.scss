@@ -251,3 +251,14 @@
     grid-template-columns: 1fr 1fr;
   }
 }
+
+.order-measurement {
+  display: inline-block;
+  margin: 4px 0 0;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--app-color-marigold-tint);
+  color: #7a5410;
+  font-size: 11.5px;
+  font-weight: 700;
+}

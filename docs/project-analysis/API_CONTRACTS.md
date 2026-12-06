@@ -325,17 +325,31 @@ The catalog endpoints listed earlier still return bare arrays from `src/assets/m
 | `PUT /tailor/me/pricing/{articleId}` | `UpdatePricingRequest { stitchingPriceMinor, isActive }` → `TailorPricingDto` | 404, 422 |
 | `GET /tailor/orders?status=a,b&sort=&page=&pageSize=` | → `TailorOrderDto[]`, paged. `sort` is `-requested_at` (default), `due_date` or `-updated_at`. | 401, 403 |
 | `GET /tailor/orders/{id}` | → `TailorOrderDto` | 404 |
-| `POST /tailor/orders/{id}/accept` | → `TailorOrderDto` (status `accepted`) | 404, 409 |
+| `POST /tailor/orders/{id}/accept` | → `TailorOrderDto` (status `accepted`; stitching does **not** start). 409 when no longer open, not accepting orders, or the scheduler finds no capacity | 404, 409 |
 | `POST /tailor/orders/{id}/reject` | `RejectTailorOrderRequest { reasonCode, note }` → `TailorOrderDto` | 404, 409, 422 |
-| `PATCH /tailor/orders/{id}/status` | `UpdateTailorOrderStatusRequest { status: in_progress, ready, out_for_delivery or delivered; note }` → `TailorOrderDto` | 404, 409, 422 |
+| `PATCH /tailor/orders/{id}/status` | `UpdateTailorOrderStatusRequest { status: in_progress, ready, out_for_delivery or delivered; note }` → `TailorOrderDto`. `in_progress` needs every item's measurements approved (409) | 404, 409, 422 |
 | `POST /tailor/orders/{id}/trial` | `ScheduleTrialRequest { scheduledAt, location, note }` → `TailorOrderDto` (status `trial_scheduled`) | 404, 409, 422 |
-| `GET /tailor/orders/{id}/measurements` | → `OrderMeasurementDto[]` | 404 |
+| `GET /tailor/staff` | → `MeasurementStaffDto[]` (the tailor's active measurement staff) | 401, 403 |
+| `GET /tailor/orders/{id}/measurement-workflow` | → `OrderWorkflowDto` (assignment, visits, every version incl. drafts, three statuses, timestamps) | 404 |
+| `POST /tailor/orders/{id}/measurement-assignment` | `AssignStaffRequest { staffId, visitAt?, note? }` → `OrderWorkflowDto` (assign or reassign) | 404, 409, 422 |
+| `POST /tailor/orders/{id}/measurement-visits` | `ScheduleVisitRequest { scheduledAt, note }` → `OrderWorkflowDto` (an open visit is cancelled = rescheduled) | 404, 409, 422 |
+| `GET /measurements/orders` | Customer → `OrderWorkflowDto[]` of their own tailor orders (no drafts) | 401, 403 |
+| `GET /measurements/orders/{tailorOrderId}` | Customer → `OrderWorkflowDto` | 404 |
+| `POST /measurements/orders/{tailorOrderId}/items/{itemId}/method` | Customer `ChooseMethodRequest { method: saved or visit, savedProfileId }` → `OrderWorkflowDto`. `saved` copies a compatible saved set as an approved version | 404, 409, 422 |
+| `POST /measurements/records/{id}/approve` | Customer → `OrderWorkflowDto` (latest version, `approval_pending` only) | 404, 409 |
+| `POST /measurements/records/{id}/correction` | Customer `RequestCorrectionRequest { reason, requestedValues? }` → `OrderWorkflowDto` | 404, 409, 422 |
+| `GET /staff/assignments` | Staff → `StaffAssignmentDto[]` (only their own; customer name, phone, address, items — no prices) | 401, 403 |
+| `GET /staff/assignments/{id}` | Staff → `StaffAssignmentDto` (with their drafts) | 404 |
+| `POST /staff/assignments/{id}/visits` | Staff `ScheduleVisitRequest` → `StaffAssignmentDto` | 404, 409, 422 |
+| `POST /staff/assignments/{id}/visit/confirm`, `…/visit/start` | Staff → `StaffAssignmentDto` | 404, 409 |
+| `PUT /staff/assignments/{id}/items/{itemId}/measurements` | Staff `SaveMeasurementsRequest { unit, values, choices, notes }` → `StaffAssignmentDto` (draft; required fields not enforced) | 404, 409, 422 |
+| `POST /staff/assignments/{id}/items/{itemId}/measurements/submit` | Staff `SaveMeasurementsRequest` → `StaffAssignmentDto` (a new version, `approval_pending`) | 404, 409, 422 |
 | `GET /tailor/earnings/summary` | → `EarningsSummaryDto` (lifetime, pending, paid out, this month, today, completed orders, last payout) | 401, 403 |
 | `GET /tailor/earnings/transactions?type=&page=&pageSize=` | → `EarningTransactionDto[]`, paged | 401, 403 |
 | `GET /tailor/notifications?page=&pageSize=` | → `TailorNotificationDto[]`, paged | 401, 403 |
 | `POST /tailor/notifications/read` | `{ ids: string[] }` → `{ updated }` | 422 |
 
-Paths are relative to `environment.api.baseUrl` (`/api/v1`). They are defined once in `core/api/api-endpoints.ts`. DTOs are in `core/auth/auth.models.ts` and `features/tailor/models/tailor-portal.models.ts`.
+Paths are relative to `environment.api.baseUrl` (`/api/v1`). They are defined once in `core/api/api-endpoints.ts`. DTOs are in `core/auth/auth.models.ts`, `features/tailor/models/tailor-portal.models.ts` and `features/measurements/models/measurement-workflow.models.ts`.
 
 ### Tailor order workflow (the server must enforce it)
 
@@ -347,8 +361,8 @@ requested --accept--> accepted --> in_progress --(trial)--> trial_scheduled --> 
 ```
 
 - **One tailor order per tailor per customer order.** A customer order with lines for two tailors creates two tailor orders. `TailorOrderDto` carries only that tailor's items, priced at its stitching price. Fabric prices are not shown to the tailor.
-- **Customer status.** Each tailor status maps to a customer status: accepted → `processing`, in_progress → `stitching`, trial_scheduled → `trial`, ready → `ready`, out_for_delivery → `out_for_delivery`, delivered → `delivered`. The customer order shows the least advanced status across its tailors (`customerStatusFromParts`), and it only moves forward.
-- **Rejection / expiry.** The customer order is not changed. The backend must reassign the lines (Auto Assign) or notify the customer. This is not simulated.
+- **Customer status.** Each tailor status maps to a customer status (labels: `confirmed` = "Awaiting Acceptance", `processing` = "Accepted"): accepted → `processing`, in_progress → `stitching`, trial_scheduled → `trial`, ready → `ready`, out_for_delivery → `out_for_delivery`, delivered → `delivered`. The customer order shows the least advanced status across its tailors (`customerStatusFromParts`), and it only moves forward.
+- **Rejection / expiry.** A decline needs a reason. When every tailor of a customer order declined, the customer order is cancelled with the note "Declined by the tailor: <reason>" (shown in Order Details and Notifications; any payment is marked for refund). Reassigning the lines to another tailor (Auto Assign) is left to the backend.
 - **Contact details.** The customer's phone number is shown only once the order is accepted.
 - **Validation** (same rules in `features/tailor/utils/tailor-order.utils.ts`):
   - **Decline:** the reason must be a known code. "Other" needs a note of at least 5 characters, and the note is at most 300 characters.
@@ -356,6 +370,27 @@ requested --accept--> accepted --> in_progress --(trial)--> trial_scheduled --> 
   - **Availability:** at least one working day; 1–16 whole hours; closing at least 1 hour after opening.
   - **Prices:** whole rupees from ₹100 to ₹50,000.
 - **Earnings.** Delivering an order creates an `order_earning` with `grossMinor` equal to the stitching total. `platformFeeMinor` is `gross × commissionRateBps / 10000`, rounded. `netMinor` is `gross − fee`, with status `pending` until the payout.
+
+### Measurement workflow (the server must enforce it)
+
+Three independent statuses per tailor order: `orderStatus` (above), `measurementStatus` and `stitchingStatus`. Models: `features/measurements/models/measurement-workflow.models.ts`; rules: `features/measurements/utils/measurement-workflow.utils.ts`. Mock tables: `src/assets/mock-api/measurements/*.json` (staff, assignments, records, method-choices).
+
+```
+measurementStatus (per item; the order shows its least advanced item):
+pending --assign--> staff_assigned --schedule--> visit_scheduled --start/draft--> in_progress --submit--> approval_pending
+approval_pending --approve--> approved
+approval_pending --correction--> correction_requested --(new visit / new version)--> approval_pending
+(pending|correction_requested) --customer reuses a compatible saved set--> approved
+```
+
+- **Acceptance ≠ stitching.** Accepting re-checks `isAcceptingOrders` and the schedule (same estimator as checkout). Stitching (`PATCH status in_progress`) is refused until every item's latest version is `approved`.
+- **Versions are never overwritten.** Each submission is a new `OrderMeasurementRecordDto` (`version` 1, 2, …); approving or asking for a correction only records the decision on that version. A new version of an approved item needs approval again. Drafts are visible only to staff and tailor.
+- **Templates are versioned** (`measurement-templates.json`: `templateId`, `version`, `status`). New measurements use the highest active version; records keep `templateId` so old values keep their labels. Adding an article = adding a template (number fields with ranges in inches, choice fields with `options`, optional `group` and `placeholder`).
+- **Reuse of saved measurements** only when the saved set fills every required field of the current template within range (`compatibleProfiles`); the order gets a copy (`source: saved_profile`, `savedProfileId`), the saved set is untouched.
+- **Visits:** in the future, within 30 days, before `dueDate`, 8 AM – 8 PM. A visit after a correction has `purpose: correction`.
+- **Staff access:** role `staff` + a `MeasurementStaffDto` linked by `userId`; only their own assignments; customer name, phone and address only.
+- **Timestamps:** `OrderWorkflowDto.timestamps` (placed, accepted, declined, staff assigned, visit, submitted, approved, stitching started, trial, expected delivery, delivered). `expectedDelivery` = scheduler estimate from when stitching can start (approval, or the visit + `measurementLeadWorkingDays`), never before `dueDate`.
+- **Notifications:** customer — staff assigned, visit scheduled, measurements ready to approve (category `measurement`); tailor — `measurement_submitted`, `measurement_approved`, `measurement_correction`.
 
 ### Mock data source and switching to the real API
 

@@ -51,11 +51,13 @@
 
       <section class="card actions-card" aria-label="Actions">
         @if (o.status === 'requested') {
-          <p class="actions-hint">Accept to start work on this order, or decline it so it goes to another tailor.</p>
+          <p class="actions-hint">Accepting does not start stitching: you arrange the measurements first. Your availability and capacity are checked again when you accept. Declining needs a reason, which the customer sees.</p>
           <div class="action-row">
             <button type="button" class="btn-danger-outline decline-btn" [disabled]="busy() || !lookups()" (click)="onOpenSheet('reject')">Decline</button>
             <button type="button" class="btn-primary accept-btn" [disabled]="busy()" (click)="onAccept()">{{ busy() ? 'Please wait…' : 'Accept order' }}</button>
           </div>
+        } @else if (waitingForStitching()) {
+          <p class="actions-hint stitch-gate"><app-icon name="ruler" [size]="16" /> Start stitching appears once the customer approves the measurements of every item ({{ approvedCount() }}/{{ o.items.length }} approved).</p>
         } @else if (progress().length || canTrial()) {
           <div class="action-row">
             @if (canTrial()) {
@@ -79,6 +81,96 @@
           <p class="actions-done declined">This request expired.</p>
         }
       </section>
+
+      @if (showMeasurements() && workflow(); as w) {
+        <section class="card measure-card" aria-labelledby="mm-title">
+          <div class="mm-head">
+            <h3 class="card-title" id="mm-title"><app-icon name="ruler" [size]="18" /> Measurement Management</h3>
+            <span class="status-pill tone-{{ measurement()!.tone }} measurement-status">{{ measurement()!.label }}</span>
+          </div>
+          <div class="mm-statuses">
+            <span><em>Order</em><strong>{{ status()!.label }}</strong></span>
+            <span><em>Measurements</em><strong>{{ approvedCount() }}/{{ w.items.length }} approved</strong></span>
+            <span><em>Stitching</em><strong>{{ stitching()!.label }}</strong></span>
+          </div>
+          @if (canArrange()) {
+            <p class="mm-next">Next: {{ measurement()!.tailorNext }}</p>
+          }
+
+          @if (w.assignment; as a) {
+            <div class="mm-assignment">
+              <span class="mm-avatar" aria-hidden="true">{{ a.staffName.charAt(0) }}</span>
+              <div class="mm-staff">
+                <strong class="assigned-staff">{{ a.staffName }}</strong>
+                <a [href]="'tel:' + a.staffPhone">{{ a.staffPhone }}</a>
+                <span>Assigned {{ a.assignedAt | date: 'd MMM, h:mm a' }}</span>
+              </div>
+            </div>
+            @if (lastVisit(); as v) {
+              <p class="mm-visit" [class.done]="v.status === 'completed'" [class.cancelled]="v.status === 'cancelled'">
+                <app-icon name="calendar" [size]="16" />
+                <span>
+                  {{ v.purpose === 'correction' ? 'Correction visit' : 'Visit' }} {{ v.scheduledAt | date: 'EEE d MMM, h:mm a' }} ·
+                  <strong class="visit-status">{{ v.status === 'in_progress' ? 'in progress' : v.status }}</strong>
+                  @if (v.note) { <br /><em>{{ v.note }}</em> }
+                </span>
+              </p>
+            }
+          } @else if (canArrange()) {
+            <p class="mm-empty">No staff assigned yet. Assign someone to visit the customer and take the measurements.</p>
+          }
+
+          @if (canArrange()) {
+            <div class="action-row mm-actions">
+              <button type="button" class="btn-secondary assign-staff-btn" [disabled]="busy()" (click)="onOpenSheet('assign')">
+                {{ w.assignment ? 'Change staff' : 'Assign staff' }}
+              </button>
+              @if (w.assignment) {
+                <button type="button" class="btn-primary schedule-visit-btn" [disabled]="busy()" (click)="onOpenSheet('visit')">
+                  {{ visit() ? 'Reschedule visit' : 'Schedule visit' }}
+                </button>
+              }
+            </div>
+          }
+
+          <ul class="mm-items">
+            @for (item of w.items; track item.orderItemId) {
+              <li class="mm-item" [attr.data-item]="item.orderItemId">
+                <div class="mm-item-head">
+                  <strong>{{ item.articleName }}</strong>
+                  <span class="status-pill tone-{{ statusInfo(item.status).tone }} item-status">{{ statusInfo(item.status).label }}</span>
+                </div>
+                @if (item.latest; as l) {
+                  <p class="mm-item-sub">
+                    Latest v{{ l.version }} · {{ l.source === 'saved_profile' ? 'customer’s saved measurements' : 'by ' + l.collectedBy.name }}
+                    @if (l.customerApproval.status === 'correction_requested') { · <span class="mm-fix">Correction: “{{ l.customerApproval.reason }}”</span> }
+                  </p>
+                } @else if (item.draft) {
+                  <p class="mm-item-sub">Draft saved by {{ item.draft.collectedBy.name }}, not submitted yet.</p>
+                } @else if (item.method === 'saved') {
+                  <p class="mm-item-sub">The customer chose to reuse saved measurements.</p>
+                } @else {
+                  <p class="mm-item-sub">No measurements submitted yet.</p>
+                }
+                @if (item.versions.length) {
+                  <details class="mm-history">
+                    <summary>Version history ({{ item.versions.length }})</summary>
+                    <app-measurement-history [versions]="item.versions" [templates]="templates()" />
+                  </details>
+                }
+              </li>
+            }
+          </ul>
+          @if (w.timestamps.expectedDelivery) {
+            <p class="mm-eta">Expected delivery {{ w.timestamps.expectedDelivery | date: 'EEE d MMM' }} (from your workload and the measurement stage)</p>
+          }
+        </section>
+
+        <section class="card progress-card">
+          <h3 class="card-title"><app-icon name="trend" [size]="18" /> Progress</h3>
+          <app-workflow-steps [steps]="steps()" />
+        </section>
+      }
 
       @if (o.trial; as t) {
         <section class="card trial-card">
@@ -104,36 +196,23 @@
 
       <section class="card items-card">
         <h3 class="card-title"><app-icon name="bag" [size]="18" /> Articles <span class="muted">{{ count() }} {{ count() === 1 ? 'item' : 'items' }}</span></h3>
-        @for (m of d.measurements; track m.item.id) {
-          <article class="item" [attr.data-item]="m.item.id">
+        @for (item of o.items; track item.id) {
+          <article class="item" [attr.data-item]="item.id">
             <div class="item-main">
-              <img class="item-img" [src]="m.item.imageUrl ?? 'assets/images/articles/shirt_front.png'" alt="" (error)="onImageError($event)" />
+              <img class="item-img" [src]="item.imageUrl ?? 'assets/images/articles/shirt_front.png'" alt="" (error)="onImageError($event)" />
               <div class="item-text">
-                <p class="item-title">{{ m.item.articleName }}@if (m.item.fabricName) { <span> · {{ m.item.fabricName }}</span> }</p>
-                @if (m.item.colorName) { <p class="item-sub">Colour: {{ m.item.colorName }}</p> }
-                <p class="item-sub">Qty {{ m.item.quantity }} × {{ m.item.stitchingUnitPriceMinor | money }}</p>
+                <p class="item-title">{{ item.articleName }}@if (item.fabricName) { <span> · {{ item.fabricName }}</span> }</p>
+                @if (item.colorName) { <p class="item-sub">Colour: {{ item.colorName }}</p> }
+                <p class="item-sub">Qty {{ item.quantity }} × {{ item.stitchingUnitPriceMinor | money }}</p>
               </div>
-              <span class="item-total">{{ m.item.stitchingUnitPriceMinor * m.item.quantity | money }}</span>
-            </div>
-            <div class="measurements">
-              @if (m.set; as set) {
-                <p class="measure-head">Measurements · {{ set.profileName }} <span class="muted">({{ set.unit === 'in' ? 'inches' : 'cm' }}, {{ set.takenAt | date: 'd MMM y' }})</span></p>
-                <dl class="measure-grid">
-                  @for (r of m.rows; track r.label) {
-                    <div class="measure-cell"><dt>{{ r.label }}</dt><dd>{{ r.value | number: '1.0-1' }}</dd></div>
-                  }
-                </dl>
-                @if (set.notes) { <p class="measure-notes">Note: {{ set.notes }}</p> }
-              } @else {
-                <p class="no-measurements">The customer has not shared measurements for this {{ m.item.articleName.toLowerCase() }}. Take them at the trial or call the customer after accepting.</p>
-              }
+              <span class="item-total">{{ item.stitchingUnitPriceMinor * item.quantity | money }}</span>
             </div>
           </article>
         }
       </section>
 
       <section class="card timeline-card">
-        <h3 class="card-title"><app-icon name="clock" [size]="18" /> Timeline</h3>
+        <h3 class="card-title"><app-icon name="clock" [size]="18" /> Activity</h3>
         <ol class="timeline">
           @for (e of timeline(); track $index) {
             <li class="tl-item" [class.current]="$first">
@@ -155,6 +234,16 @@
     <app-reject-sheet [orderNumber]="d.order.orderNumber" [lookups]="lookups()!" [busy]="busy()"
       [serverError]="sheetError()?.message ?? null" [serverFieldErrors]="sheetError()?.fieldErrors ?? {}"
       (submitted)="onDecline($event)" (cancelled)="sheet.set(null)" />
+  }
+  @if (sheet() === 'assign') {
+    <app-visit-sheet mode="assign" [dueDate]="d.order.dueDate" [staff]="staff()" [currentStaffId]="d.workflow.assignment?.staffId ?? null"
+      [currentVisit]="visit()" [busy]="busy()" [serverError]="sheetError()?.message ?? null" [serverFieldErrors]="sheetError()?.fieldErrors ?? {}"
+      (submitted)="onAssign($event)" (cancelled)="sheet.set(null)" />
+  }
+  @if (sheet() === 'visit') {
+    <app-visit-sheet mode="visit" [dueDate]="d.order.dueDate" [currentVisit]="visit()" [busy]="busy()"
+      [serverError]="sheetError()?.message ?? null" [serverFieldErrors]="sheetError()?.fieldErrors ?? {}"
+      (submitted)="onScheduleVisit($event)" (cancelled)="sheet.set(null)" />
   }
   @if (sheet() === 'trial' && lookups()) {
     <app-trial-sheet [dueDate]="d.order.dueDate" [lookups]="lookups()!" [availability]="availability()" [current]="d.order.trial" [busy]="busy()"

@@ -39,9 +39,9 @@
                       <span class="task-item">
                         <strong>{{ i.quantity }} × {{ i.articleName }}</strong>
                         <span>{{ i.fabricName }}{{ i.colorName ? ' · ' + i.colorName : '' }}</span>
-                        <span class="measure-flag" [class.missing]="!i.measurementProfileId">
-                          <app-icon [name]="i.measurementProfileId ? 'ruler' : 'alert'" [size]="13" />
-                          {{ i.measurementProfileId ? 'Measurements in' : 'No measurements' }}
+                        <span class="measure-flag" [class.missing]="!i.approvedMeasurementId">
+                          <app-icon [name]="i.approvedMeasurementId ? 'ruler' : 'alert'" [size]="13" />
+                          {{ i.approvedMeasurementId ? 'Measurements approved' : 'Measurements not approved' }}
                         </span>
                       </span>
                     }
@@ -56,6 +56,9 @@
                     </li>
                   }
                 </ol>
+                @if (o.status === 'accepted' && !o.measurement.canStartStitching) {
+                  <p class="measure-wait">{{ measurementLabel(o) }} · {{ o.measurement.approvedItems }}/{{ o.measurement.totalItems }} approved. Stitching starts after approval.</p>
+                }
                 @if (next(o); as n) {
                   <button type="button" class="btn-primary next-btn" [attr.data-next]="n" [disabled]="busyId() === o.id" (click)="onAskNext(o)">
                     {{ busyId() === o.id ? 'Please wait…' : progressLabel[n] }}

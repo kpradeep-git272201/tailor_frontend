@@ -1,0 +1,78 @@
+@switch (state().status) {
+  @case ('loading') {
+    <section class="card om-card"><p class="om-loading" role="status"><span class="spinner" aria-hidden="true"></span> Loading measurements…</p></section>
+  }
+  @case ('error') {
+    <section class="card om-card"><p class="om-muted" role="alert">Measurement details are not available right now.</p></section>
+  }
+}
+
+@for (w of workflows(); track w.tailorOrderId) {
+  <section class="card om-card" [attr.data-tailor-order]="w.tailorOrderId" aria-label="Measurements">
+    <div class="om-head">
+      <h2 class="section-title">Measurements @if (workflows().length > 1) { <span class="om-tailor">· {{ tailorName(w) }}</span> }</h2>
+      @if (w.orderStatus === 'requested') {
+        <span class="status-pill tone-warning om-status">Awaiting Acceptance</span>
+      } @else if (w.orderStatus === 'rejected' || w.orderStatus === 'expired') {
+        <span class="status-pill tone-danger om-status">Declined</span>
+      } @else if (w.orderStatus !== 'cancelled') {
+        <span class="status-pill tone-{{ info(w).tone }} om-status">{{ info(w).label }}</span>
+      }
+    </div>
+
+    @if (w.orderStatus === 'requested') {
+      <div class="om-banner awaiting">
+        <strong>Waiting for {{ tailorName(w) }} to accept</strong>
+        <span>Placed {{ w.timestamps.placedAt | date: 'd MMM, h:mm a' }}. Once accepted, your tailor arranges your measurements. You can already choose to reuse saved measurements.</span>
+      </div>
+    } @else if (w.rejection; as r) {
+      <div class="om-banner declined">
+        <strong>{{ tailorName(w) }} declined this order</strong>
+        <span>Reason: {{ r.reasonLabel }}{{ r.note ? ' — ' + r.note : '' }}</span>
+      </div>
+    } @else if (w.orderStatus === 'accepted') {
+      <p class="om-text">{{ info(w).customer }}</p>
+    }
+
+    @if (w.assignment && w.orderStatus === 'accepted' && !w.canStartStitching) {
+      <div class="om-staff">
+        <span class="om-avatar" aria-hidden="true">{{ w.assignment.staffName.charAt(0) }}</span>
+        <span class="om-staff-text">
+          <strong class="om-staff-name">{{ w.assignment.staffName }}</strong>
+          <span>Measurement staff · <a [href]="'tel:' + w.assignment.staffPhone">{{ w.assignment.staffPhone }}</a></span>
+          @if (visit(w); as v) {
+            <span class="om-visit">{{ v.purpose === 'correction' ? 'Correction visit' : 'Visit' }}: {{ v.scheduledAt | date: 'EEE d MMM, h:mm a' }}{{ v.status === 'confirmed' ? ' · confirmed' : v.status === 'in_progress' ? ' · in progress' : '' }}</span>
+          } @else {
+            <span class="om-visit">Visit time to be shared</span>
+          }
+        </span>
+      </div>
+    }
+
+    @if (w.orderStatus !== 'rejected' && w.orderStatus !== 'expired' && w.orderStatus !== 'cancelled') {
+      <ul class="om-items">
+        @for (i of w.items; track i.orderItemId) {
+          <li class="om-item" [attr.data-item]="i.orderItemId">
+            <div class="om-item-text">
+              <strong>{{ i.articleName }}</strong>
+              @if (i.latest?.status === 'approved') {
+                <span class="om-ok">Approved v{{ i.latest!.version }} · {{ i.latest!.customerApproval.at | date: 'd MMM y' }}</span>
+              } @else {
+                <span class="status-pill tone-{{ info(i).tone }} om-item-status">{{ info(i).label }}</span>
+              }
+            </div>
+            <a class="om-item-btn" [class.primary]="action(w, i).primary"
+              [routerLink]="['/orders', w.orderId, 'measurements', w.tailorOrderId, i.orderItemId]">{{ action(w, i).label }}</a>
+          </li>
+        }
+      </ul>
+      @if (w.timestamps.expectedDelivery) {
+        <p class="om-eta">Expected delivery <strong>{{ w.timestamps.expectedDelivery | date: 'EEE, d MMM' }}</strong></p>
+      }
+      <details class="om-progress">
+        <summary>Progress</summary>
+        <app-workflow-steps [steps]="steps(w)" />
+      </details>
+    }
+  </section>
+}

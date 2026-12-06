@@ -55,7 +55,7 @@ export class MeasurementFormPage implements OnInit {
   public ngOnInit(): void {
     const id = this.route.snapshot.paramMap.get('id');
     const articleId = this.route.snapshot.queryParamMap.get('article');
-    combineLatest([this.service.getTemplates(), this.service.getMeasurements()])
+    combineLatest([this.service.getCurrentTemplates(), this.service.getMeasurements()])
       .pipe(take(1), takeUntilDestroyed(this.destroyRef))
       .subscribe(([templates, saved]) => {
         if (!templates) {

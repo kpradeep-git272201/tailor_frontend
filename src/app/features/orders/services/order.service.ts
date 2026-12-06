@@ -220,6 +220,19 @@ export class OrderService {
     return updated;
   }
 
+  /**
+   * MOCK BACKEND ONLY — every tailor of the order declined it: the order is cancelled
+   * (any payment marked for refund) with the reason, which the customer's
+   * notifications and order timeline show. Returns null when nothing changed.
+   */
+  public recordTailorDecline(orderId: string, reason: string): Order | null {
+    const order = this.orders$.value.find((o) => o.id === orderId);
+    if (!order || order.status === 'cancelled' || order.status === 'delivered') return null;
+    const updated = cancelledOrder(order, new Date().toISOString(), `Declined by the tailor: ${reason}`);
+    this.save(this.orders$.value.map((o) => (o.id === orderId ? updated : o)));
+    return updated;
+  }
+
   /** Removes the orders of `userId` saved on this device (account deletion). */
   public clearForUser(userId: string): void {
     this.save(this.orders$.value.filter((o) => o.userId !== userId));

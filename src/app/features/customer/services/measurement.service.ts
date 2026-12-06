@@ -3,6 +3,7 @@ import { BehaviorSubject, Observable, combineLatest, defer, map, take } from 'rx
 import { MeasurementInput, MeasurementProfile, MeasurementTemplate } from '../models/account.models';
 import { cleanMeasurementValues, measurementErrors } from '../utils/account.utils';
 import { newUuid } from '../../../shared/utils/id.utils';
+import { currentTemplate, numberTemplate } from '../../measurements/utils/measurement-workflow.utils';
 import { isArray, readStore, writeStore } from '../../../shared/utils/local-store.utils';
 import { AuthService } from '../../../core/auth/auth.service';
 import { MockDataService } from '../../../core/mock/mock-data.service';
@@ -39,9 +40,23 @@ export class MeasurementService {
     )
   );
 
-  /** Measurement fields per article; null if they could not be loaded. */
+  /** Every template version (orders keep the version they were measured with); null if they could not be loaded. */
   public getTemplates(): Observable<MeasurementTemplate[] | null> {
     return this.mockData.load<MeasurementTemplate[] | null>(this.templatesPath, null).pipe(map((t) => (Array.isArray(t) ? t : null)));
+  }
+
+  /**
+   * The current template of each article, number fields only (what a saved set holds),
+   * in file order; null if they could not be loaded.
+   */
+  public getCurrentTemplates(): Observable<MeasurementTemplate[] | null> {
+    return this.getTemplates().pipe(
+      map((all) => {
+        if (!all) return null;
+        const articles = [...new Set(all.map((t) => t.articleId))];
+        return articles.map((id) => currentTemplate(all, id)).filter((t): t is MeasurementTemplate => !!t).map(numberTemplate);
+      })
+    );
   }
 
   /** The signed-in user's sets, most recently changed first. Re-emits on every change. */
@@ -62,7 +77,7 @@ export class MeasurementService {
    * Saves a new set (no `id`) or changes one. Errors with MeasurementValidationError.
    */
   public saveMeasurement(input: MeasurementInput, id?: string): Observable<MeasurementProfile> {
-    return combineLatest([this.getTemplates(), this.getMeasurements()]).pipe(
+    return combineLatest([this.getCurrentTemplates(), this.getMeasurements()]).pipe(
       take(1),
       map(([templates, mine]) => {
         const userId = this.auth.currentUser()?.id;

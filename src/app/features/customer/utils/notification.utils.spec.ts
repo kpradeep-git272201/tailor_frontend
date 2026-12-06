@@ -3,7 +3,7 @@ import { UserPreferences } from '../models/account.models';
 import { makeOrder, makeOrderStatusSettings } from '../../../testing/mock-checkout';
 import { buildNotifications, notificationCategory } from './notification.utils';
 
-const allOn: UserPreferences = { language: 'en', notifications: { order: true, tailor: true, trial: true, delivery: true } };
+const allOn: UserPreferences = { language: 'en', notifications: { order: true, tailor: true, measurement: true, trial: true, delivery: true } };
 
 describe('notification.utils', () => {
   it('should map statuses to preference categories', () => {

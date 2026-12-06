@@ -1,82 +1,151 @@
 [
   {
+    "templateId": "shirt-v1",
+    "version": 1,
+    "status": "retired",
     "articleId": "art_shirt",
     "articleName": "Shirt",
     "fields": [
-      { "id": "neck", "label": "Neck", "hint": "Around the base of the neck, one finger loose.", "required": true, "minIn": 11, "maxIn": 24 },
-      { "id": "chest", "label": "Chest", "hint": "Around the fullest part of the chest, under the arms.", "required": true, "minIn": 26, "maxIn": 60 },
-      { "id": "waist", "label": "Waist", "hint": "Around the natural waist, above the navel.", "required": true, "minIn": 22, "maxIn": 60 },
-      { "id": "shoulder", "label": "Shoulder", "hint": "From one shoulder tip to the other, across the back.", "required": true, "minIn": 12, "maxIn": 26 },
-      { "id": "sleeve", "label": "Sleeve length", "hint": "From the shoulder tip to the wrist.", "required": true, "minIn": 6, "maxIn": 30 },
-      { "id": "length", "label": "Shirt length", "hint": "From the highest point of the shoulder to where the shirt should end.", "required": true, "minIn": 20, "maxIn": 40 },
-      { "id": "bicep", "label": "Bicep", "hint": "Around the widest part of the upper arm.", "required": false, "minIn": 8, "maxIn": 24 },
-      { "id": "wrist", "label": "Wrist", "hint": "Around the wrist bone.", "required": false, "minIn": 5, "maxIn": 12 }
+      { "id": "neck", "label": "Neck", "hint": "Around the base of the neck, one finger loose.", "required": true, "minIn": 11, "maxIn": 24, "group": "Upper body", "placeholder": "15" },
+      { "id": "chest", "label": "Chest", "hint": "Around the fullest part of the chest, under the arms.", "required": true, "minIn": 26, "maxIn": 60, "group": "Upper body", "placeholder": "40" },
+      { "id": "waist", "label": "Waist", "hint": "Around the natural waist, above the navel.", "required": true, "minIn": 22, "maxIn": 60, "group": "Waist & hips", "placeholder": "34" },
+      { "id": "shoulder", "label": "Shoulder", "hint": "From one shoulder tip to the other, across the back.", "required": true, "minIn": 12, "maxIn": 26, "group": "Upper body", "placeholder": "17" },
+      { "id": "sleeve", "label": "Sleeve length", "hint": "From the shoulder tip to the wrist.", "required": true, "minIn": 6, "maxIn": 30, "group": "Arms", "placeholder": "24" },
+      { "id": "length", "label": "Shirt length", "hint": "From the highest point of the shoulder to where the shirt should end.", "required": true, "minIn": 20, "maxIn": 40, "group": "Lengths", "placeholder": "28" },
+      { "id": "bicep", "label": "Bicep", "hint": "Around the widest part of the upper arm.", "required": false, "minIn": 8, "maxIn": 24, "group": "Arms", "placeholder": "13" },
+      { "id": "wrist", "label": "Wrist", "hint": "Around the wrist bone.", "required": false, "minIn": 5, "maxIn": 12, "group": "Arms", "placeholder": "7" }
     ]
   },
   {
+    "templateId": "shirt-v2",
+    "version": 2,
+    "status": "active",
+    "articleId": "art_shirt",
+    "articleName": "Shirt",
+    "fields": [
+      { "id": "neck", "label": "Neck", "hint": "Around the base of the neck, one finger loose.", "required": true, "minIn": 11, "maxIn": 24, "group": "Upper body", "placeholder": "15" },
+      { "id": "chest", "label": "Chest", "hint": "Around the fullest part of the chest, under the arms.", "required": true, "minIn": 26, "maxIn": 60, "group": "Upper body", "placeholder": "40" },
+      { "id": "waist", "label": "Waist", "hint": "Around the natural waist, above the navel.", "required": true, "minIn": 22, "maxIn": 60, "group": "Waist & hips", "placeholder": "34" },
+      { "id": "shoulder", "label": "Shoulder", "hint": "From one shoulder tip to the other, across the back.", "required": true, "minIn": 12, "maxIn": 26, "group": "Upper body", "placeholder": "17" },
+      { "id": "sleeve", "label": "Sleeve length", "hint": "From the shoulder tip to the wrist.", "required": true, "minIn": 6, "maxIn": 30, "group": "Arms", "placeholder": "24" },
+      { "id": "length", "label": "Shirt length", "hint": "From the highest point of the shoulder to where the shirt should end.", "required": true, "minIn": 20, "maxIn": 40, "group": "Lengths", "placeholder": "28" },
+      { "id": "bicep", "label": "Bicep", "hint": "Around the widest part of the upper arm.", "required": false, "minIn": 8, "maxIn": 24, "group": "Arms", "placeholder": "13" },
+      { "id": "wrist", "label": "Wrist", "hint": "Around the wrist bone.", "required": false, "minIn": 5, "maxIn": 12, "group": "Arms", "placeholder": "7" },
+      { "id": "cuff", "label": "Cuff", "hint": "Around the wrist where the cuff closes, with room to move.", "required": false, "minIn": 6, "maxIn": 14, "group": "Arms", "placeholder": "9" },
+      { "id": "fit", "label": "Fit", "hint": "How the shirt should sit on the body.", "required": false, "minIn": 0, "maxIn": 0, "type": "choice", "options": ["Slim", "Regular", "Relaxed"], "group": "Style" }
+    ]
+  },
+  {
+    "templateId": "pant-v1",
+    "version": 1,
+    "status": "retired",
     "articleId": "art_pant",
     "articleName": "Pant",
     "fields": [
-      { "id": "waist", "label": "Waist", "hint": "Where you wear your pants, usually just above the hips.", "required": true, "minIn": 22, "maxIn": 60 },
-      { "id": "hip", "label": "Hip", "hint": "Around the fullest part of the hips.", "required": true, "minIn": 26, "maxIn": 64 },
-      { "id": "length", "label": "Pant length", "hint": "From the waist to the ankle, along the outer leg.", "required": true, "minIn": 28, "maxIn": 50 },
-      { "id": "inseam", "label": "Inseam", "hint": "From the crotch to the ankle, along the inner leg.", "required": true, "minIn": 20, "maxIn": 40 },
-      { "id": "thigh", "label": "Thigh", "hint": "Around the widest part of the thigh.", "required": true, "minIn": 14, "maxIn": 36 },
-      { "id": "bottom", "label": "Bottom opening", "hint": "Around the pant leg opening you want.", "required": false, "minIn": 10, "maxIn": 24 }
+      { "id": "waist", "label": "Waist", "hint": "Where you wear your pants, usually just above the hips.", "required": true, "minIn": 22, "maxIn": 60, "group": "Waist & hips", "placeholder": "34" },
+      { "id": "hip", "label": "Hip", "hint": "Around the fullest part of the hips.", "required": true, "minIn": 26, "maxIn": 64, "group": "Waist & hips", "placeholder": "38" },
+      { "id": "length", "label": "Pant length", "hint": "From the waist to the ankle, along the outer leg.", "required": true, "minIn": 28, "maxIn": 50, "group": "Lengths", "placeholder": "40" },
+      { "id": "inseam", "label": "Inseam", "hint": "From the crotch to the ankle, along the inner leg.", "required": true, "minIn": 20, "maxIn": 40, "group": "Lengths", "placeholder": "30" },
+      { "id": "thigh", "label": "Thigh", "hint": "Around the widest part of the thigh.", "required": true, "minIn": 14, "maxIn": 36, "group": "Legs", "placeholder": "22" },
+      { "id": "bottom", "label": "Bottom opening", "hint": "Around the pant leg opening you want.", "required": false, "minIn": 10, "maxIn": 24, "group": "Legs", "placeholder": "14" }
     ]
   },
   {
+    "templateId": "pant-v2",
+    "version": 2,
+    "status": "active",
+    "articleId": "art_pant",
+    "articleName": "Pant",
+    "fields": [
+      { "id": "waist", "label": "Waist", "hint": "Where you wear your pants, usually just above the hips.", "required": true, "minIn": 22, "maxIn": 60, "group": "Waist & hips", "placeholder": "34" },
+      { "id": "hip", "label": "Hip", "hint": "Around the fullest part of the hips.", "required": true, "minIn": 26, "maxIn": 64, "group": "Waist & hips", "placeholder": "38" },
+      { "id": "thigh", "label": "Thigh", "hint": "Around the widest part of the thigh.", "required": true, "minIn": 14, "maxIn": 36, "group": "Legs", "placeholder": "22" },
+      { "id": "knee", "label": "Knee", "hint": "Around the knee, slightly bent.", "required": true, "minIn": 10, "maxIn": 30, "group": "Legs", "placeholder": "17" },
+      { "id": "inseam", "label": "Inseam", "hint": "From the crotch to the ankle, along the inner leg.", "required": true, "minIn": 20, "maxIn": 40, "group": "Lengths", "placeholder": "30" },
+      { "id": "length", "label": "Outseam", "hint": "From the waist to the ankle, along the outer leg.", "required": true, "minIn": 28, "maxIn": 50, "group": "Lengths", "placeholder": "40" },
+      { "id": "bottom", "label": "Bottom opening", "hint": "Around the pant leg opening you want.", "required": false, "minIn": 10, "maxIn": 24, "group": "Legs", "placeholder": "14" }
+    ]
+  },
+  {
+    "templateId": "kurta-v1",
+    "version": 1,
+    "status": "retired",
     "articleId": "art_kurta",
     "articleName": "Kurta",
     "fields": [
-      { "id": "chest", "label": "Chest", "hint": "Around the fullest part of the chest, under the arms.", "required": true, "minIn": 26, "maxIn": 60 },
-      { "id": "waist", "label": "Waist", "hint": "Around the natural waist.", "required": true, "minIn": 22, "maxIn": 60 },
-      { "id": "hip", "label": "Hip", "hint": "Around the fullest part of the hips.", "required": true, "minIn": 26, "maxIn": 64 },
-      { "id": "shoulder", "label": "Shoulder", "hint": "From one shoulder tip to the other, across the back.", "required": true, "minIn": 12, "maxIn": 26 },
-      { "id": "sleeve", "label": "Sleeve length", "hint": "From the shoulder tip to the wrist.", "required": true, "minIn": 6, "maxIn": 30 },
-      { "id": "length", "label": "Kurta length", "hint": "From the highest point of the shoulder to where the kurta should end.", "required": true, "minIn": 26, "maxIn": 54 }
+      { "id": "chest", "label": "Chest", "hint": "Around the fullest part of the chest, under the arms.", "required": true, "minIn": 26, "maxIn": 60, "group": "Upper body", "placeholder": "40" },
+      { "id": "waist", "label": "Waist", "hint": "Around the natural waist.", "required": true, "minIn": 22, "maxIn": 60, "group": "Waist & hips", "placeholder": "34" },
+      { "id": "hip", "label": "Hip", "hint": "Around the fullest part of the hips.", "required": true, "minIn": 26, "maxIn": 64, "group": "Waist & hips", "placeholder": "38" },
+      { "id": "shoulder", "label": "Shoulder", "hint": "From one shoulder tip to the other, across the back.", "required": true, "minIn": 12, "maxIn": 26, "group": "Upper body", "placeholder": "17" },
+      { "id": "sleeve", "label": "Sleeve length", "hint": "From the shoulder tip to the wrist.", "required": true, "minIn": 6, "maxIn": 30, "group": "Arms", "placeholder": "24" },
+      { "id": "length", "label": "Kurta length", "hint": "From the highest point of the shoulder to where the kurta should end.", "required": true, "minIn": 26, "maxIn": 54, "group": "Lengths", "placeholder": "42" }
     ]
   },
   {
+    "templateId": "kurta-v2",
+    "version": 2,
+    "status": "active",
+    "articleId": "art_kurta",
+    "articleName": "Kurta",
+    "fields": [
+      { "id": "neck", "label": "Neck", "hint": "Around the base of the neck, one finger loose.", "required": false, "minIn": 11, "maxIn": 24, "group": "Upper body", "placeholder": "15" },
+      { "id": "chest", "label": "Chest", "hint": "Around the fullest part of the chest, under the arms.", "required": true, "minIn": 26, "maxIn": 60, "group": "Upper body", "placeholder": "40" },
+      { "id": "waist", "label": "Waist", "hint": "Around the natural waist.", "required": true, "minIn": 22, "maxIn": 60, "group": "Waist & hips", "placeholder": "34" },
+      { "id": "hip", "label": "Hip", "hint": "Around the fullest part of the hips.", "required": true, "minIn": 26, "maxIn": 64, "group": "Waist & hips", "placeholder": "38" },
+      { "id": "shoulder", "label": "Shoulder", "hint": "From one shoulder tip to the other, across the back.", "required": true, "minIn": 12, "maxIn": 26, "group": "Upper body", "placeholder": "17" },
+      { "id": "sleeve", "label": "Sleeve length", "hint": "From the shoulder tip to the wrist.", "required": true, "minIn": 6, "maxIn": 30, "group": "Arms", "placeholder": "24" },
+      { "id": "length", "label": "Kurta length", "hint": "From the highest point of the shoulder to where the kurta should end.", "required": true, "minIn": 26, "maxIn": 54, "group": "Lengths", "placeholder": "42" }
+    ]
+  },
+  {
+    "templateId": "blouse-v1",
+    "version": 1,
+    "status": "active",
     "articleId": "art_blouse",
     "articleName": "Blouse",
     "fields": [
-      { "id": "bust", "label": "Bust", "hint": "Around the fullest part of the bust.", "required": true, "minIn": 26, "maxIn": 56 },
-      { "id": "underbust", "label": "Under bust", "hint": "Around the ribcage, just under the bust.", "required": true, "minIn": 22, "maxIn": 50 },
-      { "id": "waist", "label": "Waist", "hint": "Around the natural waist.", "required": true, "minIn": 20, "maxIn": 54 },
-      { "id": "shoulder", "label": "Shoulder", "hint": "From one shoulder tip to the other.", "required": true, "minIn": 11, "maxIn": 22 },
-      { "id": "sleeve", "label": "Sleeve length", "hint": "From the shoulder tip to where the sleeve should end.", "required": true, "minIn": 3, "maxIn": 24 },
-      { "id": "armhole", "label": "Armhole", "hint": "Around the arm at the shoulder joint.", "required": true, "minIn": 12, "maxIn": 24 },
-      { "id": "length", "label": "Blouse length", "hint": "From the shoulder to where the blouse should end.", "required": true, "minIn": 11, "maxIn": 22 },
-      { "id": "frontNeck", "label": "Front neck depth", "hint": "From the shoulder line to the lowest point of the front neck.", "required": false, "minIn": 3, "maxIn": 12 },
-      { "id": "backNeck", "label": "Back neck depth", "hint": "From the shoulder line to the lowest point of the back neck.", "required": false, "minIn": 3, "maxIn": 14 }
+      { "id": "bust", "label": "Bust", "hint": "Around the fullest part of the bust.", "required": true, "minIn": 26, "maxIn": 56, "group": "Upper body", "placeholder": "36" },
+      { "id": "underbust", "label": "Under bust", "hint": "Around the ribcage, just under the bust.", "required": true, "minIn": 22, "maxIn": 50, "group": "Upper body", "placeholder": "30" },
+      { "id": "waist", "label": "Waist", "hint": "Around the natural waist.", "required": true, "minIn": 20, "maxIn": 54, "group": "Waist & hips", "placeholder": "34" },
+      { "id": "shoulder", "label": "Shoulder", "hint": "From one shoulder tip to the other.", "required": true, "minIn": 11, "maxIn": 22, "group": "Upper body", "placeholder": "17" },
+      { "id": "sleeve", "label": "Sleeve length", "hint": "From the shoulder tip to where the sleeve should end.", "required": true, "minIn": 3, "maxIn": 24, "group": "Arms", "placeholder": "6" },
+      { "id": "armhole", "label": "Armhole", "hint": "Around the arm at the shoulder joint.", "required": true, "minIn": 12, "maxIn": 24, "group": "Arms", "placeholder": "16" },
+      { "id": "length", "label": "Blouse length", "hint": "From the shoulder to where the blouse should end.", "required": true, "minIn": 11, "maxIn": 22, "group": "Lengths", "placeholder": "14" },
+      { "id": "frontNeck", "label": "Front neck depth", "hint": "From the shoulder line to the lowest point of the front neck.", "required": false, "minIn": 3, "maxIn": 12, "group": "Neckline", "placeholder": "7" },
+      { "id": "backNeck", "label": "Back neck depth", "hint": "From the shoulder line to the lowest point of the back neck.", "required": false, "minIn": 3, "maxIn": 14, "group": "Neckline", "placeholder": "8" }
     ]
   },
   {
+    "templateId": "suit-v1",
+    "version": 1,
+    "status": "active",
     "articleId": "art_suit",
     "articleName": "Suit",
     "fields": [
-      { "id": "chest", "label": "Chest", "hint": "Around the fullest part of the chest, under the arms.", "required": true, "minIn": 26, "maxIn": 60 },
-      { "id": "waist", "label": "Waist", "hint": "Around the natural waist.", "required": true, "minIn": 22, "maxIn": 60 },
-      { "id": "hip", "label": "Hip", "hint": "Around the fullest part of the hips.", "required": true, "minIn": 26, "maxIn": 64 },
-      { "id": "shoulder", "label": "Shoulder", "hint": "From one shoulder tip to the other, across the back.", "required": true, "minIn": 12, "maxIn": 26 },
-      { "id": "sleeve", "label": "Sleeve length", "hint": "From the shoulder tip to the wrist.", "required": true, "minIn": 18, "maxIn": 30 },
-      { "id": "jacketLength", "label": "Jacket length", "hint": "From the base of the collar to where the jacket should end.", "required": true, "minIn": 24, "maxIn": 38 },
-      { "id": "trouserWaist", "label": "Trouser waist", "hint": "Where you wear your trousers.", "required": true, "minIn": 22, "maxIn": 60 },
-      { "id": "trouserLength", "label": "Trouser length", "hint": "From the waist to the ankle, along the outer leg.", "required": true, "minIn": 28, "maxIn": 50 }
+      { "id": "chest", "label": "Chest", "hint": "Around the fullest part of the chest, under the arms.", "required": true, "minIn": 26, "maxIn": 60, "group": "Upper body", "placeholder": "40" },
+      { "id": "waist", "label": "Waist", "hint": "Around the natural waist.", "required": true, "minIn": 22, "maxIn": 60, "group": "Waist & hips", "placeholder": "34" },
+      { "id": "hip", "label": "Hip", "hint": "Around the fullest part of the hips.", "required": true, "minIn": 26, "maxIn": 64, "group": "Waist & hips", "placeholder": "38" },
+      { "id": "shoulder", "label": "Shoulder", "hint": "From one shoulder tip to the other, across the back.", "required": true, "minIn": 12, "maxIn": 26, "group": "Upper body", "placeholder": "17" },
+      { "id": "sleeve", "label": "Sleeve length", "hint": "From the shoulder tip to the wrist.", "required": true, "minIn": 18, "maxIn": 30, "group": "Arms", "placeholder": "24" },
+      { "id": "jacketLength", "label": "Jacket length", "hint": "From the base of the collar to where the jacket should end.", "required": true, "minIn": 24, "maxIn": 38, "group": "Lengths", "placeholder": "30" },
+      { "id": "trouserWaist", "label": "Trouser waist", "hint": "Where you wear your trousers.", "required": true, "minIn": 22, "maxIn": 60, "group": "Waist & hips", "placeholder": "34" },
+      { "id": "trouserLength", "label": "Trouser length", "hint": "From the waist to the ankle, along the outer leg.", "required": true, "minIn": 28, "maxIn": 50, "group": "Lengths", "placeholder": "40" }
     ]
   },
   {
+    "templateId": "sherwani-v1",
+    "version": 1,
+    "status": "active",
     "articleId": "art_sherwani",
     "articleName": "Sherwani",
     "fields": [
-      { "id": "neck", "label": "Neck", "hint": "Around the base of the neck, one finger loose.", "required": true, "minIn": 11, "maxIn": 24 },
-      { "id": "chest", "label": "Chest", "hint": "Around the fullest part of the chest, under the arms.", "required": true, "minIn": 26, "maxIn": 60 },
-      { "id": "waist", "label": "Waist", "hint": "Around the natural waist.", "required": true, "minIn": 22, "maxIn": 60 },
-      { "id": "hip", "label": "Hip", "hint": "Around the fullest part of the hips.", "required": true, "minIn": 26, "maxIn": 64 },
-      { "id": "shoulder", "label": "Shoulder", "hint": "From one shoulder tip to the other, across the back.", "required": true, "minIn": 12, "maxIn": 26 },
-      { "id": "sleeve", "label": "Sleeve length", "hint": "From the shoulder tip to the wrist.", "required": true, "minIn": 18, "maxIn": 30 },
-      { "id": "length", "label": "Sherwani length", "hint": "From the highest point of the shoulder to where it should end.", "required": true, "minIn": 34, "maxIn": 52 }
+      { "id": "neck", "label": "Neck", "hint": "Around the base of the neck, one finger loose.", "required": true, "minIn": 11, "maxIn": 24, "group": "Upper body", "placeholder": "15" },
+      { "id": "chest", "label": "Chest", "hint": "Around the fullest part of the chest, under the arms.", "required": true, "minIn": 26, "maxIn": 60, "group": "Upper body", "placeholder": "40" },
+      { "id": "waist", "label": "Waist", "hint": "Around the natural waist.", "required": true, "minIn": 22, "maxIn": 60, "group": "Waist & hips", "placeholder": "34" },
+      { "id": "hip", "label": "Hip", "hint": "Around the fullest part of the hips.", "required": true, "minIn": 26, "maxIn": 64, "group": "Waist & hips", "placeholder": "38" },
+      { "id": "shoulder", "label": "Shoulder", "hint": "From one shoulder tip to the other, across the back.", "required": true, "minIn": 12, "maxIn": 26, "group": "Upper body", "placeholder": "17" },
+      { "id": "sleeve", "label": "Sleeve length", "hint": "From the shoulder tip to the wrist.", "required": true, "minIn": 18, "maxIn": 30, "group": "Arms", "placeholder": "24" },
+      { "id": "length", "label": "Sherwani length", "hint": "From the highest point of the shoulder to where it should end.", "required": true, "minIn": 34, "maxIn": 52, "group": "Lengths", "placeholder": "44" }
     ]
   }
 ]

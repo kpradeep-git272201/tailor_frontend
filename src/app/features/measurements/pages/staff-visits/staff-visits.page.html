@@ -1,0 +1,82 @@
+<ion-content [fullscreen]="true" class="page-ion-content">
+  <div class="page-viewport">
+    <header class="page-topbar staff-topbar">
+      <div class="staff-hello">
+        <h1 class="topbar-title">My Visits</h1>
+        <p>Hi {{ firstName() }} · Measurement staff</p>
+      </div>
+      <button type="button" class="link-btn switch-role-btn" (click)="onSwitchRole()">Switch role</button>
+      <button type="button" class="icon-btn logout-btn" aria-label="Log out" (click)="confirmingLogout.set(true)"><app-icon name="logout" [size]="20" /></button>
+    </header>
+
+    <nav class="staff-tabs" role="tablist" aria-label="Visits">
+      @for (t of tabs; track t.id) {
+        <button type="button" role="tab" class="staff-tab" [class.active]="tab() === t.id" [attr.aria-selected]="tab() === t.id" [attr.data-tab]="t.id" (click)="onTab(t.id)">
+          {{ t.label }} @if (state().status === 'ready') { <span class="tab-count">{{ counts()[t.id] }}</span> }
+        </button>
+      }
+    </nav>
+
+    @switch (state().status) {
+      @case ('loading') {
+        <p class="loading" role="status"><span class="spinner" aria-hidden="true"></span> Loading your visits…</p>
+      }
+      @case ('error') {
+        <section class="state-block" role="alert">
+          <span class="state-icon"><app-icon name="alert" [size]="26" /></span>
+          <h2>Couldn't load your visits</h2>
+          <p>{{ $any(state()).message }}</p>
+          <button type="button" class="btn-primary retry-btn" (click)="onRetry()">Try again</button>
+        </section>
+      }
+      @case ('ready') {
+        <section class="staff-list">
+          @if (tab() === 'submitted') {
+            @for (s of submitted(); track s.r.id) {
+              <button type="button" class="staff-card submitted-card" [attr.data-record]="s.r.id" (click)="onOpen(s.a)">
+                <span class="sc-head">
+                  <strong>{{ s.i.articleName }} · v{{ s.r.version }}</strong>
+                  <span class="status-pill tone-{{ recordInfo(s.i).tone }}">{{ recordInfo(s.i).label }}</span>
+                </span>
+                <span class="sc-line">Order {{ s.a.assignment.orderNumber }} · {{ s.a.customer.name }}</span>
+                <span class="sc-line muted">Submitted {{ s.r.submittedAt | date: 'd MMM, h:mm a' }}</span>
+                @if (s.r.customerApproval.status === 'correction_requested') {
+                  <span class="sc-fix">Correction: “{{ s.r.customerApproval.reason }}”</span>
+                }
+              </button>
+            } @empty {
+              <p class="t-empty">{{ emptyText() }}</p>
+            }
+          } @else {
+            @for (a of tab() === 'upcoming' ? upcoming() : assigned(); track a.assignment.id) {
+              <button type="button" class="staff-card" [attr.data-assignment]="a.assignment.id" (click)="onOpen(a)">
+                <span class="sc-head">
+                  <strong>Order {{ a.assignment.orderNumber }}</strong>
+                  <span class="status-pill tone-{{ status(a).tone }}">{{ status(a).label }}</span>
+                </span>
+                <span class="sc-line"><app-icon name="user" [size]="14" /> {{ a.customer.name }}</span>
+                <span class="sc-line muted"><app-icon name="pin" [size]="14" /> {{ a.address.line2 }}, {{ a.address.city }}</span>
+                @if (visit(a); as v) {
+                  <span class="sc-visit" [class.correction]="v.purpose === 'correction'">
+                    <app-icon name="calendar" [size]="14" /> {{ v.scheduledAt | date: 'EEE d MMM, h:mm a' }}
+                    · {{ v.status === 'in_progress' ? 'in progress' : v.status }}{{ v.purpose === 'correction' ? ' · correction' : '' }}
+                  </span>
+                } @else {
+                  <span class="sc-visit unscheduled"><app-icon name="clock" [size]="14" /> Visit not scheduled yet</span>
+                }
+                <span class="sc-line muted">{{ a.items.length }} {{ a.items.length === 1 ? 'article' : 'articles' }} · {{ pendingCount(a) }} to measure</span>
+              </button>
+            } @empty {
+              <p class="t-empty">{{ emptyText() }}</p>
+            }
+          }
+        </section>
+      }
+    }
+  </div>
+</ion-content>
+
+@if (confirmingLogout()) {
+  <app-confirm-dialog title="Log out?" message="You will need your phone number and an OTP to sign in again." confirmLabel="Log out"
+    (confirmed)="onLogout()" (cancelled)="confirmingLogout.set(false)" />
+}

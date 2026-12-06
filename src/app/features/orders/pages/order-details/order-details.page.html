@@ -57,6 +57,9 @@
         </p>
       }
 
+      <!-- Acceptance and measurements (per tailor) -->
+      <app-order-measurements-panel [orderId]="o.id" [tailorNames]="tailorNames()" />
+
       <!-- Timeline -->
       <section class="card details-section" aria-labelledby="details-timeline">
         <h2 class="section-title" id="details-timeline">Order Status</h2>

@@ -1,9 +1,11 @@
 import { AppNotification, NotificationCategory, UserPreferences } from '../models/account.models';
 import { Order, OrderStatus, OrderStatusSettings } from '../../orders/models/order.models';
+import { OrderWorkflowDto } from '../../measurements/models/measurement-workflow.models';
 
 /**
  * Order updates for the Notifications page, built from each order's status
- * history (the same data My Orders shows), so nothing is stored twice.
+ * history (the same data My Orders shows) and its measurement workflow, so
+ * nothing is stored twice.
  * Labels and descriptions come from settings/order-statuses.json.
  */
 
@@ -34,7 +36,8 @@ export function buildNotifications(
   orders: readonly Order[],
   settings: OrderStatusSettings,
   preferences: UserPreferences,
-  readIds: ReadonlySet<string>
+  readIds: ReadonlySet<string>,
+  workflows: readonly OrderWorkflowDto[] = []
 ): AppNotification[] {
   const list: AppNotification[] = [];
   const add = (n: Omit<AppNotification, 'read'>) => {
@@ -64,5 +67,46 @@ export function buildNotifications(
       });
     }
   }
+  for (const n of measurementNotifications(workflows)) add(n);
   return list.sort((a, b) => Date.parse(b.at) - Date.parse(a.at) || a.id.localeCompare(b.id));
+}
+
+/** Measurement updates: staff assigned, visits scheduled, measurements waiting for approval. */
+export function measurementNotifications(workflows: readonly OrderWorkflowDto[]): Omit<AppNotification, 'read'>[] {
+  const list: Omit<AppNotification, 'read'>[] = [];
+  for (const w of workflows) {
+    const base = { category: 'measurement' as const, orderId: w.orderId };
+    const a = w.assignment;
+    if (a) {
+      list.push({
+        ...base,
+        id: `${w.tailorOrderId}:staff:${a.staffId}`,
+        title: `Measurement staff assigned · Order ${w.orderNumber}`,
+        message: `${a.staffName} will take your measurements.`,
+        at: a.assignedAt,
+      });
+      for (const v of a.visits.filter((x) => x.status !== 'cancelled')) {
+        const when = new Date(v.scheduledAt).toLocaleString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+        list.push({
+          ...base,
+          id: `${w.tailorOrderId}:visit:${v.id}`,
+          title: `${v.purpose === 'correction' ? 'Correction visit' : 'Measurement visit'} scheduled · Order ${w.orderNumber}`,
+          message: `${a.staffName} will visit on ${when}.`,
+          at: v.createdAt,
+        });
+      }
+    }
+    for (const item of w.items) {
+      for (const r of item.versions.filter((x) => x.source === 'staff_visit' && x.submittedAt)) {
+        list.push({
+          ...base,
+          id: `${w.tailorOrderId}:record:${r.id}`,
+          title: `Measurements ready to approve · Order ${w.orderNumber}`,
+          message: `Version ${r.version} of your ${item.articleName.toLowerCase()} measurements is ready. Approve it or ask for a correction.`,
+          at: r.submittedAt!,
+        });
+      }
+    }
+  }
+  return list;
 }

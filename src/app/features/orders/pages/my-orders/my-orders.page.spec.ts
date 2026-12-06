@@ -45,7 +45,7 @@ describe('MyOrdersPage', () => {
     await open(of(makeOrderStatusSettings()), of({ orders: [confirmed, stitching, delivered, cancelled], serverError: false }));
     expect(all('.filter-chip')).toEqual(['All 4', 'Active 2', 'History 1', 'Cancelled 1']);
     expect(all('.order-number')).toEqual(['Order TA-NEW00001', 'Order TA-STITCH01', 'Order TA-DONE0001', 'Order TA-CANCEL01']);
-    expect(all('.order-status')).toEqual(['Confirmed', 'Stitching', 'Delivered', 'Cancelled']);
+    expect(all('.order-status')).toEqual(['Awaiting Acceptance', 'Stitching', 'Delivered', 'Cancelled']);
 
     const card = el().querySelector('[data-order-id="o_new"]')!;
     expect(text('.order-date', card)).toBe('Placed on 5 Dec 2026');

@@ -3,7 +3,15 @@ import { of, throwError } from 'rxjs';
 import ordersFixture from '../../assets/mock-api/tailor/orders.json';
 import meFixture from '../../assets/mock-api/tailor/me.json';
 import lookupsFixture from '../../assets/mock-api/tailor/lookups.json';
-import measurementsFixture from '../../assets/mock-api/tailor/order-measurements.json';
+import staffFixture from '../../assets/mock-api/measurements/staff.json';
+import assignmentsFixture from '../../assets/mock-api/measurements/assignments.json';
+import recordsFixture from '../../assets/mock-api/measurements/records.json';
+import choicesFixture from '../../assets/mock-api/measurements/method-choices.json';
+import templatesFixture from '../../assets/mock-data/measurements/measurement-templates.json';
+import workflowSettingsFixture from '../../assets/mock-data/settings/workflow-settings.json';
+import calendarFixture from '../../assets/mock-data/settings/working-calendar.json';
+import workloadFixture from '../../assets/mock-data/tailors/tailor-workload.json';
+import standardsFixture from '../../assets/mock-data/articles/article-stitching-master.json';
 import notificationsFixture from '../../assets/mock-api/tailor/notifications.json';
 import transactionsFixture from '../../assets/mock-api/tailor/earnings/transactions.json';
 import e401 from '../../assets/mock-api/errors/401.json';
@@ -26,7 +34,15 @@ export const MOCK_FILES: Record<string, unknown> = {
   'assets/mock-api/tailor/orders.json': ordersFixture,
   'assets/mock-api/tailor/me.json': meFixture,
   'assets/mock-api/tailor/lookups.json': lookupsFixture,
-  'assets/mock-api/tailor/order-measurements.json': measurementsFixture,
+  'assets/mock-api/measurements/staff.json': staffFixture,
+  'assets/mock-api/measurements/assignments.json': assignmentsFixture,
+  'assets/mock-api/measurements/records.json': recordsFixture,
+  'assets/mock-api/measurements/method-choices.json': choicesFixture,
+  'assets/mock-data/measurements/measurement-templates.json': templatesFixture,
+  'assets/mock-data/settings/workflow-settings.json': workflowSettingsFixture,
+  'assets/mock-data/settings/working-calendar.json': calendarFixture,
+  'assets/mock-data/tailors/tailor-workload.json': workloadFixture,
+  'assets/mock-data/articles/article-stitching-master.json': standardsFixture,
   'assets/mock-api/tailor/notifications.json': notificationsFixture,
   'assets/mock-api/tailor/earnings/transactions.json': transactionsFixture,
   'assets/mock-api/errors/401.json': e401,

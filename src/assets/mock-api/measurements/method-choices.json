@@ -1,0 +1,10 @@
+{
+  "success": true,
+  "status": 200,
+  "message": null,
+  "data": [],
+  "meta": {
+    "requestId": "req_fixture_measurement_method_choices",
+    "timestamp": "2026-12-05T08:00:00Z"
+  }
+}

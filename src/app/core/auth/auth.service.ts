@@ -9,6 +9,8 @@ import {
   OtpRequestResponse,
   OtpVerifyPayload,
   UserProfile,
+  ROLE_MISSING_MESSAGE,
+  USER_ROLES,
   UserRole,
 } from './auth.models';
 
@@ -106,7 +108,7 @@ export class AuthService {
   public selectRole(role: UserRole): Observable<UserRole> {
     if (!this.isAuthenticated()) return throwError(() => new ApiError(401, 'UNAUTHORIZED', 'Your session has expired. Please log in again.'));
     if (!this.hasRole(role)) {
-      return throwError(() => new ApiError(403, 'FORBIDDEN', role === 'tailor' ? 'This account is not registered as a tailor.' : 'This account cannot shop as a customer.'));
+      return throwError(() => new ApiError(403, 'FORBIDDEN', ROLE_MISSING_MESSAGE[role]));
     }
     return this.api.setActiveRole(role).pipe(
       map((result) => {
@@ -180,7 +182,7 @@ export class AuthService {
 }
 
 function rolesOf(user: UserProfile): UserRole[] {
-  const roles = (user.roles ?? []).filter((r): r is UserRole => r === 'customer' || r === 'tailor');
+  const roles = (user.roles ?? []).filter((r): r is UserRole => USER_ROLES.includes(r));
   return roles.length ? [...new Set(roles)] : ['customer'];
 }
 

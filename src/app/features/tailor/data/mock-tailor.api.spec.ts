@@ -18,16 +18,18 @@ describe('MockTailorApi', () => {
   let api: MockTailorApi;
   let localOrders: ReturnType<typeof signal<Order[]>>;
   let recordFulfilmentStatus: ReturnType<typeof vi.fn>;
+  let recordTailorDecline: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
     localStorage.clear();
     localOrders = signal<Order[]>([]);
     recordFulfilmentStatus = vi.fn();
+    recordTailorDecline = vi.fn();
     TestBed.configureTestingModule({
       providers: [
         { provide: HttpClient, useValue: fixtureHttp },
         { provide: API_CONFIG, useValue: TEST_API_CONFIG },
-        { provide: OrderService, useValue: { orders: localOrders, recordFulfilmentStatus } },
+        { provide: OrderService, useValue: { orders: localOrders, recordFulfilmentStatus, recordTailorDecline } },
       ],
     });
     api = TestBed.inject(MockTailorApi);
@@ -115,8 +117,28 @@ describe('MockTailorApi', () => {
 
     it('should move orders forward only along the workflow', async () => {
       expect((await fail(firstValueFrom(api.updateOrderStatus('tord_rj1003', { status: 'delivered', note: null })))).status).toBe(409);
-      expect((await firstValueFrom(api.updateOrderStatus('tord_rj1003', { status: 'in_progress', note: null }))).status).toBe('in_progress');
       expect((await firstValueFrom(api.updateOrderStatus('tord_rj1007', { status: 'out_for_delivery', note: null }))).status).toBe('out_for_delivery');
+    });
+
+    it('should not start stitching before every item has approved measurements (409)', async () => {
+      const order = await firstValueFrom(api.getOrder('tord_rj1003'));
+      expect(order.status).toBe('accepted');
+      expect(order.measurement.canStartStitching).toBe(false);
+      const err = await fail(firstValueFrom(api.updateOrderStatus('tord_rj1003', { status: 'in_progress', note: null })));
+      expect(err.status).toBe(409);
+      expect(err.message).toContain('approved the measurements');
+    });
+
+    it('should keep acceptance separate from stitching and re-check availability on accept', async () => {
+      await firstValueFrom(api.updateAvailability({ isAcceptingOrders: false }));
+      const err = await fail(firstValueFrom(api.acceptOrder('tord_rj1002')));
+      expect(err.status).toBe(409);
+      expect(err.message).toContain('not accepting');
+      await firstValueFrom(api.updateAvailability({ isAcceptingOrders: true }));
+      const accepted = await firstValueFrom(api.acceptOrder('tord_rj1002'));
+      expect(accepted.status).toBe('accepted');
+      expect(accepted.measurement.status).toBe('pending');
+      expect(accepted.statusHistory.some((h) => h.status === 'in_progress')).toBe(false);
     });
 
     it('should record an earning when an order is delivered', async () => {
@@ -136,10 +158,62 @@ describe('MockTailorApi', () => {
       expect((await fail(firstValueFrom(api.scheduleTrial('tord_rj1007', { scheduledAt: past, location: 'tailor_shop', note: null })))).status).toBe(409);
     });
 
-    it('should return the measurements of an order', async () => {
-      const list = await firstValueFrom(api.getOrderMeasurements('tord_rj1001'));
-      expect(list.length).toBeGreaterThan(0);
-      expect(list.every((m) => m.tailorOrderId === 'tord_rj1001')).toBe(true);
+    it('should summarise approved measurements on orders whose stitching started', async () => {
+      const order = await firstValueFrom(api.getOrder('tord_rj1004'));
+      expect(order.measurement.canStartStitching).toBe(true);
+      expect(order.items.every((i) => !!i.approvedMeasurementId)).toBe(true);
+    });
+  });
+
+  describe('measurement management', () => {
+    const inDays = (days: number, hour = 11) => {
+      const d = new Date();
+      d.setDate(d.getDate() + days);
+      d.setHours(hour, 0, 0, 0);
+      return d.toISOString();
+    };
+
+    it("should list only the tailor's active staff", async () => {
+      const staff = await firstValueFrom(api.listStaff());
+      expect(staff.map((s) => s.id).sort()).toEqual(['staff_ravi', 'staff_suresh']);
+    });
+
+    it('should return the workflow with the assignment and visit', async () => {
+      const w = await firstValueFrom(api.getMeasurementWorkflow('tord_rj1003'));
+      expect(w.orderStatus).toBe('accepted');
+      expect(w.stitchingStatus).toBe('not_started');
+      expect(w.assignment?.staffId).toBe('staff_ravi');
+      expect(w.measurementStatus).toBe('visit_scheduled');
+      expect(w.canStartStitching).toBe(false);
+    });
+
+    it('should refuse to arrange measurements before acceptance (409) and validate the staff and visit (422)', async () => {
+      expect((await fail(firstValueFrom(api.assignMeasurementStaff('tord_rj1001', { staffId: 'staff_ravi', visitAt: null, note: null })))).status).toBe(409);
+      await firstValueFrom(api.acceptOrder('tord_rj1002'));
+      const bad = await fail(firstValueFrom(api.assignMeasurementStaff('tord_rj1002', { staffId: 'staff_meena', visitAt: null, note: null })));
+      expect(bad.status).toBe(422);
+      expect(bad.fieldErrors['staffId']).toBeTruthy();
+      const night = await fail(firstValueFrom(api.assignMeasurementStaff('tord_rj1002', { staffId: 'staff_ravi', visitAt: inDays(1, 22), note: null })));
+      expect(night.fieldErrors['scheduledAt']).toBeTruthy();
+      expect((await fail(firstValueFrom(api.scheduleMeasurementVisit('tord_rj1002', { scheduledAt: inDays(1), note: null })))).status).toBe(409);
+    });
+
+    it('should assign staff, then schedule and reschedule the visit', async () => {
+      await firstValueFrom(api.acceptOrder('tord_rj1002'));
+      const assigned = await firstValueFrom(api.assignMeasurementStaff('tord_rj1002', { staffId: 'staff_suresh', visitAt: null, note: null }));
+      expect(assigned.measurementStatus).toBe('staff_assigned');
+      const scheduled = await firstValueFrom(api.scheduleMeasurementVisit('tord_rj1002', { scheduledAt: inDays(1), note: 'Ring the bell' }));
+      expect(scheduled.measurementStatus).toBe('visit_scheduled');
+      const moved = await firstValueFrom(api.scheduleMeasurementVisit('tord_rj1002', { scheduledAt: inDays(2), note: null }));
+      expect(moved.assignment?.visits.map((v) => v.status)).toEqual(['cancelled', 'scheduled']);
+      expect(moved.timestamps.visitScheduledFor).toBe(inDays(2));
+    });
+
+    it('should tell the customer when every tailor declined', async () => {
+      const order = makeOrder({ items: [{ ...makeOrder().items[0], tailorId: 'tailor_rajesh' }], tailors: [{ ...makeOrder().tailors[0], tailorId: 'tailor_rajesh' }] });
+      localOrders.set([order]);
+      await firstValueFrom(api.rejectOrder(deviceOrderId(order.id, 'tailor_rajesh'), { reasonCode: 'capacity_full', note: null }));
+      expect(recordTailorDecline).toHaveBeenCalledWith(order.id, expect.stringContaining('fully booked'));
     });
   });
 

@@ -2,7 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { IonContent, IonRouterOutlet, NavController } from '@ionic/angular';
-import { BehaviorSubject, combineLatest, map, startWith, switchMap } from 'rxjs';
+import { BehaviorSubject, combineLatest, map, merge, startWith, switchMap } from 'rxjs';
 import { Order, OrderCategory, OrderStatusSettings } from '../../models/order.models';
 import { OrderService } from '../../services/order.service';
 import {
@@ -13,6 +13,8 @@ import {
   paymentStatusDefinition,
   statusDefinition,
 } from '../../utils/order-tracking.utils';
+import { MeasurementWorkflowService } from '../../../measurements/services/measurement-workflow.service';
+import { workflowHeadline } from '../../../measurements/utils/measurement-workflow.utils';
 
 type OrderFilter = OrderCategory | 'all';
 
@@ -35,6 +37,12 @@ export class MyOrdersPage {
   private readonly navCtrl = inject(NavController);
   private readonly outlet = inject(IonRouterOutlet, { optional: true });
   private readonly reload$ = new BehaviorSubject<void>(undefined);
+  private readonly measurements = inject(MeasurementWorkflowService);
+  /** Measurement workflows of the orders (empty when unavailable: the cards work without them). */
+  private readonly workflows = toSignal(
+    merge(this.reload$, this.measurements.changes$).pipe(switchMap(() => this.measurements.workflowsOrEmpty())),
+    { initialValue: [] }
+  );
 
   /** undefined while loading; settings null when they could not be loaded. */
   private readonly data = toSignal(
@@ -84,6 +92,11 @@ export class MyOrdersPage {
         paymentLabel: payment?.label ?? order.payment.status,
         paymentTone: payment?.tone ?? 'info',
         delivery: orderDeliveryInfo(order, settings),
+        /** e.g. "Customer Approval Pending" — the first tailor part that needs attention. */
+        measurement: this.workflows()
+          .filter((w) => w.orderId === order.id && w.orderStatus === 'accepted')
+          .map((w) => (w.items.some((i) => i.status === 'approval_pending') ? 'Measurements ready to approve' : workflowHeadline(w, 'customer')))
+          .find((h) => !!h) ?? null,
       };
     });
   });

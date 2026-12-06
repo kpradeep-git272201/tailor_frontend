@@ -7,7 +7,7 @@ import { AppNotification, NotificationCategory } from '../../models/account.mode
 import { NotificationService } from '../../services/notification.service';
 import { AppIconComponent, AppIconName } from '../../../../shared/components/app-icon/app-icon.component';
 
-const CATEGORY_ICON: Record<NotificationCategory, AppIconName> = { order: 'bag', tailor: 'user', trial: 'ruler', delivery: 'pin' };
+const CATEGORY_ICON: Record<NotificationCategory, AppIconName> = { order: 'bag', tailor: 'user', measurement: 'ruler', trial: 'calendar', delivery: 'pin' };
 
 /**
  * Notifications — /account/notifications

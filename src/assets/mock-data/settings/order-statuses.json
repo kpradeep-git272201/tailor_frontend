@@ -1,8 +1,8 @@
 {
   "statuses": [
     { "id": "payment_pending", "label": "Payment Pending", "description": "Your order is saved and waiting for online payment.", "category": "active", "tone": "warning", "step": 0, "optional": true, "customerCancellable": true },
-    { "id": "confirmed", "label": "Confirmed", "description": "Your order is confirmed and sent to your tailor.", "category": "active", "tone": "info", "step": 1, "optional": false, "customerCancellable": true },
-    { "id": "processing", "label": "Processing", "description": "Your tailor is preparing the fabric and measurements.", "category": "active", "tone": "info", "step": 2, "optional": false, "customerCancellable": true },
+    { "id": "confirmed", "label": "Awaiting Acceptance", "description": "Your order is placed and waiting for your tailor to accept it.", "category": "active", "tone": "info", "step": 1, "optional": false, "customerCancellable": true },
+    { "id": "processing", "label": "Accepted", "description": "Your tailor accepted the order and is arranging your measurements. Stitching starts after you approve them.", "category": "active", "tone": "info", "step": 2, "optional": false, "customerCancellable": true },
     { "id": "stitching", "label": "Stitching", "description": "Your garments are being stitched.", "category": "active", "tone": "progress", "step": 3, "optional": false, "customerCancellable": false },
     { "id": "trial", "label": "Trial", "description": "Your garments are ready for a fitting trial.", "category": "active", "tone": "progress", "step": 4, "optional": true, "customerCancellable": false },
     { "id": "ready", "label": "Ready for Delivery", "description": "Your garments are finished and packed.", "category": "active", "tone": "progress", "step": 5, "optional": false, "customerCancellable": false },

@@ -40,7 +40,7 @@ describe('PreferencesService', () => {
   it('should default to the default language with every category on', async () => {
     expect(await firstValueFrom(service.getPreferences())).toEqual({
       language: 'en',
-      notifications: { order: true, tailor: true, trial: true, delivery: true },
+      notifications: { order: true, tailor: true, measurement: true, trial: true, delivery: true },
     });
   });
 

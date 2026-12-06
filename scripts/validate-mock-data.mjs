@@ -311,26 +311,43 @@ for (const o of orders) {
 // ------------------------------------------------------------ Menu (My Account)
 const nonEmpty = (v, where) => ref(typeof v === 'string' && v.trim().length > 0, `${where} must be a non-empty string`);
 ref(Array.isArray(measurementTemplates), 'measurement-templates must be an array');
-const templateArticles = new Set();
+// Versioned: one record per (article, version); older versions are "retired" and kept for old order records.
+const templateIds = new Set();
+const activeTemplate = new Map();
 for (const t of measurementTemplates) {
-  const w = 'measurement-templates ' + t.articleId;
+  const w = `measurement-templates ${t.templateId ?? t.articleId}`;
   ref(A.has(t.articleId), w + ': unknown articleId');
-  ref(!templateArticles.has(t.articleId), w + ': duplicate article');
-  templateArticles.add(t.articleId);
+  ref(Number.isInteger(t.version) && t.version >= 1, w + ': version must be a positive integer');
+  ref(t.templateId === `${t.articleId.replace(/^art_/, '')}-v${t.version}`, w + ': templateId must be "<article>-v<version>"');
+  ref(!templateIds.has(t.templateId), w + ': duplicate templateId');
+  templateIds.add(t.templateId);
+  ref(t.status === 'active' || t.status === 'retired', w + ': status must be active or retired');
+  if (t.status === 'active') {
+    ref(!activeTemplate.has(t.articleId), w + ': only one active version per article');
+    activeTemplate.set(t.articleId, t);
+  }
   nonEmpty(t.articleName, w + '.articleName');
-  ref(Array.isArray(t.fields) && t.fields.some((f) => f.required), w + ': needs at least one required field');
+  ref(Array.isArray(t.fields) && t.fields.some((f) => f.required && f.type !== 'choice'), w + ': needs at least one required number field');
   const fieldIds = new Set();
   for (const fd of t.fields ?? []) {
     ref(typeof fd.id === 'string' && /^[a-z][A-Za-z]*$/.test(fd.id) && !fieldIds.has(fd.id), `${w}: bad or duplicate field id "${fd.id}"`);
     fieldIds.add(fd.id);
     nonEmpty(fd.label, `${w}.${fd.id}.label`);
+    nonEmpty(fd.group, `${w}.${fd.id}.group`);
     bool(fd.required, `${w}.${fd.id}.required`);
-    ref(typeof fd.minIn === 'number' && typeof fd.maxIn === 'number' && fd.minIn > 0 && fd.minIn < fd.maxIn, `${w}.${fd.id}: need 0 < minIn < maxIn`);
+    if (fd.type === 'choice') {
+      ref(Array.isArray(fd.options) && fd.options.length >= 2 && fd.options.every((o) => typeof o === 'string' && o), `${w}.${fd.id}: a choice needs 2+ options`);
+    } else {
+      ref(fd.type === undefined || fd.type === 'number', `${w}.${fd.id}: type must be number or choice`);
+      ref(typeof fd.minIn === 'number' && typeof fd.maxIn === 'number' && fd.minIn > 0 && fd.minIn < fd.maxIn, `${w}.${fd.id}: need 0 < minIn < maxIn`);
+      if (fd.placeholder !== undefined) ref(Number(fd.placeholder) >= fd.minIn && Number(fd.placeholder) <= fd.maxIn, `${w}.${fd.id}: placeholder must be in range`);
+    }
   }
 }
-for (const id of A.keys()) ref(templateArticles.has(id), `measurement-templates: no template for article ${id}`);
+for (const id of A.keys()) ref(activeTemplate.has(id), `measurement-templates: no active template for article ${id}`);
+const templateById = new Map(measurementTemplates.map((t) => [t.templateId, t]));
 
-const NOTIFICATION_CATEGORIES = ['order', 'tailor', 'trial', 'delivery'];
+const NOTIFICATION_CATEGORIES = ['order', 'tailor', 'measurement', 'trial', 'delivery'];
 exactly(appPreferences.notificationCategories ?? [], NOTIFICATION_CATEGORIES, 'app-preferences.notificationCategories');
 for (const c of appPreferences.notificationCategories ?? []) nonEmpty(c.label, `app-preferences category ${c.id}.label`);
 for (const l of appPreferences.languages ?? []) {
@@ -392,7 +409,7 @@ for (const [status, code] of Object.entries(ERROR_CODES)) {
 }
 
 // Login accounts: unique numbers, valid roles; addresses belong to one of them.
-const ROLES = ['customer', 'tailor'];
+const ROLES = ['customer', 'tailor', 'staff'];
 ref(/^\d{6}$/.test(login.testOtp ?? ''), 'auth/login: testOtp must be 6 digits');
 ref(Array.isArray(login.accounts) && login.accounts.length > 0, 'auth/login: accounts required');
 const userIds = new Set();
@@ -468,26 +485,78 @@ for (const o of tailorOrders) {
   ref(/^[1-9]\d{5}$/.test(o.deliveryAddress?.postalCode ?? ''), `${w}: deliveryAddress.postalCode must be a 6-digit PIN code`);
 }
 
-const templateByArticle = new Map(measurementTemplates.map((t) => [t.articleId, t]));
-const orderMeasurements = envelope(loadApi('tailor/order-measurements.json'), 'tailor/order-measurements') ?? [];
-ids(orderMeasurements, 'tailor/order-measurements');
-for (const m of orderMeasurements) {
-  const w = `order measurement ${m.id}`;
+// Measurement workflow tables (src/assets/mock-api/measurements).
+const staff = envelope(loadApi('measurements/staff.json'), 'measurements/staff') ?? [];
+ids(staff, 'measurements/staff');
+timestamps(staff, 'measurement staff');
+const staffById = new Map(staff.map((x) => [x.id, x]));
+for (const x of staff) {
+  const w = `measurement staff ${x.id}`;
+  ref(tailors.some((t) => t.id === x.tailorId), `${w}: unknown tailorId`);
+  ref(/^\+91[6-9]\d{9}$/.test(x.phoneNumber ?? ''), `${w}: phoneNumber must be E.164`);
+  bool(x.isActive, `${w}.isActive`);
+}
+const staffAccount = (login.accounts ?? []).find((a) => (a.user?.roles ?? []).includes('staff'));
+ref(!!staffAccount && staff.some((x) => x.userId === staffAccount.user.id), 'login: the staff account must be linked to a measurement staff record');
+
+const VISIT_STATUSES = ['scheduled', 'confirmed', 'in_progress', 'completed', 'cancelled'];
+const assignments = envelope(loadApi('measurements/assignments.json'), 'measurements/assignments') ?? [];
+ids(assignments, 'measurements/assignments');
+timestamps(assignments, 'measurement assignment');
+for (const a of assignments) {
+  const w = `measurement assignment ${a.id}`;
+  const order = tailorOrders.find((o) => o.id === a.tailorOrderId);
+  ref(!!order && order.orderId === a.orderId && order.orderNumber === a.orderNumber && order.tailorId === a.tailorId, `${w}: must match tailor order ${a.tailorOrderId}`);
+  ref(order?.status === 'accepted' || a.status === 'completed' || a.status === 'cancelled', `${w}: only accepted orders have open assignments`);
+  const st = staffById.get(a.staffId);
+  ref(!!st && st.tailorId === a.tailorId && st.name === a.staffName && st.phoneNumber === a.staffPhone, `${w}: staff must work for the tailor and match its name/phone`);
+  for (const v of a.visits ?? []) {
+    ref(VISIT_STATUSES.includes(v.status) && ISO_TS.test(v.scheduledAt ?? '') && ['initial', 'correction'].includes(v.purpose), `${w}: bad visit ${v.id}`);
+  }
+}
+
+const RECORD_STATUSES = ['draft', 'approval_pending', 'correction_requested', 'approved'];
+const records = envelope(loadApi('measurements/records.json'), 'measurements/records') ?? [];
+ids(records, 'measurements/records');
+timestamps(records, 'measurement record');
+const versionKeys = new Set();
+for (const m of records) {
+  const w = `measurement record ${m.id}`;
   const link = itemIds.get(m.orderItemId);
   ref(link && link.order.id === m.tailorOrderId && link.item.articleId === m.articleId, `${w}: must point to an item of ${m.tailorOrderId} with article ${m.articleId}`);
-  if (link) ref(link.item.measurementProfileId === m.id, `${w}: item ${m.orderItemId} must reference it (measurementProfileId)`);
-  ref(m.unit === 'in' && ISO_TS.test(m.takenAt ?? ''), `${w}: unit "in" and takenAt required`);
-  const template = templateByArticle.get(m.articleId);
+  ref(RECORD_STATUSES.includes(m.status) && ['staff_visit', 'saved_profile'].includes(m.source), `${w}: bad status/source`);
+  const key = `${m.tailorOrderId}:${m.orderItemId}:${m.version}`;
+  ref(!versionKeys.has(key), `${w}: duplicate version ${m.version} of the item`);
+  versionKeys.add(key);
+  const template = templateById.get(m.templateId);
+  ref(!!template && template.articleId === m.articleId && template.version === m.templateVersion, `${w}: unknown templateId ${m.templateId}`);
+  ref(m.unit === 'in' || m.unit === 'cm', `${w}: unit must be in or cm`);
+  if (m.status !== 'draft') ref(ISO_TS.test(m.submittedAt ?? ''), `${w}: submittedAt required once submitted`);
+  ref((m.status === 'approved') === (m.customerApproval?.status === 'approved'), `${w}: customerApproval must match the status`);
+  const factor = m.unit === 'cm' ? 2.54 : 1;
   for (const f of template?.fields ?? []) {
+    if (f.type === 'choice') {
+      if (m.choices?.[f.id] !== undefined) ref(f.options.includes(m.choices[f.id]), `${w}: ${f.id} must be one of the options`);
+      continue;
+    }
     const v = m.values?.[f.id];
-    if (f.required) ref(typeof v === 'number', `${w}: missing required ${f.id}`);
-    if (typeof v === 'number') ref(v >= f.minIn && v <= f.maxIn, `${w}: ${f.id} ${v} outside ${f.minIn}–${f.maxIn}`);
+    if (f.required && m.status !== 'draft') ref(typeof v === 'number', `${w}: missing required ${f.id}`);
+    if (typeof v === 'number') ref(v >= f.minIn * factor - 0.05 && v <= f.maxIn * factor + 0.05, `${w}: ${f.id} ${v} outside the range`);
   }
   for (const k of Object.keys(m.values ?? {})) ref(template?.fields.some((f) => f.id === k), `${w}: unknown measurement ${k}`);
 }
-for (const { order, item } of itemIds.values()) {
-  if (item.measurementProfileId) ref(orderMeasurements.some((m) => m.id === item.measurementProfileId), `tailor order ${order.id} item ${item.id}: unknown measurementProfileId`);
+// Stitching starts only with every item approved.
+for (const o of tailorOrders) {
+  if (!['in_progress', 'trial_scheduled', 'ready', 'out_for_delivery', 'delivered'].includes(o.status)) continue;
+  for (const it of o.items) {
+    const latest = records.filter((r) => r.tailorOrderId === o.id && r.orderItemId === it.id && r.status !== 'draft').sort((a, b) => b.version - a.version)[0];
+    ref(latest?.status === 'approved', `tailor order ${o.id} item ${it.id}: stitching started without approved measurements`);
+  }
+  for (const it of o.items) ref(!('measurementProfileId' in it), `tailor order ${o.id} item ${it.id}: measurementProfileId is replaced by the measurement records`);
 }
+const choices = envelope(loadApi('measurements/method-choices.json'), 'measurements/method-choices') ?? [];
+ids(choices, 'measurements/method-choices');
+for (const c of choices) ref(c.id === `${c.tailorOrderId}:${c.orderItemId}` && ['saved', 'visit'].includes(c.method), `method choice ${c.id}: bad id or method`);
 
 const TXN_TYPES = ['order_earning', 'payout'];
 const TXN_STATUSES = ['pending', 'processing', 'paid', 'failed'];
@@ -548,4 +617,4 @@ if (errors.length) {
   console.error(`Mock data: ${errors.length} problem(s)\n - ` + errors.join('\n - '));
   process.exit(1);
 }
-console.log(`Mock data OK: ${articles.length} articles, ${categories.length} categories, ${fabrics.length} fabrics, ${variants.length} variants, ${images.length} images, ${premium.length} premium fabrics, ${tailors.length} tailors, ${(autoRules.rules ?? []).length} auto-assign rules, ${pricing.length} tailor prices, ${master.length} stitching standards, ${capacity.length} tailor capacities, ${workload.length} workloads, ${(calendar.holidays ?? []).length} holidays, ${(calendar.tailorLeaves ?? []).length} tailor leaves, ${addresses.length} saved addresses, ${(paymentSettings.methods ?? []).length} payment methods, ${(orderStatuses.statuses ?? []).length} order statuses, ${orders.length} server orders, ${measurementTemplates.length} measurement templates, ${(helpCenter.faqs ?? []).length} FAQs, ${legalDocuments.length} legal documents; mock API: ${(login.accounts ?? []).length} login accounts, ${tailorOrders.length} tailor orders, ${orderMeasurements.length} order measurements, ${txns.length} earning transactions, ${tailorNotifications.length} tailor notifications, ${Object.keys(ERROR_CODES).length} error envelopes`);
+console.log(`Mock data OK: ${articles.length} articles, ${categories.length} categories, ${fabrics.length} fabrics, ${variants.length} variants, ${images.length} images, ${premium.length} premium fabrics, ${tailors.length} tailors, ${(autoRules.rules ?? []).length} auto-assign rules, ${pricing.length} tailor prices, ${master.length} stitching standards, ${capacity.length} tailor capacities, ${workload.length} workloads, ${(calendar.holidays ?? []).length} holidays, ${(calendar.tailorLeaves ?? []).length} tailor leaves, ${addresses.length} saved addresses, ${(paymentSettings.methods ?? []).length} payment methods, ${(orderStatuses.statuses ?? []).length} order statuses, ${orders.length} server orders, ${measurementTemplates.length} measurement templates, ${(helpCenter.faqs ?? []).length} FAQs, ${legalDocuments.length} legal documents; mock API: ${(login.accounts ?? []).length} login accounts, ${tailorOrders.length} tailor orders, ${staff.length} measurement staff, ${assignments.length} measurement assignments, ${records.length} measurement records, ${txns.length} earning transactions, ${tailorNotifications.length} tailor notifications, ${Object.keys(ERROR_CODES).length} error envelopes`);

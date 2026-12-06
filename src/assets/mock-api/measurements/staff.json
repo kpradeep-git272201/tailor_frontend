@@ -1,0 +1,41 @@
+{
+  "success": true,
+  "status": 200,
+  "message": null,
+  "data": [
+    {
+      "id": "staff_ravi",
+      "tailorId": "tailor_rajesh",
+      "userId": "usr_staff_77777",
+      "name": "Ravi Kumar",
+      "phoneNumber": "+917777777777",
+      "isActive": true,
+      "createdAt": "2026-10-20T08:00:00Z",
+      "updatedAt": "2026-10-20T08:00:00Z"
+    },
+    {
+      "id": "staff_suresh",
+      "tailorId": "tailor_rajesh",
+      "userId": "usr_staff_66666",
+      "name": "Suresh Yadav",
+      "phoneNumber": "+916666666666",
+      "isActive": true,
+      "createdAt": "2026-10-22T08:00:00Z",
+      "updatedAt": "2026-10-22T08:00:00Z"
+    },
+    {
+      "id": "staff_meena",
+      "tailorId": "tailor_ananya",
+      "userId": "usr_staff_55555",
+      "name": "Meena Devi",
+      "phoneNumber": "+919555555555",
+      "isActive": true,
+      "createdAt": "2026-10-25T08:00:00Z",
+      "updatedAt": "2026-10-25T08:00:00Z"
+    }
+  ],
+  "meta": {
+    "requestId": "req_fixture_measurement_staff",
+    "timestamp": "2026-12-05T08:00:00Z"
+  }
+}

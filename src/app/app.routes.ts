@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
-import { customerAreaGuard, roleSelectGuard, tailorGuard } from './core/guards/role.guard';
+import { customerAreaGuard, roleSelectGuard, staffGuard, tailorGuard } from './core/guards/role.guard';
 
 export const routes: Routes = [
   {
@@ -95,6 +95,12 @@ export const routes: Routes = [
       import('./features/orders/pages/order-details/order-details.page').then((m) => m.OrderDetailsPage),
   },
   {
+    path: 'orders/:id/measurements/:tailorOrderId/:itemId',
+    canActivate: [customerAreaGuard],
+    loadComponent: () =>
+      import('./features/measurements/pages/item-measurements/item-measurements.page').then((m) => m.ItemMeasurementsPage),
+  },
+  {
     path: 'orders/:id/confirmation',
     canActivate: [customerAreaGuard],
     loadComponent: () =>
@@ -183,6 +189,22 @@ export const routes: Routes = [
     path: 'tailor',
     redirectTo: 'tailor/dashboard',
     pathMatch: 'full',
+  },
+  {
+    path: 'staff/visits',
+    canActivate: [staffGuard],
+    loadComponent: () => import('./features/measurements/pages/staff-visits/staff-visits.page').then((m) => m.StaffVisitsPage),
+  },
+  {
+    path: 'staff/visits/:id',
+    canActivate: [staffGuard],
+    loadComponent: () =>
+      import('./features/measurements/pages/staff-visit-detail/staff-visit-detail.page').then((m) => m.StaffVisitDetailPage),
+  },
+  {
+    path: 'staff/visits/:id/items/:itemId/measure',
+    canActivate: [staffGuard],
+    loadComponent: () => import('./features/measurements/pages/staff-measure/staff-measure.page').then((m) => m.StaffMeasurePage),
   },
   {
     path: 'tailor/dashboard',

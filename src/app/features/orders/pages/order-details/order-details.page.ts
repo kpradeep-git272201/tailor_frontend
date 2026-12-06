@@ -14,13 +14,15 @@ import {
   paymentStatusDefinition,
   statusDefinition,
 } from '../../utils/order-tracking.utils';
+import { OrderMeasurementsPanelComponent } from '../../../measurements/components/order-measurements-panel/order-measurements-panel.component';
 
 /**
  * Order Details — /orders/:id
  *
  * The full order snapshot from OrderService: status and timeline (only the
  * stages that apply), articles with their tailor and prices, tailors, delivery
- * address, bill and payment. The customer can cancel while the status allows it
+ * address, bill and payment, and the acceptance and measurement workflow of each
+ * tailor (OrderMeasurementsPanelComponent). The customer can cancel while the status allows it
  * (settings/order-statuses.json).
  */
 @Component({
@@ -28,7 +30,7 @@ import {
   templateUrl: './order-details.page.html',
   styleUrls: ['./order-details.page.scss'],
   standalone: true,
-  imports: [IonContent, DecimalPipe, DatePipe],
+  imports: [IonContent, DecimalPipe, DatePipe, OrderMeasurementsPanelComponent],
 })
 export class OrderDetailsPage {
   private readonly orderService = inject(OrderService);
@@ -92,6 +94,8 @@ export class OrderDetailsPage {
     const o = this.order();
     return o?.deliveryAddress.phoneNumber ? '+91 ' + toLocalPhone(o.deliveryAddress.phoneNumber) : '';
   });
+
+  public readonly tailorNames = computed(() => Object.fromEntries((this.order()?.tailors ?? []).map((t) => [t.tailorId, t.name])));
 
   public readonly confirmingCancel = signal(false);
   public readonly isCancelling = signal(false);

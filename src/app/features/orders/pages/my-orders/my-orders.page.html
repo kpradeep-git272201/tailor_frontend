@@ -86,6 +86,9 @@
               @if (c.summary.tailorText) {
                 <p class="order-tailor">Tailor: {{ c.summary.tailorText }}</p>
               }
+              @if (c.measurement && c.order.status !== 'cancelled') {
+                <p class="order-measurement">{{ c.measurement }}</p>
+              }
             </div>
           </div>
 

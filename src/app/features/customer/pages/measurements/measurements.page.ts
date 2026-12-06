@@ -33,7 +33,7 @@ export class MeasurementsPage {
   private readonly data = toSignal(
     this.reload$.pipe(
       switchMap(() =>
-        combineLatest([this.service.getTemplates(), this.service.getMeasurements()]).pipe(
+        combineLatest([this.service.getCurrentTemplates(), this.service.getMeasurements()]).pipe(
           map(([templates, saved]) => ({ templates, saved })),
           startWith(undefined)
         )

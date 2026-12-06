@@ -92,6 +92,8 @@ export interface WorkflowSettings {
   startOnBookingDay: boolean;
   /** Give up (no date) when the work cannot be scheduled within this many days. */
   maxSchedulingDays: number;
+  /** Business working days to arrange, take and approve measurements after acceptance (default 2). */
+  measurementLeadWorkingDays: number;
 }
 
 /** Used when settings/workflow-settings.json cannot be loaded. */
@@ -100,6 +102,7 @@ export const DEFAULT_WORKFLOW_SETTINGS: WorkflowSettings = {
   deliveryBufferWorkingDays: 1,
   startOnBookingDay: false,
   maxSchedulingDays: 180,
+  measurementLeadWorkingDays: 2,
 };
 
 /** Used when settings/working-calendar.json cannot be loaded: Monday to Saturday, no holidays. */

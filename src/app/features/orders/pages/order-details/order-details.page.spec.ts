@@ -55,7 +55,7 @@ describe('OrderDetailsPage', () => {
     expect(getOrder).toHaveBeenCalledWith(order.id);
     expect(text('.order-number')).toBe('Order TA-7F3K9Q2M');
     expect(text('.order-id')).toBe(`ID: ${order.id}`);
-    expect(text('.order-status')).toBe('Confirmed');
+    expect(text('.order-status')).toBe('Awaiting Acceptance');
     expect(delivery()).toEqual(['Tentative delivery', 'Fri, 11 Dec 2026']);
 
     expect(all('.detail-item-name')).toEqual(['Shirt · Cotton Fabric']);

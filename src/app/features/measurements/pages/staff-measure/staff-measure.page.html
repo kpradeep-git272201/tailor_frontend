@@ -1,0 +1,67 @@
+<ion-content [fullscreen]="true" class="page-ion-content">
+  <div class="page-viewport">
+    <header class="page-topbar">
+      <button type="button" class="back-btn" (click)="onBack()" aria-label="Go back"><app-icon name="back" [size]="22" /></button>
+      <h1 class="topbar-title">Take Measurements</h1>
+    </header>
+
+    @switch (state().status) {
+      @case ('loading') {
+        <p class="loading" role="status"><span class="spinner" aria-hidden="true"></span> Loading form…</p>
+      }
+      @case ('error') {
+        <section class="state-block" role="alert">
+          <span class="state-icon"><app-icon name="alert" [size]="26" /></span>
+          <h2>Couldn't load the form</h2>
+          <p>{{ $any(state()).message }}</p>
+          <button type="button" class="btn-primary retry-btn" (click)="onRetry()">Try again</button>
+        </section>
+      }
+    }
+
+    @if (view(); as v) {
+      @if (item(); as i) {
+        <section class="card sm-head">
+          <img class="sm-img" [src]="i.imageUrl ?? 'assets/images/articles/shirt_front.png'" alt="" />
+          <div class="sm-head-text">
+            <h2>{{ i.articleName }} <span>× {{ i.quantity }}</span></h2>
+            <p>Order {{ v.assignment.orderNumber }} · {{ v.customer.name }}</p>
+            <p class="sm-version">
+              Version {{ i.versions.length + 1 }}@if (template(); as t) { · form {{ t.templateId ?? t.articleId }} }@if (i.draft) { · continuing draft }
+            </p>
+          </div>
+        </section>
+
+        @if (correction(); as c) {
+          <p class="notice warn sm-correction">The customer asked for a correction: “{{ c.reason }}”. Suggested values are shown under the fields.</p>
+        }
+        @if (message(); as m) {
+          <p class="notice sm-message" [class.error]="m.error" [attr.role]="m.error ? 'alert' : 'status'">{{ m.text }}</p>
+        }
+
+        @if (!editable()) {
+          <p class="notice">This article does not need measurements now.</p>
+        } @else if (template(); as t) {
+          <section class="sm-form">
+            <app-measurement-form [template]="t" [initial]="initial()" [suggested]="correction()?.requestedValues ?? null"
+              [suggestedUnit]="item()?.latest?.unit ?? 'in'" [busy]="busy()" [serverFieldErrors]="fieldErrors()"
+              (draftSaved)="onDraft($event)" (submitted)="pendingSubmit.set($event)" />
+          </section>
+        } @else {
+          <p class="notice error">There is no measurement form for this article yet. Ask the tailor.</p>
+        }
+      } @else {
+        <section class="state-block" role="alert">
+          <h2>Article not found</h2>
+          <button type="button" class="btn-primary" (click)="onBack()">Back</button>
+        </section>
+      }
+    }
+  </div>
+</ion-content>
+
+@if (pendingSubmit()) {
+  <app-confirm-dialog title="Submit these measurements?" confirmLabel="Submit"
+    message="The customer is asked to approve them. Submitted versions cannot be edited; changes need a new version."
+    (confirmed)="onConfirmSubmit()" (cancelled)="pendingSubmit.set(null)" />
+}

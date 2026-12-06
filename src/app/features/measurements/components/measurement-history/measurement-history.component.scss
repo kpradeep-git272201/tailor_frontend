@@ -1,0 +1,91 @@
+@use '../../../../shared/styles/status';
+
+:host {
+  display: block;
+}
+
+.mh-empty {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--app-color-text-muted);
+}
+
+.mh-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.mh-item {
+  border: 1px solid var(--app-color-border-subtle);
+  border-radius: 12px;
+  margin-bottom: 8px;
+  overflow: hidden;
+}
+
+.mh-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border: none;
+  background: var(--app-color-surface);
+  text-align: left;
+  font-family: var(--font-body);
+  cursor: pointer;
+}
+
+.mh-version {
+  flex: none;
+  min-width: 30px;
+  padding: 3px 6px;
+  border-radius: 8px;
+  background: rgba(var(--app-color-primary-rgb), 0.08);
+  color: var(--app-color-primary);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.mh-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12.5px;
+  color: var(--app-color-text-body);
+
+  span {
+    font-size: 11.5px;
+    color: var(--app-color-text-muted);
+  }
+}
+
+.mh-reason,
+.mh-approved {
+  margin: 0;
+  padding: 0 12px 10px;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.mh-reason {
+  color: #9f1239;
+}
+
+.mh-approved {
+  color: var(--app-color-success);
+}
+
+.mh-body {
+  padding: 0 12px 12px;
+  border-top: 1px solid var(--app-color-border-subtle);
+}
+
+.mh-diff-note {
+  margin: 8px 0 0;
+  font-size: 11.5px;
+  color: var(--app-color-teal);
+}

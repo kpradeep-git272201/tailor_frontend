@@ -7,6 +7,7 @@ import { AuthService } from '../auth/auth.service';
 export const ROLE_HOME: Record<UserRole, string> = {
   customer: '/home',
   tailor: '/tailor/dashboard',
+  staff: '/staff/visits',
 };
 
 export const ROLE_SELECT_URL = '/select-role';
@@ -22,6 +23,9 @@ export function roleHome(auth: AuthService): string {
  * Guests → /login; no role chosen → Role selection; customers → their home.
  */
 export const tailorGuard: CanActivateFn = (): boolean | UrlTree => requireRole('tailor');
+
+/** Measurement staff area (/staff/*): only signed-in users acting as staff. */
+export const staffGuard: CanActivateFn = (): boolean | UrlTree => requireRole('staff');
 
 /**
  * Customer area (shop, bag, orders, account): guests and customers.

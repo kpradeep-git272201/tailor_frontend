@@ -6,6 +6,7 @@ import { NotificationService } from './notification.service';
 import { AuthService } from '../../../core/auth/auth.service';
 import { OrderService } from '../../orders/services/order.service';
 import { PreferencesService } from './preferences.service';
+import { MeasurementWorkflowService } from '../../measurements/services/measurement-workflow.service';
 import { UserPreferences } from '../models/account.models';
 import { OrderStatusSettings } from '../../orders/models/order.models';
 import { makeOrder, makeOrderStatusSettings } from '../../../testing/mock-checkout';
@@ -20,7 +21,8 @@ describe('NotificationService', () => {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       providers: [
-        { provide: AuthService, useValue: { currentUser: signal({ id: 'usr_1' }) } },
+        { provide: AuthService, useValue: { currentUser: signal({ id: 'usr_1' }), activeRole: signal('customer') } },
+        { provide: MeasurementWorkflowService, useValue: { changes$: of(), workflowsOrEmpty: () => of([]) } },
         { provide: OrderService, useValue: { getMyOrders: () => of({ orders: [order], serverError: false }), getStatusSettings: () => of(settings) } },
         { provide: PreferencesService, useValue: { getPreferences: () => prefs$ } },
       ],
@@ -31,7 +33,7 @@ describe('NotificationService', () => {
   beforeEach(() => {
     localStorage.clear();
     settings = makeOrderStatusSettings();
-    prefs$ = new BehaviorSubject<UserPreferences>({ language: 'en', notifications: { order: true, tailor: true, trial: true, delivery: true } });
+    prefs$ = new BehaviorSubject<UserPreferences>({ language: 'en', notifications: { order: true, tailor: true, measurement: true, trial: true, delivery: true } });
     create();
   });
   afterEach(() => localStorage.clear());
@@ -60,7 +62,7 @@ describe('NotificationService', () => {
   });
 
   it('should follow the notification settings', async () => {
-    prefs$.next({ language: 'en', notifications: { order: false, tailor: true, trial: true, delivery: true } });
+    prefs$.next({ language: 'en', notifications: { order: false, tailor: true, measurement: true, trial: true, delivery: true } });
     expect((await firstValueFrom(service.getNotifications()))!.map((n) => n.category)).toEqual(['tailor']);
   });
 });

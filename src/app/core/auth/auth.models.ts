@@ -1,7 +1,17 @@
-/** What a signed-in user is acting as. One account can hold both roles. */
-export type UserRole = 'customer' | 'tailor';
+/**
+ * What a signed-in user is acting as. One account can hold several roles.
+ * `staff`: measurement staff a tailor sends to customers (a sub-role managed by the tailor).
+ */
+export type UserRole = 'customer' | 'tailor' | 'staff';
 
-export const USER_ROLES: readonly UserRole[] = ['customer', 'tailor'];
+export const USER_ROLES: readonly UserRole[] = ['customer', 'tailor', 'staff'];
+
+/** Why an account cannot act as a role (403). */
+export const ROLE_MISSING_MESSAGE: Record<UserRole, string> = {
+  customer: 'This account cannot shop as a customer.',
+  tailor: 'This account is not registered as a tailor.',
+  staff: 'This account is not registered as measurement staff.',
+};
 
 export interface UserProfile {
   id: string;

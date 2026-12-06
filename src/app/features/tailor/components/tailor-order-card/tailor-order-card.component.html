@@ -14,6 +14,12 @@
       } @else if (order().status === 'requested') {
         <span class="t-order-meta">Requested {{ order().requestedAt | date: 'd MMM, h:mm a' }}</span>
       }
+      @if (order().status === 'accepted') {
+        <span class="t-order-measure">
+          <span class="status-pill tone-{{ measurement().tone }} measurement-pill">{{ measurement().label }}</span>
+          <span class="t-order-meta">{{ order().measurement.approvedItems }}/{{ order().measurement.totalItems }} approved</span>
+        </span>
+      }
     </div>
   </div>
   <div class="t-order-foot">

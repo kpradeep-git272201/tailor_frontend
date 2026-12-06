@@ -1,0 +1,197 @@
+<ion-content [fullscreen]="true" class="page-ion-content">
+  <div class="page-viewport">
+    <header class="page-topbar">
+      <button type="button" class="back-btn" (click)="onBack()" aria-label="Go back"><app-icon name="back" [size]="22" /></button>
+      <h1 class="topbar-title">Measurements</h1>
+    </header>
+
+    @switch (state().status) {
+      @case ('loading') {
+        <p class="loading" role="status"><span class="spinner" aria-hidden="true"></span> Loading measurements…</p>
+      }
+      @case ('error') {
+        <section class="state-block" role="alert">
+          <span class="state-icon"><app-icon name="alert" [size]="26" /></span>
+          <h2>{{ $any(state()).code === 'NOT_FOUND' ? 'Not found' : "Couldn't load measurements" }}</h2>
+          <p>{{ $any(state()).message }}</p>
+          @if ($any(state()).code !== 'NOT_FOUND') {
+            <button type="button" class="btn-primary retry-btn" (click)="onRetry()">Try again</button>
+          }
+        </section>
+      }
+    }
+
+    @if (workflow(); as w) {
+      @if (item(); as i) {
+        <section class="card im-head">
+          <img class="im-img" [src]="i.imageUrl ?? 'assets/images/articles/shirt_front.png'" alt="" (error)="onImageError($event)" />
+          <div class="im-head-text">
+            <h2 class="im-article">{{ i.articleName }} <span>× {{ i.quantity }}</span></h2>
+            <p class="im-order">Order {{ w.orderNumber }}</p>
+            <span class="status-pill tone-{{ statusInfo()!.tone }} im-status">{{ statusInfo()!.label }}</span>
+          </div>
+        </section>
+
+        @if (message(); as m) {
+          <p class="notice im-message" [class.error]="m.error" [attr.role]="m.error ? 'alert' : 'status'">{{ m.text }}</p>
+        }
+
+        <!-- Measurement Pending: who is coming and when -->
+        @if (!latest() || latest()!.status === 'correction_requested') {
+          @if (w.orderStatus === 'requested') {
+            <p class="notice warn">Your tailor has not accepted the order yet. You can already choose how to provide your measurements.</p>
+          } @else if (w.assignment && i.method !== 'saved') {
+            <section class="card im-section im-visit">
+              <h3 class="section-title">Measurement visit</h3>
+              <p class="im-staff"><strong>{{ w.assignment.staffName }}</strong> · <a [href]="'tel:' + w.assignment.staffPhone">{{ w.assignment.staffPhone }}</a></p>
+              @if (visit(); as v) {
+                <p class="im-visit-time"><app-icon name="calendar" [size]="16" /> {{ v.scheduledAt | date: 'EEEE d MMMM, h:mm a' }}{{ v.status === 'confirmed' ? ' · confirmed' : '' }}</p>
+                @if (v.note) { <p class="im-note">{{ v.note }}</p> }
+              } @else {
+                <p class="im-note">The visit time will be shared soon.</p>
+              }
+            </section>
+          } @else if (w.orderStatus === 'accepted' && i.method === 'visit') {
+            <p class="notice">You asked for a measurement visit. Your tailor will assign staff and share the visit time.</p>
+          }
+        }
+
+        <!-- Correction asked: waiting for a new version -->
+        @if (latest()?.status === 'correction_requested') {
+          <p class="notice warn im-correction-pending">
+            You asked for a correction of version {{ latest()!.version }}: “{{ latest()!.customerApproval.reason }}”. New measurements will need your approval again.
+          </p>
+        }
+
+        <!-- Option 1 / Option 2 -->
+        @if (canChoose() && i.method !== 'visit' && !(latest()?.status === 'correction_requested' && w.assignment)) {
+          <section class="card im-section im-method" aria-labelledby="im-method-title">
+            <h3 class="section-title" id="im-method-title">How should we get your measurements?</h3>
+            <div class="im-option" [class.disabled]="!compatible().length">
+              <p class="im-option-title"><span class="im-option-no">1</span> Use my saved measurements</p>
+              @if (compatible().length) {
+                <p class="im-option-text">A copy is attached to this order; your saved set stays unchanged.</p>
+                <div class="im-profiles" role="radiogroup" aria-label="Saved measurements">
+                  @for (p of compatible(); track p.id) {
+                    <button type="button" class="im-profile" role="radio" [attr.aria-checked]="selectedProfile() === p.id" [class.active]="selectedProfile() === p.id"
+                      [attr.data-profile]="p.id" (click)="selectedProfile.set(p.id)">
+                      <strong>{{ p.name }}</strong>
+                      <span>{{ p.unit === 'in' ? 'Inches' : 'Centimetres' }} · updated {{ p.updatedAt | date: 'd MMM y' }}</span>
+                    </button>
+                  }
+                </div>
+                <button type="button" class="btn-primary use-saved-btn" [disabled]="!selectedProfile() || busy()" (click)="dialog.set('use-saved')">Use selected</button>
+              } @else {
+                <p class="im-option-text">
+                  @if (otherProfiles().length) {
+                    Your saved {{ i.articleName.toLowerCase() }} measurements miss fields this order needs, so they can't be reused.
+                  } @else {
+                    You have no saved {{ i.articleName.toLowerCase() }} measurements.
+                  }
+                </p>
+                <button type="button" class="link-btn" (click)="onManageSaved()">Manage saved measurements</button>
+              }
+            </div>
+            <div class="im-option">
+              <p class="im-option-title"><span class="im-option-no">2</span> Schedule a new measurement visit</p>
+              <p class="im-option-text">Your tailor sends trained staff to your address to take fresh measurements.</p>
+              <button type="button" class="btn-secondary choose-visit-btn" [disabled]="busy()" (click)="dialog.set('visit')">Request a visit</button>
+            </div>
+          </section>
+        }
+
+        <!-- Submitted: review -->
+        @if (latest(); as l) {
+          <section class="card im-section im-latest" [attr.data-record]="l.id">
+            <div class="im-latest-head">
+              <h3 class="section-title">Version {{ l.version }}</h3>
+              @if (l.status === 'approved') {
+                <span class="status-pill tone-success">Approved</span>
+              } @else if (l.status === 'approval_pending') {
+                <span class="status-pill tone-warning">Needs your approval</span>
+              } @else {
+                <span class="status-pill tone-danger">Correction requested</span>
+              }
+            </div>
+            <p class="im-meta">
+              {{ l.source === 'saved_profile' ? 'Copied from your saved measurements' : 'Taken by ' + l.collectedBy.name }} ·
+              {{ (l.submittedAt ?? l.createdAt) | date: 'd MMM y, h:mm a' }} · {{ l.unit === 'in' ? 'inches' : 'cm' }}
+            </p>
+            @if (l.status === 'approved') {
+              <p class="im-approved"><app-icon name="check" [size]="16" /> Approved on {{ l.customerApproval.at | date: 'd MMM y, h:mm a' }}</p>
+            }
+            @if (previous() && l.status === 'approval_pending') {
+              <p class="im-diff-note">Changes from version {{ previous()!.version }} are highlighted.</p>
+            }
+            <app-measurement-record [record]="l" [template]="latestTemplate()" [previous]="l.status === 'approval_pending' ? previous() : null" />
+
+            @if (canReview() && !correcting()) {
+              <div class="im-actions">
+                <button type="button" class="btn-secondary request-correction-btn" [disabled]="busy()" (click)="onStartCorrection()">Request correction</button>
+                <button type="button" class="btn-primary approve-btn" [disabled]="busy()" (click)="dialog.set('approve')">Approve</button>
+              </div>
+            }
+
+            @if (correcting()) {
+              <form class="im-correction" (submit)="$event.preventDefault(); onSendCorrection()">
+                <h4>What needs to change?</h4>
+                <label class="field">
+                  <span>Reason</span>
+                  <textarea rows="3" class="correction-reason" [maxLength]="noteMax" [value]="reason()" [attr.aria-invalid]="!!correctionError('reason')"
+                    (input)="reason.set($any($event.target).value)" placeholder="e.g. Sleeve length is too short"></textarea>
+                  @if (correctionError('reason'); as e) { <span class="field-error">{{ e }}</span> }
+                </label>
+                <details class="im-suggest">
+                  <summary>Suggest the correct values (optional, in {{ l.unit === 'in' ? 'inches' : 'cm' }})</summary>
+                  <div class="im-suggest-grid">
+                    @for (f of numberFields(); track f.id) {
+                      <label class="field">
+                        <span>{{ f.label }}</span>
+                        <input type="number" inputmode="decimal" step="0.1" [placeholder]="l.values[f.id] ?? ''" [value]="suggested()[f.id] ?? ''"
+                          [attr.aria-invalid]="!!correctionError('requestedValues.' + f.id)" (input)="onSuggest(f, $any($event.target).value)" />
+                        @if (correctionError('requestedValues.' + f.id); as e) { <span class="field-error">{{ e }}</span> }
+                      </label>
+                    }
+                  </div>
+                </details>
+                <div class="im-actions">
+                  <button type="button" class="btn-secondary" [disabled]="busy()" (click)="correcting.set(false)">Cancel</button>
+                  <button type="submit" class="btn-primary send-correction-btn" [disabled]="busy()">{{ busy() ? 'Please wait…' : 'Send request' }}</button>
+                </div>
+              </form>
+            }
+          </section>
+        }
+
+        @if (i.versions.length > 1 || (i.versions.length === 1 && latest()?.status !== 'approval_pending')) {
+          <section class="card im-section">
+            <h3 class="section-title">History</h3>
+            <app-measurement-history [versions]="i.versions" [templates]="templates()" />
+          </section>
+        }
+      } @else {
+        <section class="state-block" role="alert">
+          <h2>Article not found</h2>
+          <p>This article is not part of the order.</p>
+          <button type="button" class="btn-primary" (click)="onBack()">Back</button>
+        </section>
+      }
+    }
+  </div>
+</ion-content>
+
+@if (dialog() === 'approve') {
+  <app-confirm-dialog title="Approve these measurements?" confirmLabel="Approve"
+    message="Your tailor stitches with these values. Any later change needs a new version and your approval again."
+    (confirmed)="onConfirmApprove()" (cancelled)="dialog.set(null)" />
+}
+@if (dialog() === 'use-saved') {
+  <app-confirm-dialog title="Use saved measurements?" confirmLabel="Use them"
+    [message]="'“' + selectedName() + '” will be attached to this order as approved measurements. Your saved set is not changed.'"
+    (confirmed)="onConfirmUseSaved()" (cancelled)="dialog.set(null)" />
+}
+@if (dialog() === 'visit') {
+  <app-confirm-dialog title="Request a measurement visit?" confirmLabel="Request visit"
+    message="Your tailor will assign staff to visit your delivery address and take your measurements."
+    (confirmed)="onConfirmVisit()" (cancelled)="dialog.set(null)" />
+}

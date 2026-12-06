@@ -2,5 +2,6 @@
   "trialWorkingDays": 2,
   "deliveryBufferWorkingDays": 1,
   "startOnBookingDay": false,
-  "maxSchedulingDays": 180
+  "maxSchedulingDays": 180,
+  "measurementLeadWorkingDays": 2
 }

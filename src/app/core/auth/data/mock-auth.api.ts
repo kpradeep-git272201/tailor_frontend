@@ -12,6 +12,7 @@ import {
   OtpChallengeDto,
   OtpRequestPayload,
   OtpVerifyPayload,
+  ROLE_MISSING_MESSAGE,
   UserRole,
 } from '../auth.models';
 import type { AuthApi } from './auth.api';
@@ -81,10 +82,7 @@ export class MockAuthApi implements AuthApi {
     return this.mock.sendData(() => {
       const roles = session.user.roles ?? ['customer'];
       if (!roles.includes(role)) {
-        return this.mock.error(
-          403,
-          role === 'tailor' ? 'This account is not registered as a tailor.' : 'This account cannot shop as a customer.'
-        );
+        return this.mock.error(403, ROLE_MISSING_MESSAGE[role]);
       }
       return this.mock.ok<ActiveRoleDto>({ activeRole: role, accessToken: session.token, expiresAt: session.expiresAt });
     });

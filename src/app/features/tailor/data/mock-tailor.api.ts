@@ -4,13 +4,11 @@ import { MockApi } from '../../../core/mock/mock-api.service';
 import { MockDb } from '../../../core/mock/mock-db.service';
 import { ApiResponse, Page, PageQuery } from '../../../core/api/api.models';
 import { AuthSession } from '../../../core/auth/auth.models';
-import { MeasurementProfile } from '../../customer/models/account.models';
 import { Article } from '../../products/models/article.models';
 import { Order } from '../../orders/models/order.models';
 import {
   EarningTransactionDto,
   EarningsSummaryDto,
-  OrderMeasurementDto,
   RejectTailorOrderRequest,
   ScheduleTrialRequest,
   TailorAccountDto,
@@ -32,9 +30,18 @@ import { MockDataService } from '../../../core/mock/mock-data.service';
 import { OrderService } from '../../orders/services/order.service';
 import { toMinorUnits } from '../../../shared/utils/money.utils';
 import { toLocalDateString } from '../../../shared/utils/date.utils';
-import { isArray, readStore } from '../../../shared/utils/local-store.utils';
+import { MockMeasurementStore, MeasurementSnapshot } from '../../measurements/data/mock-measurement.store';
+import {
+  AssignStaffRequest,
+  MeasurementAssignmentDto,
+  MeasurementStaffDto,
+  OrderWorkflowDto,
+  ScheduleVisitRequest,
+} from '../../measurements/models/measurement-workflow.models';
+import { NOTE_MAX, visitErrors, withVisit } from '../../measurements/utils/measurement-workflow.utils';
 import {
   CUSTOMER_STATUS_FOR,
+  acceptanceIssue,
   TAILOR_STATUS_INFO,
   TRIAL_STATUSES,
   availabilityErrors,
@@ -47,13 +54,11 @@ import {
 import type { TailorApi } from './tailor.api';
 
 const ORDERS = 'tailor/orders.json';
-const MEASUREMENTS = 'tailor/order-measurements.json';
 const TRANSACTIONS = 'tailor/earnings/transactions.json';
 const NOTIFICATIONS = 'tailor/notifications.json';
 const CAPACITY = 'tailors/tailor-capacity.json';
 const PRICING = 'tailors/tailor-pricing.json';
 const SESSION_KEY = 'tailor_app_session';
-const MEASUREMENTS_KEY = 'tailor_app_measurements';
 const DEFAULT_HOURS = { start: '10:00', end: '19:00' };
 
 interface Ctx {
@@ -82,6 +87,7 @@ export class MockTailorApi implements TailorApi {
   private readonly db = inject(MockDb);
   private readonly mockData = inject(MockDataService);
   private readonly orderService = inject(OrderService);
+  private readonly store = inject(MockMeasurementStore);
 
   /* -------------------------------------------------------------- Account */
 
@@ -187,13 +193,19 @@ export class MockTailorApi implements TailorApi {
     return this.mock.sendData(() => this.withOrder(id, (order) => this.mock.ok(order)));
   }
 
+  /** Accepting does not start stitching: measurements come next. Availability and capacity are re-checked. */
   public acceptOrder(id: string): Observable<TailorOrderDto> {
     return this.mock.sendData(() =>
-      this.withOrder(id, (order, ctx) => {
-        if (order.status !== 'requested') return this.notOpen(order);
-        const at = ctx.now.toISOString();
-        return this.mock.ok(this.save({ ...order, ...this.event(order, 'accepted', at, 'Accepted by the tailor'), acceptedAt: at }), 'Order accepted.');
-      })
+      this.withOrder(id, (order, ctx) =>
+        this.mock.with(combineLatest([this.availability(ctx), this.store.snapshot()]), ([availability, snap]) => {
+          if (order.status !== 'requested') return this.notOpen(order);
+          const issue = acceptanceIssue(order, availability, snap.schedule);
+          if (issue) return this.mock.error(409, issue);
+          const at = ctx.now.toISOString();
+          const saved = this.save({ ...order, ...this.event(order, 'accepted', at, 'Accepted by the tailor'), acceptedAt: at });
+          return this.mock.ok(this.store.decorate(saved, snap), 'Order accepted. Arrange the measurements next.');
+        })
+      )
     );
   }
 
@@ -206,10 +218,10 @@ export class MockTailorApi implements TailorApi {
           if (errors.length) return this.mock.invalid(errors);
           const at = ctx.now.toISOString();
           const note = request.note?.trim() || null;
-          return this.mock.ok(
-            this.save({ ...order, ...this.event(order, 'rejected', at, note), rejection: { reasonCode: request.reasonCode, note, rejectedAt: at } }),
-            'Order declined.'
-          );
+          const saved = this.save({ ...order, ...this.event(order, 'rejected', at, note), rejection: { reasonCode: request.reasonCode, note, rejectedAt: at } });
+          const label = lookups.rejectReasons.find((r) => r.code === request.reasonCode)?.label ?? request.reasonCode;
+          this.notifyCustomerOfDecline(saved, note ? `${label}: ${note}` : label);
+          return this.mock.ok(saved, 'Order declined. The customer has been notified.');
         })
       )
     );
@@ -222,6 +234,9 @@ export class MockTailorApi implements TailorApi {
           return this.mock.error(409, `This order is "${TAILOR_STATUS_INFO[order.status].label}" and cannot be moved to "${TAILOR_STATUS_INFO[request.status].label}".`);
         }
         if ((request.note ?? '').length > 300) return this.mock.invalid([{ field: 'note', message: 'Use up to 300 characters' }]);
+        if (request.status === 'in_progress' && !order.measurement.canStartStitching) {
+          return this.mock.error(409, 'Stitching can start once the customer has approved the measurements of every item.');
+        }
         const at = ctx.now.toISOString();
         const saved = this.save({
           ...order,
@@ -252,12 +267,85 @@ export class MockTailorApi implements TailorApi {
     );
   }
 
-  public getOrderMeasurements(id: string): Observable<OrderMeasurementDto[]> {
+  /* --------------------------------------------------------- Measurements */
+
+  public listStaff(): Observable<MeasurementStaffDto[]> {
+    return this.mock.sendData(() =>
+      this.guard((ctx) =>
+        this.mock.with(this.store.snapshot(), (snap) =>
+          this.mock.ok(snap.staff.filter((s) => s.tailorId === ctx.account.tailorId && s.isActive).sort((a, b) => a.name.localeCompare(b.name)))
+        )
+      )
+    );
+  }
+
+  public getMeasurementWorkflow(id: string): Observable<OrderWorkflowDto> {
     return this.mock.sendData(() =>
       this.withOrder(id, (order) =>
-        this.mock.with(this.mock.table<OrderMeasurementDto>(MEASUREMENTS), (seed) => {
-          const seeded = seed.filter((m) => m.tailorOrderId === order.id);
-          return this.mock.ok(seeded.length ? seeded : this.deviceMeasurements(order));
+        this.mock.with(combineLatest([this.store.snapshot(), this.lookups()]), ([snap, lookups]) => this.mock.ok(this.store.workflow(order, snap, lookups, true)))
+      )
+    );
+  }
+
+  /** Assigns (or reassigns) the staff member who takes the measurements, optionally with the first visit. */
+  public assignMeasurementStaff(id: string, request: AssignStaffRequest): Observable<OrderWorkflowDto> {
+    return this.mock.sendData(() =>
+      this.withOrder(id, (order, ctx) =>
+        this.mock.with(combineLatest([this.store.snapshot(), this.lookups()]), ([snap, lookups]) => {
+          const blocked = this.measuringBlocked(order, snap, lookups);
+          if (blocked) return blocked;
+          const staff = snap.staff.find((s) => s.id === request.staffId && s.tailorId === ctx.account.tailorId && s.isActive);
+          const errors = staff ? [] : [{ field: 'staffId', message: 'Choose a staff member' }];
+          if (request.visitAt) errors.push(...visitErrors(request.visitAt, ctx.now, order.dueDate, request.note));
+          else if ((request.note ?? '').length > NOTE_MAX) errors.push({ field: 'note', message: `Use up to ${NOTE_MAX} characters` });
+          if (errors.length || !staff) return this.mock.invalid(errors);
+          const at = ctx.now.toISOString();
+          const current = this.store.assignmentOf(snap, order.id);
+          let assignment: MeasurementAssignmentDto = current
+            ? {
+                ...current,
+                staffId: staff.id,
+                staffName: staff.name,
+                staffPhone: staff.phoneNumber,
+                assignedAt: current.staffId === staff.id ? current.assignedAt : at,
+                updatedAt: at,
+              }
+            : {
+                id: `masg_${order.id.replace(/^tord_/, '')}`,
+                tailorOrderId: order.id,
+                orderId: order.orderId,
+                orderNumber: order.orderNumber,
+                tailorId: order.tailorId,
+                staffId: staff.id,
+                staffName: staff.name,
+                staffPhone: staff.phoneNumber,
+                status: 'assigned',
+                visits: [],
+                assignedAt: at,
+                createdAt: at,
+                updatedAt: at,
+              };
+          if (request.visitAt) assignment = withVisit(assignment, snap.records, request.visitAt, request.note, 'tailor', at);
+          this.store.saveAssignment(assignment);
+          return this.workflowAfterWrite(order, lookups, `${staff.name} will take the measurements.`);
+        })
+      )
+    );
+  }
+
+  /** Schedules (or reschedules) the visit of the assigned staff member. */
+  public scheduleMeasurementVisit(id: string, request: ScheduleVisitRequest): Observable<OrderWorkflowDto> {
+    return this.mock.sendData(() =>
+      this.withOrder(id, (order, ctx) =>
+        this.mock.with(combineLatest([this.store.snapshot(), this.lookups()]), ([snap, lookups]) => {
+          const blocked = this.measuringBlocked(order, snap, lookups);
+          if (blocked) return blocked;
+          const assignment = this.store.assignmentOf(snap, order.id);
+          if (!assignment) return this.mock.error(409, 'Assign a staff member before scheduling the visit.');
+          const errors = visitErrors(request.scheduledAt, ctx.now, order.dueDate, request.note);
+          if (errors.length) return this.mock.invalid(errors);
+          this.store.saveAssignment(withVisit(assignment, snap.records, request.scheduledAt, request.note, 'tailor', ctx.now.toISOString()));
+          return this.workflowAfterWrite(order, lookups, 'Measurement visit scheduled.');
         })
       )
     );
@@ -358,6 +446,28 @@ export class MockTailorApi implements TailorApi {
     return this.mock.error(409, `This request is no longer open (${TAILOR_STATUS_INFO[order.status].label.toLowerCase()}).`);
   }
 
+  /** 409 unless the order is accepted and some item still needs measurements. */
+  private measuringBlocked(order: TailorOrderDto, snap: MeasurementSnapshot, lookups: TailorLookupsDto): Observable<ApiResponse<never>> | null {
+    if (order.status === 'requested') return this.mock.error(409, 'Accept the order before arranging measurements.');
+    if (order.status !== 'accepted') return this.mock.error(409, 'Measurements can no longer be changed for this order.');
+    if (this.store.workflow(order, snap, lookups, false).canStartStitching) return this.mock.error(409, 'All measurements are already approved.');
+    return null;
+  }
+
+  private workflowAfterWrite(order: TailorOrderDto, lookups: TailorLookupsDto, message: string): Observable<ApiResponse<OrderWorkflowDto>> {
+    return this.store.snapshot().pipe(map((snap) => this.mock.ok(this.store.workflow(order, snap, lookups, true), message)));
+  }
+
+  /** Tells the customer once every tailor of the order declined (their notifications come from the order's status history). */
+  private notifyCustomerOfDecline(order: TailorOrderDto, reason: string): void {
+    const local = this.localOrders().find((o) => o.id === order.orderId);
+    if (!local) return;
+    const parts = local.tailors.map((t) =>
+      t.tailorId === order.tailorId ? order.status : (this.mock.findWritten<TailorOrderDto>(ORDERS, deviceOrderId(local.id, t.tailorId))?.status ?? 'requested')
+    );
+    if (parts.every((p) => p === 'rejected' || p === 'expired' || p === 'cancelled')) this.orderService.recordTailorDecline(local.id, reason);
+  }
+
   private lookups(): Observable<TailorLookupsDto> {
     return this.mock.fixture<TailorLookupsDto>('tailor/lookups.json');
   }
@@ -383,14 +493,21 @@ export class MockTailorApi implements TailorApi {
 
   /** The tailor's orders: the seed, plus the orders customers placed on this device. */
   private orders(ctx: Ctx): Observable<TailorOrderDto[]> {
-    return combineLatest([this.mock.table<TailorOrderDto>(ORDERS), this.lookups()]).pipe(
+    return this.allOrders().pipe(map((all) => all.filter((o) => o.tailorId === ctx.account.tailorId)));
+  }
+
+  /**
+   * MOCK SERVER INTERNAL — every tailor order (all tailors) with its measurement
+   * summary; the customer and staff mock data sources read orders through this.
+   */
+  public allOrders(): Observable<TailorOrderDto[]> {
+    return combineLatest([this.mock.table<TailorOrderDto>(ORDERS), this.lookups(), this.store.snapshot()]).pipe(
       take(1),
-      map(([table, lookups]) => {
-        const mine = table.filter((o) => o.tailorId === ctx.account.tailorId);
-        const ids = new Set(mine.map((o) => o.id));
-        const device = this.deviceOrders(ctx.account.tailorId, lookups.acceptWindowHours).filter((o) => !ids.has(o.id));
+      map(([table, lookups, snap]) => {
+        const ids = new Set(table.map((o) => o.id));
+        const device = this.deviceOrders(lookups.acceptWindowHours).filter((o) => !ids.has(o.id));
         // A customer can cancel until stitching starts: reflect it on orders already written.
-        return [...mine.map((o) => this.withCustomerCancellation(o)), ...device];
+        return [...table.map((o) => this.withCustomerCancellation(o)), ...device].map((o) => this.store.decorate(o, snap));
       })
     );
   }
@@ -399,20 +516,19 @@ export class MockTailorApi implements TailorApi {
     return this.orderService.orders();
   }
 
-  private deviceOrders(tailorId: string, acceptWindowHours: number): TailorOrderDto[] {
+  private deviceOrders(acceptWindowHours: number): TailorOrderDto[] {
     const result: TailorOrderDto[] = [];
     for (const order of this.localOrders()) {
       if (order.status === 'payment_pending') continue; // unpaid online orders are not sent to tailors
-      const part = order.tailors.find((t) => t.tailorId === tailorId);
-      if (!part) continue;
-      result.push(this.fromCustomerOrder(order, tailorId, part.deliveryDate ?? order.estimatedDeliveryDate, acceptWindowHours));
+      for (const part of order.tailors) {
+        result.push(this.fromCustomerOrder(order, part.tailorId, part.deliveryDate ?? order.estimatedDeliveryDate, acceptWindowHours));
+      }
     }
     return result;
   }
 
   private fromCustomerOrder(order: Order, tailorId: string, dueDate: string | null, acceptWindowHours: number): TailorOrderDto {
     const id = deviceOrderId(order.id, tailorId);
-    const measurements = this.savedMeasurements(order.userId);
     const items = order.items
       .filter((i) => i.tailorId === tailorId)
       .map((i) => ({
@@ -426,7 +542,7 @@ export class MockTailorApi implements TailorApi {
         imageUrl: i.image,
         quantity: i.quantity,
         stitchingUnitPriceMinor: toMinorUnits(i.stitchingUnitPrice ?? 0),
-        measurementProfileId: latestFor(measurements, i.articleId) ? `omsr_dev_${i.cartItemId}` : null,
+        approvedMeasurementId: null,
       }));
     const status: TailorOrderStatus = order.status === 'cancelled' ? 'cancelled' : 'requested';
     const history: TailorOrderStatusEvent[] = [{ status: 'requested', at: order.createdAt, note: null }];
@@ -461,6 +577,7 @@ export class MockTailorApi implements TailorApi {
       deliveredAt: null,
       trial: null,
       rejection: null,
+      measurement: { status: 'pending', approvedItems: 0, totalItems: items.length, canStartStitching: false },
       createdAt: order.createdAt,
       updatedAt: order.updatedAt,
     };
@@ -524,9 +641,9 @@ export class MockTailorApi implements TailorApi {
   }
 
   private notifications(ctx: Ctx): Observable<TailorNotificationDto[]> {
-    return combineLatest([this.mock.table<TailorNotificationDto>(NOTIFICATIONS), this.orders(ctx)]).pipe(
+    return combineLatest([this.mock.table<TailorNotificationDto>(NOTIFICATIONS), this.orders(ctx), this.store.snapshot()]).pipe(
       take(1),
-      map(([table, orders]) => {
+      map(([table, orders, snap]) => {
         const mine = table.filter((n) => n.tailorId === ctx.account.tailorId);
         const ids = new Set(mine.map((n) => n.id));
         const derived: TailorNotificationDto[] = [];
@@ -535,47 +652,25 @@ export class MockTailorApi implements TailorApi {
           const cancelled = o.statusHistory.find((h) => h.status === 'cancelled');
           if (cancelled) derived.push(notification(`ntf_cancel_${o.id}`, 'order_cancelled', o, cancelled.at));
         }
+        // Measurement events of the tailor's orders (any order, seeded or placed on this device).
+        for (const r of snap.records.filter((x) => x.source === 'staff_visit' && x.submittedAt)) {
+          const o = orders.find((x) => x.id === r.tailorOrderId);
+          if (!o) continue;
+          derived.push(notification(`ntf_msub_${r.id}`, 'measurement_submitted', o, r.submittedAt!));
+          if (r.customerApproval.status === 'approved' && r.customerApproval.at) derived.push(notification(`ntf_mok_${r.id}`, 'measurement_approved', o, r.customerApproval.at));
+          if (r.customerApproval.status === 'correction_requested' && r.customerApproval.at) {
+            derived.push(notification(`ntf_mfix_${r.id}`, 'measurement_correction', o, r.customerApproval.at));
+          }
+        }
         return [...mine, ...derived.filter((n) => !ids.has(n.id))].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
       })
     );
-  }
-
-  private savedMeasurements(userId: string | null): MeasurementProfile[] {
-    if (!userId) return [];
-    return (readStore<unknown[]>(MEASUREMENTS_KEY, [], isArray) as MeasurementProfile[]).filter((m) => m?.userId === userId && !!m.values);
-  }
-
-  private deviceMeasurements(order: TailorOrderDto): OrderMeasurementDto[] {
-    const saved = this.savedMeasurements(order.customer.id);
-    return order.items.flatMap((item) => {
-      const set = latestFor(saved, item.articleId);
-      return set
-        ? [
-            {
-              id: `omsr_dev_${item.id}`,
-              tailorOrderId: order.id,
-              orderItemId: item.id,
-              articleId: item.articleId,
-              source: 'customer_profile' as const,
-              profileName: set.name,
-              unit: set.unit,
-              values: set.values,
-              notes: set.notes,
-              takenAt: set.updatedAt,
-            },
-          ]
-        : [];
-    });
   }
 }
 
 /** Id of the tailor's part of an order placed on this device. */
 export function deviceOrderId(orderId: string, tailorId: string): string {
   return `tord_dev_${orderId.replace(/^ord_/, '')}_${tailorId}`;
-}
-
-function latestFor(list: MeasurementProfile[], articleId: string): MeasurementProfile | undefined {
-  return list.filter((m) => m.articleId === articleId).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
 }
 
 function notification(id: string, type: TailorNotificationDto['type'], order: TailorOrderDto, createdAt: string): TailorNotificationDto {

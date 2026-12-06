@@ -5,7 +5,7 @@ import { isRecord, readStore, userKey, writeStore } from '../../../shared/utils/
 import { AuthService } from '../../../core/auth/auth.service';
 import { MockDataService } from '../../../core/mock/mock-data.service';
 
-const CATEGORIES: readonly NotificationCategory[] = ['order', 'tailor', 'trial', 'delivery'];
+const CATEGORIES: readonly NotificationCategory[] = ['order', 'tailor', 'measurement', 'trial', 'delivery'];
 
 /**
  * PreferencesService — Settings: language and which order updates to show.

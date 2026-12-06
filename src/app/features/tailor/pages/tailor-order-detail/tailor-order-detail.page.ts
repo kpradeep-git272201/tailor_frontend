@@ -1,9 +1,9 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { IonContent, IonRouterOutlet, NavController } from '@ionic/angular';
-import { Subject, catchError, merge, of, startWith } from 'rxjs';
+import { Observable, Subject, catchError, merge, of, startWith } from 'rxjs';
 import { ApiError, errorMessage } from '../../../../core/api/api.models';
 import {
   RejectTailorOrderRequest,
@@ -28,9 +28,19 @@ import { ConfirmDialogComponent } from '../../../../shared/components/confirm-di
 import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
 import { RejectSheetComponent } from '../../components/reject-sheet/reject-sheet.component';
 import { TrialSheetComponent } from '../../components/trial-sheet/trial-sheet.component';
+import { VisitSheetComponent, VisitSheetResult } from '../../../measurements/components/visit-sheet/visit-sheet.component';
+import { WorkflowStepsComponent } from '../../../measurements/components/workflow-steps/workflow-steps.component';
+import { MeasurementHistoryComponent } from '../../../measurements/components/measurement-history/measurement-history.component';
+import {
+  MEASUREMENT_STATUS_INFO,
+  STITCHING_STATUS_INFO,
+  openVisit,
+  workflowSteps,
+} from '../../../measurements/utils/measurement-workflow.utils';
+import { MeasurementStatus } from '../../../measurements/models/measurement-workflow.models';
 
 const PROGRESS_CONFIRM: Record<TailorProgressStatus, string> = {
-  in_progress: 'The customer will see that stitching has started.',
+  in_progress: 'Every item has approved measurements. The customer will see that stitching has started.',
   ready: 'The customer will see that the order is ready for delivery.',
   out_for_delivery: 'The customer will see that the order is on its way.',
   delivered: 'The order is completed and your earning is added to the pending payout.',
@@ -38,15 +48,28 @@ const PROGRESS_CONFIRM: Record<TailorProgressStatus, string> = {
 
 /**
  * Tailor order details — /tailor/orders/:id.
- * Customer, delivery address, items, the customer's measurements, trial, timeline,
- * and the next action (accept/decline, start, trial, ready, out for delivery, delivered).
+ * Customer, delivery address, items, trial, progress and the next action. Three
+ * independent statuses: the order (accept/decline), the measurements (Measurement
+ * Management: assign staff, schedule the visit, versions and approvals) and stitching
+ * (Start stitching only once every item's measurements are approved).
  */
 @Component({
   selector: 'app-tailor-order-detail',
   templateUrl: './tailor-order-detail.page.html',
   styleUrls: ['./tailor-order-detail.page.scss'],
   standalone: true,
-  imports: [IonContent, DatePipe, DecimalPipe, AppIconComponent, MoneyPipe, ConfirmDialogComponent, RejectSheetComponent, TrialSheetComponent],
+  imports: [
+    IonContent,
+    DatePipe,
+    AppIconComponent,
+    MoneyPipe,
+    ConfirmDialogComponent,
+    RejectSheetComponent,
+    TrialSheetComponent,
+    VisitSheetComponent,
+    WorkflowStepsComponent,
+    MeasurementHistoryComponent,
+  ],
 })
 export class TailorOrderDetailPage {
   private readonly orders = inject(TailorOrderService);
@@ -64,10 +87,28 @@ export class TailorOrderDetailPage {
   public readonly order = computed(() => this.detail()?.order ?? null);
   public readonly lookups = toSignal(this.account.getLookups().pipe(catchError(() => of(null))), { initialValue: null });
   public readonly availability = toSignal(this.account.getAvailability().pipe(catchError(() => of(null))), { initialValue: null });
+  public readonly staff = toSignal(this.orders.listStaff().pipe(catchError(() => of([]))), { initialValue: [] });
+
+  public readonly workflow = computed(() => this.detail()?.workflow ?? null);
+  public readonly templates = computed(() => this.detail()?.templates ?? []);
+  public readonly steps = computed(() => (this.workflow() ? workflowSteps(this.workflow()!) : []));
+  public readonly measurement = computed(() => (this.workflow() ? MEASUREMENT_STATUS_INFO[this.workflow()!.measurementStatus] : null));
+  public readonly stitching = computed(() => (this.workflow() ? STITCHING_STATUS_INFO[this.workflow()!.stitchingStatus] : null));
+  public readonly visit = computed(() => openVisit(this.workflow()?.assignment ?? null));
+  public readonly lastVisit = computed(() => this.workflow()?.assignment?.visits.at(-1) ?? null);
+  /** Measurement Management is shown once the order is accepted (and kept for the record afterwards). */
+  public readonly showMeasurements = computed(() => !!this.order() && !['requested', 'rejected', 'expired'].includes(this.order()!.status));
+  /** Staff and visits can be arranged while the order is accepted and some item is not approved. */
+  public readonly canArrange = computed(() => this.order()?.status === 'accepted' && !this.workflow()?.canStartStitching);
+  public readonly approvedCount = computed(() => this.workflow()?.items.filter((i) => i.latest?.status === 'approved').length ?? 0);
+  public readonly waitingForStitching = computed(() => this.order()?.status === 'accepted' && !this.workflow()?.canStartStitching);
 
   public readonly today = toLocalDateString(new Date());
   public readonly status = computed(() => (this.order() ? TAILOR_STATUS_INFO[this.order()!.status] : null));
-  public readonly progress = computed(() => (this.order() ? (PROGRESS_TRANSITIONS[this.order()!.status] ?? []) : []));
+  /** Next steps; Start stitching only once every item's measurements are approved. */
+  public readonly progress = computed(() =>
+    this.order() ? (PROGRESS_TRANSITIONS[this.order()!.status] ?? []).filter((p) => p !== 'in_progress' || !!this.workflow()?.canStartStitching) : []
+  );
   public readonly canTrial = computed(() => !!this.order() && TRIAL_STATUSES.includes(this.order()!.status));
   public readonly showContact = computed(() => !!this.order() && !['requested', 'rejected', 'expired', 'cancelled'].includes(this.order()!.status));
   public readonly due = computed(() => (this.order() ? dueLabel(this.order()!.dueDate, this.today) : ''));
@@ -83,7 +124,7 @@ export class TailorOrderDetailPage {
 
   public readonly busy = signal(false);
   public readonly message = signal<{ text: string; error: boolean } | null>(null);
-  public readonly sheet = signal<'reject' | 'trial' | null>(null);
+  public readonly sheet = signal<'reject' | 'trial' | 'assign' | 'visit' | null>(null);
   public readonly sheetError = signal<ApiError | null>(null);
   public readonly pendingProgress = signal<TailorProgressStatus | null>(null);
 
@@ -105,10 +146,10 @@ export class TailorOrderDetailPage {
   }
 
   public onAccept(): void {
-    this.run(this.orders.accept(this.id), 'Order accepted. Start stitching when you are ready.');
+    this.run(this.orders.accept(this.id), 'Order accepted. Assign measurement staff next — stitching starts after the customer approves the measurements.');
   }
 
-  public onOpenSheet(sheet: 'reject' | 'trial'): void {
+  public onOpenSheet(sheet: 'reject' | 'trial' | 'assign' | 'visit'): void {
     this.sheetError.set(null);
     this.sheet.set(sheet);
   }
@@ -119,6 +160,20 @@ export class TailorOrderDetailPage {
 
   public onScheduleTrial(request: ScheduleTrialRequest): void {
     this.run(this.orders.scheduleTrial(this.id, request), 'Trial scheduled. The customer can see it in their order.', true);
+  }
+
+  public onAssign(result: VisitSheetResult): void {
+    if (!result.staffId) return;
+    this.run(this.orders.assignStaff(this.id, { staffId: result.staffId, visitAt: result.scheduledAt, note: result.note }), 'Measurement staff assigned.', true);
+  }
+
+  public onScheduleVisit(result: VisitSheetResult): void {
+    if (!result.scheduledAt) return;
+    this.run(this.orders.scheduleVisit(this.id, { scheduledAt: result.scheduledAt, note: result.note }), 'Measurement visit scheduled. The customer can see it.', true);
+  }
+
+  public statusInfo(status: MeasurementStatus) {
+    return MEASUREMENT_STATUS_INFO[status];
   }
 
   public onAskProgress(status: TailorProgressStatus): void {
@@ -137,7 +192,7 @@ export class TailorOrderDetailPage {
     if (!img.src.includes(fallback)) img.src = fallback;
   }
 
-  private run(action: ReturnType<TailorOrderService['accept']>, success: string, inSheet = false): void {
+  private run(action: Observable<unknown>, success: string, inSheet = false): void {
     if (this.busy()) return;
     this.busy.set(true);
     this.message.set(null);

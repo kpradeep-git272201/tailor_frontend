@@ -1,6 +1,7 @@
 import { ApiFieldError } from '../../../core/api/api.models';
 import { OrderStatus } from '../../orders/models/order.models';
-import { Weekday } from '../../booking/models/stitching-schedule.models';
+import { SchedulingContext, Weekday } from '../../booking/models/stitching-schedule.models';
+import { estimateDeliveries } from '../../booking/utils/delivery-schedule.utils';
 import {
   RejectTailorOrderRequest,
   ScheduleTrialRequest,
@@ -35,19 +36,25 @@ export const TAILOR_STATUS_INFO: Record<TailorOrderStatus, { label: string; tone
 };
 
 /** Tabs of My Orders (tailor). */
-export type TailorOrderGroup = 'new' | 'active' | 'completed' | 'closed';
+export type TailorOrderGroup = 'new' | 'measurements' | 'active' | 'completed' | 'closed';
 export const TAILOR_ORDER_GROUPS: Record<TailorOrderGroup, { label: string; statuses: TailorOrderStatus[]; empty: string }> = {
-  new: { label: 'New', statuses: ['requested'], empty: 'No new order requests right now.' },
+  new: { label: 'New Requests', statuses: ['requested'], empty: 'No new order requests right now.' },
+  measurements: {
+    label: 'Measurements',
+    statuses: ['accepted'],
+    empty: 'Accepted orders waiting for measurements show here.',
+  },
   active: {
     label: 'Active',
-    statuses: ['accepted', 'in_progress', 'trial_scheduled', 'ready', 'out_for_delivery'],
-    empty: 'No orders in progress. Accepted orders show here.',
+    statuses: ['in_progress', 'trial_scheduled', 'ready', 'out_for_delivery'],
+    empty: 'No orders in stitching. Orders move here once stitching starts.',
   },
   completed: { label: 'Completed', statuses: ['delivered'], empty: 'Delivered orders will show here.' },
   closed: { label: 'Closed', statuses: ['rejected', 'expired', 'cancelled'], empty: 'Declined and cancelled orders show here.' },
 };
 
-export const ACTIVE_STATUSES = TAILOR_ORDER_GROUPS.active.statuses;
+/** Accepted and not yet delivered (measurements or stitching). */
+export const ACTIVE_STATUSES: TailorOrderStatus[] = [...TAILOR_ORDER_GROUPS.measurements.statuses, ...TAILOR_ORDER_GROUPS.active.statuses];
 /** Stitching work still to do. */
 export const WORK_STATUSES: TailorOrderStatus[] = ['accepted', 'in_progress', 'trial_scheduled'];
 
@@ -135,6 +142,30 @@ export const itemCount = (order: Pick<TailorOrderDto, 'items'>): number => order
 /** e.g. "2 × Shirt, 1 × Pant" */
 export function itemsSummary(order: Pick<TailorOrderDto, 'items'>): string {
   return order.items.map((i) => `${i.quantity} × ${i.articleName}`).join(', ');
+}
+
+/* ------------------------------------------------------------ Acceptance */
+
+/**
+ * Re-checked when a tailor accepts: still taking orders, and the order still fits the
+ * tailor's schedule — the same scheduler (workload, working days, daily hours, holidays)
+ * that gave the customer a delivery date at checkout, with the tailor's current availability.
+ * Returns the reason it cannot be accepted, or null.
+ */
+export function acceptanceIssue(
+  order: Pick<TailorOrderDto, 'id' | 'items' | 'tailorId'>,
+  availability: Pick<TailorAvailabilityDto, 'tailorId' | 'isAcceptingOrders' | 'workingDays' | 'dailyCapacityHours'>,
+  ctx: SchedulingContext | null
+): string | null {
+  if (!availability.isAcceptingOrders) return 'You are not accepting new orders. Turn on availability to accept it.';
+  if (!ctx) return null;
+  const capacity = ctx.capacity.map((c) => (c.tailorId === availability.tailorId ? { ...c, ...availability } : c));
+  const jobs = order.items.map((i) => ({ cartItemId: i.id, tailorId: order.tailorId, articleId: i.articleId, quantity: i.quantity }));
+  const estimates = [...estimateDeliveries(jobs, { ...ctx, capacity }).values()];
+  if (estimates.some((e) => e.issue === 'no_capacity' || e.issue === 'beyond_horizon' || e.issue === 'not_accepting')) {
+    return `Not enough capacity: this order cannot be stitched within the next ${ctx.settings.maxSchedulingDays} days with your current workload and hours.`;
+  }
+  return null;
 }
 
 /* ------------------------------------------------------------- Validation */
@@ -315,5 +346,11 @@ export function tailorNotificationText(n: TailorNotificationDto, formatMoney: (m
       return { title: `Delivery due soon · ${order}`, message: 'This order is due shortly. Finish stitching and mark it ready.' };
     case 'payout_sent':
       return { title: 'Payout sent', message: `${n.amountMinor !== null ? formatMoney(n.amountMinor) : 'Your earnings'} were sent to your bank account.` };
+    case 'measurement_submitted':
+      return { title: `Measurements submitted · ${order}`, message: 'Your staff sent the measurements. The customer has to approve them.' };
+    case 'measurement_approved':
+      return { title: `Measurements approved · ${order}`, message: 'The customer approved the measurements. You can start stitching once every item is approved.' };
+    case 'measurement_correction':
+      return { title: `Correction requested · ${order}`, message: 'The customer asked for a measurement correction. Schedule a new visit.' };
   }
 }

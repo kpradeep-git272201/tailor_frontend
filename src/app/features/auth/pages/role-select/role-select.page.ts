@@ -2,7 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { IonContent, NavController } from '@ionic/angular';
 import { errorMessage } from '../../../../core/api/api.models';
 import { ROLE_HOME } from '../../../../core/guards/role.guard';
-import { UserRole } from '../../../../core/auth/auth.models';
+import { ROLE_MISSING_MESSAGE, UserRole } from '../../../../core/auth/auth.models';
 import { AccountService } from '../../../customer/services/account.service';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { PendingBagActionService } from '../../../shopping-bag/services/pending-bag-action.service';
@@ -41,7 +41,15 @@ export class RoleSelectPage {
   public readonly options: RoleOption[] = [
     { role: 'customer', title: 'Continue as Customer', description: 'Shop fabrics, book a tailor and track your orders.', icon: 'bag' },
     { role: 'tailor', title: 'Continue as Tailor', description: 'Manage order requests, stitching work, trials and earnings.', icon: 'scissors' },
+    { role: 'staff', title: 'Continue as Measurement Staff', description: 'See your measurement visits and submit customer measurements.', icon: 'ruler' },
   ];
+
+  /** Roles to offer: customer and tailor always (tailor greyed out when not held); staff only to staff accounts. */
+  public readonly visibleOptions = computed(() => this.options.filter((o) => o.role !== 'staff' || this.auth.hasRole('staff')));
+
+  public unavailableText(role: UserRole): string {
+    return ROLE_MISSING_MESSAGE[role];
+  }
 
   public isAvailable(role: UserRole): boolean {
     return this.auth.hasRole(role);

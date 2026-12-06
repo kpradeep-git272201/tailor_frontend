@@ -1,0 +1,118 @@
+<ion-content [fullscreen]="true" class="page-ion-content">
+  <div class="page-viewport">
+    <header class="page-topbar">
+      <button type="button" class="back-btn" (click)="onBack()" aria-label="Go back"><app-icon name="back" [size]="22" /></button>
+      <h1 class="topbar-title">Visit Details</h1>
+    </header>
+
+    @switch (state().status) {
+      @case ('loading') {
+        <p class="loading" role="status"><span class="spinner" aria-hidden="true"></span> Loading visit…</p>
+      }
+      @case ('error') {
+        <section class="state-block" role="alert">
+          <span class="state-icon"><app-icon name="alert" [size]="26" /></span>
+          @if ($any(state()).code === 'NOT_FOUND') {
+            <h2>Assignment not found</h2>
+            <p>This order is not assigned to you.</p>
+            <button type="button" class="btn-primary" (click)="onBack()">Back to visits</button>
+          } @else {
+            <h2>Couldn't load this visit</h2>
+            <p>{{ $any(state()).message }}</p>
+            <button type="button" class="btn-primary retry-btn" (click)="onRetry()">Try again</button>
+          }
+        </section>
+      }
+    }
+
+    @if (view(); as v) {
+      <section class="card sv-card">
+        <p class="sv-order">Order {{ v.assignment.orderNumber }}</p>
+        <h2 class="sv-customer">{{ v.customer.name }}</h2>
+        <a class="sv-phone" [href]="'tel:' + v.customer.phoneNumber"><app-icon name="phone" [size]="16" /> {{ v.customer.phoneNumber }}</a>
+        <p class="sv-address"><app-icon name="pin" [size]="16" /> <span>{{ address() }}</span></p>
+        @if (mapsUrl(); as url) {
+          <a class="link-btn sv-map" [href]="url" target="_blank" rel="noopener">Open in maps</a>
+        }
+        <p class="sv-due">Delivery due {{ v.dueDate | date: 'EEE, d MMM' }}</p>
+      </section>
+
+      @if (message(); as m) {
+        <p class="notice sv-message" [class.error]="m.error" [attr.role]="m.error ? 'alert' : 'status'">{{ m.text }}</p>
+      }
+
+      <section class="card sv-card">
+        <h3 class="section-title">Visit</h3>
+        @if (!measuring()) {
+          <p class="sv-muted">This order no longer needs measurements.</p>
+        } @else if (visit(); as vis) {
+          <p class="sv-when" [class.correction]="vis.purpose === 'correction'">
+            <app-icon name="calendar" [size]="18" />
+            <span>
+              <strong>{{ vis.scheduledAt | date: 'EEEE d MMMM, h:mm a' }}</strong>
+              <span>{{ vis.purpose === 'correction' ? 'Correction visit' : 'Measurement visit' }} · <span class="visit-status">{{ vis.status === 'in_progress' ? 'in progress' : vis.status }}</span></span>
+            </span>
+          </p>
+          @if (vis.note) { <p class="sv-note">{{ vis.note }}</p> }
+          <div class="sv-actions">
+            @if (vis.status !== 'in_progress') {
+              <button type="button" class="btn-secondary reschedule-btn" [disabled]="busy()" (click)="sheetError.set(null); sheet.set(true)">Reschedule</button>
+            }
+            @if (vis.status === 'scheduled') {
+              <button type="button" class="btn-secondary confirm-visit-btn" [disabled]="busy()" (click)="confirming.set('confirm')">Confirm</button>
+            }
+            @if (vis.status !== 'in_progress') {
+              <button type="button" class="btn-primary start-visit-btn" [disabled]="busy()" (click)="confirming.set('start')">Start visit</button>
+            }
+          </div>
+        } @else {
+          @if (lastVisit(); as last) {
+            <p class="sv-muted">Last visit {{ last.scheduledAt | date: 'd MMM, h:mm a' }} · {{ last.status }}.</p>
+          } @else {
+            <p class="sv-muted">No visit scheduled yet. Call the customer and agree on a time.</p>
+          }
+          <button type="button" class="btn-primary schedule-btn" [disabled]="busy()" (click)="sheetError.set(null); sheet.set(true)">Schedule visit</button>
+        }
+      </section>
+
+      <section class="card sv-card">
+        <h3 class="section-title">Articles</h3>
+        @for (i of v.items; track i.orderItemId) {
+          <article class="sv-item" [attr.data-item]="i.orderItemId">
+            <div class="sv-item-main">
+              <img class="sv-item-img" [src]="i.imageUrl ?? 'assets/images/articles/shirt_front.png'" alt="" />
+              <div class="sv-item-text">
+                <strong>{{ i.articleName }} × {{ i.quantity }}</strong>
+                <span class="status-pill tone-{{ info(i).tone }}">{{ info(i).label }}</span>
+                @if (i.draft) { <span class="sv-draft">Draft saved {{ i.draft.updatedAt | date: 'd MMM, h:mm a' }}</span> }
+                @if (i.latest?.status === 'correction_requested') {
+                  <span class="sv-fix">Customer asked: “{{ i.latest!.customerApproval.reason }}”</span>
+                }
+              </div>
+              @if (canMeasure(i)) {
+                <button type="button" class="btn-primary measure-btn" (click)="onMeasure(i)">{{ i.draft ? 'Continue' : i.latest ? 'Re-measure' : 'Measure' }}</button>
+              }
+            </div>
+            @if (i.versions.length) {
+              <details class="sv-history">
+                <summary>Submitted versions ({{ i.versions.length }})</summary>
+                <app-measurement-history [versions]="i.versions" [templates]="templates()" />
+              </details>
+            }
+          </article>
+        }
+      </section>
+    }
+  </div>
+</ion-content>
+
+@if (sheet() && view(); as v) {
+  <app-visit-sheet mode="visit" [dueDate]="v.dueDate" [currentVisit]="visit()" [busy]="busy()"
+    [serverError]="sheetError()?.message ?? null" [serverFieldErrors]="sheetError()?.fieldErrors ?? {}"
+    (submitted)="onSchedule($event)" (cancelled)="sheet.set(false)" />
+}
+@if (confirming(); as c) {
+  <app-confirm-dialog [title]="c === 'confirm' ? 'Confirm the visit?' : 'Start the visit?'"
+    [message]="c === 'confirm' ? 'Tell the customer you will come at this time.' : 'Start when you are with the customer. You can then measure each article.'"
+    [confirmLabel]="c === 'confirm' ? 'Confirm' : 'Start'" (confirmed)="onConfirmed()" (cancelled)="confirming.set(null)" />
+}
