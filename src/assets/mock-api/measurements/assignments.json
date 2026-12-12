@@ -9,9 +9,17 @@
       "orderId": "ord_7a2e4b6c-8d9e-4a1b-8c2d-3e4f5a6b1003",
       "orderNumber": "TA-7A2E4B6C",
       "tailorId": "tailor_rajesh",
+      "method": "tailor_staff",
+      "employerType": "tailor",
+      "employerId": "tailor_rajesh",
+      "partnerCompanyId": null,
+      "partnerName": null,
+      "partnerRequestId": null,
       "staffId": "staff_ravi",
       "staffName": "Ravi Kumar",
       "staffPhone": "+917777777777",
+      "collectorUserId": "usr_staff_77777",
+      "instructions": "Call the customer 30 minutes before arriving.",
       "status": "visit_scheduled",
       "visits": [
         {

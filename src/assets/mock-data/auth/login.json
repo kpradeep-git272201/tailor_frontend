@@ -53,6 +53,38 @@
         "isProfileComplete": true,
         "createdAt": "2026-10-20T08:00:00Z"
       }
+    },
+    {
+      "mobileNumber": "9444444444",
+      "user": {
+        "id": "usr_partner_44444",
+        "mobileNumber": "9444444444",
+        "countryCode": "+91",
+        "name": "Arjun Mehta",
+        "email": "arjun.partner@tailorapp.local",
+        "photoUrl": null,
+        "roles": [
+          "partner"
+        ],
+        "isProfileComplete": true,
+        "createdAt": "2026-11-01T08:00:00Z"
+      }
+    },
+    {
+      "mobileNumber": "9454545454",
+      "user": {
+        "id": "usr_partner_45454",
+        "mobileNumber": "9454545454",
+        "countryCode": "+91",
+        "name": "Sana Kapoor",
+        "email": "sana.partner@tailorapp.local",
+        "photoUrl": null,
+        "roles": [
+          "partner"
+        ],
+        "isProfileComplete": true,
+        "createdAt": "2026-11-03T08:00:00Z"
+      }
     }
   ]
 }

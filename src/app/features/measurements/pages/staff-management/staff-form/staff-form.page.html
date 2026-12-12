@@ -1,0 +1,63 @@
+<ion-content [fullscreen]="true" class="page-ion-content">
+  <div class="page-viewport">
+    <header class="page-topbar">
+      <button type="button" class="back-btn" (click)="onBack()" aria-label="Go back"><app-icon name="back" [size]="22" /></button>
+      <h1 class="topbar-title">{{ editing ? 'Edit Staff' : 'Add Staff' }}</h1>
+    </header>
+
+    @if (loading()) {
+      <p class="loading" role="status"><span class="spinner" aria-hidden="true"></span> Loading…</p>
+    } @else if (loadError()) {
+      <section class="state-block" role="alert">
+        <span class="state-icon"><app-icon name="alert" [size]="26" /></span>
+        <h2>Couldn't load this staff member</h2>
+        <p>{{ loadError() }}</p>
+        <button type="button" class="btn-primary" (click)="onBack()">Back</button>
+      </section>
+    } @else {
+      <form class="card account-form sf-form" novalidate (submit)="$event.preventDefault(); onSubmit()">
+        <label class="field">
+          <span>Staff name</span>
+          <input type="text" class="staff-name" autocomplete="name" [maxLength]="nameMax" [value]="name()" [attr.aria-invalid]="!!error('name')"
+            (input)="name.set($any($event.target).value)" placeholder="e.g. Ravi Kumar" />
+          @if (error('name'); as e) { <span class="field-error">{{ e }}</span> }
+        </label>
+
+        <label class="field">
+          <span>Mobile number</span>
+          <span class="sf-mobile">
+            <span class="sf-cc">+91</span>
+            <input type="tel" inputmode="numeric" class="staff-mobile" maxlength="10" [value]="mobile()" [readonly]="editing"
+              [attr.aria-invalid]="!!error('mobileNumber')" (input)="onMobile($any($event.target).value)" placeholder="10-digit mobile number" />
+          </span>
+          <span class="field-hint">{{ editing ? 'The login number cannot be changed. Invite a new staff member for another number.' : 'They log in with this number and an OTP.' }}</span>
+          @if (error('mobileNumber'); as e) { <span class="field-error">{{ e }}</span> }
+        </label>
+
+        <label class="field">
+          <span>Email <em>optional</em></span>
+          <input type="email" class="staff-email" autocomplete="email" [value]="email()" [attr.aria-invalid]="!!error('email')"
+            (input)="email.set($any($event.target).value)" placeholder="name@example.com" />
+          @if (error('email'); as e) { <span class="field-error">{{ e }}</span> }
+        </label>
+
+        <div class="sf-status">
+          <span class="sf-status-text">
+            <strong>Active</strong>
+            <span>{{ active() ? 'Can log in and receive jobs.' : 'Cannot log in as staff or receive jobs.' }}</span>
+          </span>
+          <button type="button" class="switch staff-active" role="switch" [attr.aria-checked]="active()" aria-label="Active" (click)="active.set(!active())"></button>
+        </div>
+
+        <p class="sf-role"><app-icon name="shield" [size]="14" /> Role: Measurement Staff of your {{ scope === 'partner' ? 'company' : 'shop' }} — set automatically.</p>
+
+        @if (message(); as m) { <p class="notice error" role="alert">{{ m }}</p> }
+
+        <div class="form-actions">
+          <button type="button" class="btn-secondary" [disabled]="busy()" (click)="onBack()">Cancel</button>
+          <button type="submit" class="btn-primary save-staff-btn" [disabled]="busy()">{{ busy() ? 'Please wait…' : editing ? 'Save' : 'Add staff' }}</button>
+        </div>
+      </form>
+    }
+  </div>
+</ion-content>

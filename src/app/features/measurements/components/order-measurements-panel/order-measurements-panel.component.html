@@ -16,7 +16,7 @@
       } @else if (w.orderStatus === 'rejected' || w.orderStatus === 'expired') {
         <span class="status-pill tone-danger om-status">Declined</span>
       } @else if (w.orderStatus !== 'cancelled') {
-        <span class="status-pill tone-{{ info(w).tone }} om-status">{{ info(w).label }}</span>
+        <span class="status-pill tone-{{ customerStatus(w).tone }} om-status">{{ customerStatus(w).label }}</span>
       }
     </div>
 
@@ -39,7 +39,11 @@
         <span class="om-avatar" aria-hidden="true">{{ w.assignment.staffName.charAt(0) }}</span>
         <span class="om-staff-text">
           <strong class="om-staff-name">{{ w.assignment.staffName }}</strong>
-          <span>Measurement staff · <a [href]="'tel:' + w.assignment.staffPhone">{{ w.assignment.staffPhone }}</a></span>
+          @if (w.assignment.method === 'tailor_self') {
+            <span class="om-collector">Your tailor will take your measurements</span>
+          } @else {
+            <span>Measurement staff{{ w.assignment.partnerName ? ' through ' + w.assignment.partnerName : '' }} · <a [href]="'tel:' + w.assignment.staffPhone">{{ w.assignment.staffPhone }}</a></span>
+          }
           @if (visit(w); as v) {
             <span class="om-visit">{{ v.purpose === 'correction' ? 'Correction visit' : 'Visit' }}: {{ v.scheduledAt | date: 'EEE d MMM, h:mm a' }}{{ v.status === 'confirmed' ? ' · confirmed' : v.status === 'in_progress' ? ' · in progress' : '' }}</span>
           } @else {
@@ -58,7 +62,7 @@
               @if (i.latest?.status === 'approved') {
                 <span class="om-ok">Approved v{{ i.latest!.version }} · {{ i.latest!.customerApproval.at | date: 'd MMM y' }}</span>
               } @else {
-                <span class="status-pill tone-{{ info(i).tone }} om-item-status">{{ info(i).label }}</span>
+                <span class="status-pill tone-{{ i.status === 'approval_pending' ? 'warning' : 'info' }} om-item-status">{{ itemHint(i) }}</span>
               }
             </div>
             <a class="om-item-btn" [class.primary]="action(w, i).primary"

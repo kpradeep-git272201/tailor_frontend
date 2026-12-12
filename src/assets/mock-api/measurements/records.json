@@ -16,10 +16,15 @@
       "version": 1,
       "status": "approved",
       "source": "saved_profile",
+      "method": "saved_profile",
       "collectedBy": {
         "staffId": null,
+        "userId": null,
         "name": "Karan Malhotra",
-        "role": "customer"
+        "role": "customer",
+        "employerType": null,
+        "employerId": null,
+        "partnerName": null
       },
       "savedProfileId": null,
       "unit": "in",
@@ -58,10 +63,15 @@
       "version": 1,
       "status": "approved",
       "source": "saved_profile",
+      "method": "saved_profile",
       "collectedBy": {
         "staffId": null,
+        "userId": null,
         "name": "Arjun Kapoor",
-        "role": "customer"
+        "role": "customer",
+        "employerType": null,
+        "employerId": null,
+        "partnerName": null
       },
       "savedProfileId": null,
       "unit": "in",
@@ -99,10 +109,15 @@
       "version": 1,
       "status": "approved",
       "source": "saved_profile",
+      "method": "saved_profile",
       "collectedBy": {
         "staffId": null,
+        "userId": null,
         "name": "Vivek Jain",
-        "role": "customer"
+        "role": "customer",
+        "employerType": null,
+        "employerId": null,
+        "partnerName": null
       },
       "savedProfileId": null,
       "unit": "in",
@@ -140,10 +155,15 @@
       "version": 1,
       "status": "approved",
       "source": "saved_profile",
+      "method": "saved_profile",
       "collectedBy": {
         "staffId": null,
+        "userId": null,
         "name": "Sanjay Rao",
-        "role": "customer"
+        "role": "customer",
+        "employerType": null,
+        "employerId": null,
+        "partnerName": null
       },
       "savedProfileId": null,
       "unit": "in",
@@ -181,10 +201,15 @@
       "version": 1,
       "status": "approved",
       "source": "saved_profile",
+      "method": "saved_profile",
       "collectedBy": {
         "staffId": null,
+        "userId": null,
         "name": "Meera Iyer",
-        "role": "customer"
+        "role": "customer",
+        "employerType": null,
+        "employerId": null,
+        "partnerName": null
       },
       "savedProfileId": null,
       "unit": "in",
@@ -221,10 +246,15 @@
       "version": 1,
       "status": "approved",
       "source": "saved_profile",
+      "method": "saved_profile",
       "collectedBy": {
         "staffId": null,
+        "userId": null,
         "name": "Farhan Ali",
-        "role": "customer"
+        "role": "customer",
+        "employerType": null,
+        "employerId": null,
+        "partnerName": null
       },
       "savedProfileId": null,
       "unit": "in",
@@ -261,10 +291,15 @@
       "version": 1,
       "status": "approved",
       "source": "saved_profile",
+      "method": "saved_profile",
       "collectedBy": {
         "staffId": null,
+        "userId": null,
         "name": "Deepak Nair",
-        "role": "customer"
+        "role": "customer",
+        "employerType": null,
+        "employerId": null,
+        "partnerName": null
       },
       "savedProfileId": null,
       "unit": "in",
@@ -302,10 +337,15 @@
       "version": 1,
       "status": "approved",
       "source": "saved_profile",
+      "method": "saved_profile",
       "collectedBy": {
         "staffId": null,
+        "userId": null,
         "name": "Ravi Shankar",
-        "role": "customer"
+        "role": "customer",
+        "employerType": null,
+        "employerId": null,
+        "partnerName": null
       },
       "savedProfileId": null,
       "unit": "in",

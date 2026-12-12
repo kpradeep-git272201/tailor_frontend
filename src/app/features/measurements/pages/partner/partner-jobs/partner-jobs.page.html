@@ -1,0 +1,112 @@
+<ion-content [fullscreen]="true" class="page-ion-content">
+  <div class="page-viewport">
+    <header class="page-topbar">
+      <button type="button" class="back-btn" (click)="onBack()" aria-label="Go back"><app-icon name="back" [size]="22" /></button>
+      <h1 class="topbar-title">Measurement Jobs</h1>
+    </header>
+
+    <nav class="staff-tabs" role="tablist" aria-label="Jobs">
+      @for (g of groups; track g.id) {
+        <button type="button" role="tab" class="staff-tab" [class.active]="tab() === g.id" [attr.aria-selected]="tab() === g.id" [attr.data-tab]="g.id" (click)="onTab(g.id)">
+          {{ g.label }} @if (state().status === 'ready') { <span class="tab-count">{{ counts()[g.id] }}</span> }
+        </button>
+      }
+    </nav>
+
+    @if (message(); as m) {
+      <p class="notice pj-message" [class.error]="m.error" [attr.role]="m.error ? 'alert' : 'status'">{{ m.text }}</p>
+    }
+
+    @switch (state().status) {
+      @case ('loading') {
+        <p class="loading" role="status"><span class="spinner" aria-hidden="true"></span> Loading jobs…</p>
+      }
+      @case ('error') {
+        <section class="state-block" role="alert">
+          <span class="state-icon"><app-icon name="alert" [size]="26" /></span>
+          <h2>Couldn't load your jobs</h2>
+          <p>{{ $any(state()).message }}</p>
+          <button type="button" class="btn-primary retry-btn" (click)="onRetry()">Try again</button>
+        </section>
+      }
+      @case ('ready') {
+        <section class="staff-list">
+          @for (j of visible(); track j.request.id) {
+            <article class="staff-card pj-card" [attr.data-request]="j.request.id">
+              <span class="sc-head">
+                <strong>Order {{ j.request.orderNumber }}</strong>
+                <span class="status-pill tone-{{ statusInfo(j).tone }} pj-status">{{ statusInfo(j).label }}</span>
+              </span>
+              <span class="sc-line"><app-icon name="scissors" [size]="14" /> {{ j.request.tailorName }}{{ j.request.purpose === 'correction' ? ' · re-measurement' : '' }}</span>
+              <span class="sc-line muted"><app-icon name="pin" [size]="14" /> {{ j.request.area }} · {{ j.totalItems }} {{ j.totalItems === 1 ? 'article' : 'articles' }} · due {{ j.request.dueDate | date: 'd MMM' }}</span>
+              @if (j.request.preferredVisitAt) {
+                <span class="sc-line muted"><app-icon name="calendar" [size]="14" /> Preferred visit {{ j.request.preferredVisitAt | date: 'EEE d MMM, h:mm a' }}</span>
+              }
+              @if (j.request.note) { <span class="pj-note">“{{ j.request.note }}”</span> }
+              @if (j.request.status === 'declined') { <span class="sc-fix">Declined: {{ j.request.declineReason }}</span> }
+
+              @if (j.assignment; as a) {
+                <span class="pj-staff">
+                  <app-icon name="user" [size]="14" /> {{ a.staffName }}
+                  @if (visit(j); as v) { · {{ v.scheduledAt | date: 'EEE d MMM, h:mm a' }} ({{ v.status === 'in_progress' ? 'in progress' : v.status }}) } @else { · visit not scheduled }
+                </span>
+                <span class="sc-line muted">{{ j.submittedItems }}/{{ j.totalItems }} submitted</span>
+              }
+
+              @if (j.request.status === 'requested') {
+                <span class="pj-actions">
+                  <button type="button" class="btn-secondary decline-request-btn" [disabled]="busy()" (click)="onOpenDecline(j)">Decline</button>
+                  <button type="button" class="btn-primary accept-request-btn" [disabled]="busy()" (click)="accepting.set(j)">Accept</button>
+                </span>
+              } @else if (j.request.status === 'accepted') {
+                <span class="pj-actions">
+                  <button type="button" class="btn-primary assign-partner-staff-btn" [disabled]="busy()" (click)="onOpenAssign(j)">
+                    {{ j.assignment ? 'Change staff / visit' : 'Assign staff' }}
+                  </button>
+                </span>
+              }
+            </article>
+          } @empty {
+            <p class="t-empty">
+              {{ tab() === 'incoming' ? 'No new requests. Tailors’ requests show here.' : tab() === 'assigned' ? 'No jobs in progress.' : tab() === 'completed' ? 'No completed jobs yet.' : 'No requests yet.' }}
+            </p>
+          }
+        </section>
+      }
+    }
+  </div>
+</ion-content>
+
+@if (accepting(); as j) {
+  <app-confirm-dialog title="Accept this request?" confirmLabel="Accept"
+    [message]="'You agree to take the measurements of order ' + j.request.orderNumber + ' for ' + j.request.tailorName + '. Assign one of your staff next.'"
+    (confirmed)="onConfirmAccept()" (cancelled)="accepting.set(null)" />
+}
+
+@if (declining(); as j) {
+  <div class="t-sheet-backdrop" (click)="declining.set(null)"></div>
+  <form class="t-sheet decline-sheet" novalidate role="dialog" aria-modal="true" aria-labelledby="decline-title" (submit)="$event.preventDefault(); onSendDecline()">
+    <h2 id="decline-title">Decline request</h2>
+    <p class="t-sheet-sub">Order {{ j.request.orderNumber }} · {{ j.request.tailorName }} sees your reason.</p>
+    <label class="field">
+      <span class="field-label">Reason</span>
+      <textarea rows="3" class="decline-reason" [maxLength]="noteMax" [value]="reason()" [attr.aria-invalid]="!!declineError()"
+        (input)="reason.set($any($event.target).value)" placeholder="e.g. No staff available in this area this week"></textarea>
+      @if (declineError(); as e) { <p class="field-error">{{ e }}</p> }
+    </label>
+    @if (sheetError()?.message && !declineError()) { <p class="notice error" role="alert">{{ sheetError()!.message }}</p> }
+    <div class="sheet-actions">
+      <button type="button" class="btn-secondary" [disabled]="busy()" (click)="declining.set(null)">Cancel</button>
+      <button type="submit" class="btn-primary send-decline-btn" [disabled]="busy()">{{ busy() ? 'Please wait…' : 'Decline' }}</button>
+    </div>
+  </form>
+}
+
+@if (assigning(); as j) {
+  <app-visit-sheet mode="assign" staffLabel="Your staff" [dueDate]="j.request.dueDate" [staff]="staff()" [currentStaffId]="j.assignment?.staffId ?? null"
+    [currentVisit]="visit(j)" [busy]="busy()" [serverError]="sheetError()?.message ?? null" [serverFieldErrors]="sheetError()?.fieldErrors ?? {}"
+    (submitted)="onAssign($event)" (cancelled)="assigning.set(null)" />
+  @if (!staff().length) {
+    <p class="notice warn pj-no-staff">Add active staff in <button type="button" class="link-btn" (click)="assigning.set(null); onManageStaff()">Staff Management</button> first.</p>
+  }
+}

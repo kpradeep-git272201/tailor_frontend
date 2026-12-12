@@ -30,18 +30,27 @@ import { MockDataService } from '../../../core/mock/mock-data.service';
 import { OrderService } from '../../orders/services/order.service';
 import { toMinorUnits } from '../../../shared/utils/money.utils';
 import { toLocalDateString } from '../../../shared/utils/date.utils';
-import { MockMeasurementStore, MeasurementSnapshot } from '../../measurements/data/mock-measurement.store';
+import { MeasurementActor, MockMeasurementStore, MeasurementSnapshot } from '../../measurements/data/mock-measurement.store';
 import {
   AssignStaffRequest,
   MeasurementAssignmentDto,
   MeasurementStaffDto,
   OrderWorkflowDto,
+  PartnerCompanyDto,
+  PartnerRequestDto,
+  PartnerRequestInput,
+  SaveMeasurementsRequest,
   ScheduleVisitRequest,
+  StaffAssignmentDto,
 } from '../../measurements/models/measurement-workflow.models';
-import { NOTE_MAX, visitErrors, withVisit } from '../../measurements/utils/measurement-workflow.utils';
+import { NOTE_MAX, openVisit, versionsOf, visitErrors, withVisit } from '../../measurements/utils/measurement-workflow.utils';
+import { noteErrors, staffAvailability } from '../../measurements/utils/staff-management.utils';
+import { newUuid } from '../../../shared/utils/id.utils';
 import {
   CUSTOMER_STATUS_FOR,
   acceptanceIssue,
+  alterationErrors,
+  measurementStage,
   TAILOR_STATUS_INFO,
   TRIAL_STATUSES,
   availabilityErrors,
@@ -63,6 +72,7 @@ const DEFAULT_HOURS = { start: '10:00', end: '19:00' };
 
 interface Ctx {
   account: TailorAccountDto;
+  session: AuthSession;
   now: Date;
 }
 
@@ -174,7 +184,7 @@ export class MockTailorApi implements TailorApi {
       this.guard((ctx) =>
         this.mock.with(this.orders(ctx), (orders) => {
           const statuses = query.status?.length ? new Set(query.status) : null;
-          const list = orders.filter((o) => !statuses || statuses.has(o.status));
+          const list = orders.filter((o) => (!statuses || statuses.has(o.status)) && (!query.measurement || measurementStage(o) === query.measurement));
           const sort = query.sort ?? '-requested_at';
           list.sort((a, b) =>
             sort === 'due_date'
@@ -203,6 +213,7 @@ export class MockTailorApi implements TailorApi {
           if (issue) return this.mock.error(409, issue);
           const at = ctx.now.toISOString();
           const saved = this.save({ ...order, ...this.event(order, 'accepted', at, 'Accepted by the tailor'), acceptedAt: at });
+          this.store.notify('order_accepted', saved, this.store.customerRecipients(saved), null, at);
           return this.mock.ok(this.store.decorate(saved, snap), 'Order accepted. Arrange the measurements next.');
         })
       )
@@ -234,13 +245,22 @@ export class MockTailorApi implements TailorApi {
           return this.mock.error(409, `This order is "${TAILOR_STATUS_INFO[order.status].label}" and cannot be moved to "${TAILOR_STATUS_INFO[request.status].label}".`);
         }
         if ((request.note ?? '').length > 300) return this.mock.invalid([{ field: 'note', message: 'Use up to 300 characters' }]);
+        // The central stitching eligibility rule (the backend enforces the same).
         if (request.status === 'in_progress' && !order.measurement.canStartStitching) {
           return this.mock.error(409, 'Stitching can start once the customer has approved the measurements of every item.');
         }
+        let alteration = order.alteration ?? null;
+        if (request.status === 'alteration_required') {
+          const errors = alterationErrors(request.alteration, toLocalDateString(ctx.now));
+          if (errors.length) return this.mock.invalid(errors);
+          alteration = { details: request.alteration!.details.trim(), readyBy: request.alteration!.readyBy, recordedAt: ctx.now.toISOString() };
+        }
         const at = ctx.now.toISOString();
+        const note = request.status === 'alteration_required' ? alteration!.details : request.note?.trim() || null;
         const saved = this.save({
           ...order,
-          ...this.event(order, request.status, at, request.note?.trim() || null),
+          ...this.event(order, request.status, at, note),
+          alteration,
           deliveredAt: request.status === 'delivered' ? at : order.deliveredAt,
         });
         if (request.status === 'delivered') this.recordEarning(saved, ctx);
@@ -273,9 +293,20 @@ export class MockTailorApi implements TailorApi {
     return this.mock.sendData(() =>
       this.guard((ctx) =>
         this.mock.with(this.store.snapshot(), (snap) =>
-          this.mock.ok(snap.staff.filter((s) => s.tailorId === ctx.account.tailorId && s.isActive).sort((a, b) => a.name.localeCompare(b.name)))
+          this.mock.ok(
+            snap.staff
+              .filter((s) => isTailorStaff(s, ctx.account.tailorId) && s.isActive)
+              .map((s) => ({ ...s, availability: staffAvailability(s.id, snap.assignments, ctx.now) }))
+              .sort((a, b) => a.name.localeCompare(b.name))
+          )
         )
       )
+    );
+  }
+
+  public listPartners(): Observable<PartnerCompanyDto[]> {
+    return this.mock.sendData(() =>
+      this.guard(() => this.mock.with(this.store.snapshot(), (snap) => this.mock.ok(snap.partners.filter((p) => p.isActive).sort((a, b) => a.name.localeCompare(b.name)))))
     );
   }
 
@@ -287,38 +318,55 @@ export class MockTailorApi implements TailorApi {
     );
   }
 
-  /** Assigns (or reassigns) the staff member who takes the measurements, optionally with the first visit. */
+  /**
+   * Assigns (or reassigns) who takes the measurements, optionally with the first visit:
+   * one of the tailor's active staff, or the tailor (`staffId` null). 409 while a partner
+   * request is waiting, or a re-measurement request is not accepted yet.
+   */
   public assignMeasurementStaff(id: string, request: AssignStaffRequest): Observable<OrderWorkflowDto> {
     return this.mock.sendData(() =>
       this.withOrder(id, (order, ctx) =>
         this.mock.with(combineLatest([this.store.snapshot(), this.lookups()]), ([snap, lookups]) => {
           const blocked = this.measuringBlocked(order, snap, lookups);
           if (blocked) return blocked;
-          const staff = snap.staff.find((s) => s.id === request.staffId && s.tailorId === ctx.account.tailorId && s.isActive);
-          const errors = staff ? [] : [{ field: 'staffId', message: 'Choose a staff member' }];
+          if (this.store.pendingPartnerRequest(snap, order.id)) return this.mock.error(409, 'A measurement company has not answered your request yet. Cancel it first.');
+          if (this.store.unacceptedRemeasurement(snap, order.id)) return this.mock.error(409, 'Accept the customer’s re-measurement request first.');
+          const self = request.staffId === null;
+          const staff = self ? null : snap.staff.find((s) => s.id === request.staffId && isTailorStaff(s, ctx.account.tailorId) && s.isActive);
+          const errors = self || staff ? [] : [{ field: 'staffId', message: 'Choose a staff member' }];
           if (request.visitAt) errors.push(...visitErrors(request.visitAt, ctx.now, order.dueDate, request.note));
           else if ((request.note ?? '').length > NOTE_MAX) errors.push({ field: 'note', message: `Use up to ${NOTE_MAX} characters` });
-          if (errors.length || !staff) return this.mock.invalid(errors);
+          if (errors.length) return this.mock.invalid(errors);
           const at = ctx.now.toISOString();
+          const collector = staff
+            ? { method: 'tailor_staff' as const, staffId: staff.id, staffName: staff.name, staffPhone: staff.phoneNumber, collectorUserId: staff.userId }
+            : { method: 'tailor_self' as const, staffId: null, staffName: ctx.session.user.name, staffPhone: `${ctx.session.user.countryCode}${ctx.session.user.mobileNumber}`, collectorUserId: ctx.session.user.id };
           const current = this.store.assignmentOf(snap, order.id);
-          let assignment: MeasurementAssignmentDto = current
+          // A partner's job is replaced by a new job of the tailor's own.
+          const reuse = current && current.method !== 'partner' ? current : null;
+          if (current && !reuse) this.store.saveAssignment({ ...current, status: 'cancelled', updatedAt: at });
+          let assignment: MeasurementAssignmentDto = reuse
             ? {
-                ...current,
-                staffId: staff.id,
-                staffName: staff.name,
-                staffPhone: staff.phoneNumber,
-                assignedAt: current.staffId === staff.id ? current.assignedAt : at,
+                ...reuse,
+                ...collector,
+                assignedAt: reuse.staffId === collector.staffId && reuse.method === collector.method ? reuse.assignedAt : at,
+                instructions: request.note?.trim() || reuse.instructions,
+                status: reuse.status === 'completed' ? 'assigned' : reuse.status,
                 updatedAt: at,
               }
             : {
-                id: `masg_${order.id.replace(/^tord_/, '')}`,
+                id: `masg_${order.id.replace(/^tord_/, '')}${current ? `_${snap.assignments.filter((a) => a.tailorOrderId === order.id).length + 1}` : ''}`,
                 tailorOrderId: order.id,
                 orderId: order.orderId,
                 orderNumber: order.orderNumber,
                 tailorId: order.tailorId,
-                staffId: staff.id,
-                staffName: staff.name,
-                staffPhone: staff.phoneNumber,
+                ...collector,
+                employerType: 'tailor',
+                employerId: ctx.account.tailorId,
+                partnerCompanyId: null,
+                partnerName: null,
+                partnerRequestId: null,
+                instructions: request.note?.trim() || null,
                 status: 'assigned',
                 visits: [],
                 assignedAt: at,
@@ -327,13 +375,17 @@ export class MockTailorApi implements TailorApi {
               };
           if (request.visitAt) assignment = withVisit(assignment, snap.records, request.visitAt, request.note, 'tailor', at);
           this.store.saveAssignment(assignment);
-          return this.workflowAfterWrite(order, lookups, `${staff.name} will take the measurements.`);
+          const actor = this.actor(ctx);
+          this.store.log(order.id, null, 'collector_assigned', actor, assignment.staffName, at);
+          this.store.notify('job_assigned', order, this.store.collectorRecipients(assignment), assignment.staffName, at);
+          if (request.visitAt) this.store.visitScheduled(snap, order, assignment, actor, at);
+          return this.workflowAfterWrite(order, lookups, self ? 'You will take the measurements yourself.' : `${staff!.name} will take the measurements.`);
         })
       )
     );
   }
 
-  /** Schedules (or reschedules) the visit of the assigned staff member. */
+  /** Schedules (or reschedules) the visit of the tailor's own job (a partner schedules its own visits). */
   public scheduleMeasurementVisit(id: string, request: ScheduleVisitRequest): Observable<OrderWorkflowDto> {
     return this.mock.sendData(() =>
       this.withOrder(id, (order, ctx) =>
@@ -342,13 +394,176 @@ export class MockTailorApi implements TailorApi {
           if (blocked) return blocked;
           const assignment = this.store.assignmentOf(snap, order.id);
           if (!assignment) return this.mock.error(409, 'Assign a staff member before scheduling the visit.');
+          if (assignment.method === 'partner') return this.mock.error(409, 'The measurement company schedules this visit.');
+          if (this.store.unacceptedRemeasurement(snap, order.id)) return this.mock.error(409, 'Accept the customer’s re-measurement request first.');
           const errors = visitErrors(request.scheduledAt, ctx.now, order.dueDate, request.note);
           if (errors.length) return this.mock.invalid(errors);
-          this.store.saveAssignment(withVisit(assignment, snap.records, request.scheduledAt, request.note, 'tailor', ctx.now.toISOString()));
+          const at = ctx.now.toISOString();
+          const next = this.store.saveAssignment(withVisit(assignment, snap.records, request.scheduledAt, request.note, 'tailor', at));
+          this.store.visitScheduled(snap, order, next, this.actor(ctx), at);
           return this.workflowAfterWrite(order, lookups, 'Measurement visit scheduled.');
         })
       )
     );
+  }
+
+  /** Asks a partner company to take the measurements. The tailor stays responsible for the order. */
+  public requestPartnerMeasurement(id: string, request: PartnerRequestInput): Observable<OrderWorkflowDto> {
+    return this.mock.sendData(() =>
+      this.withOrder(id, (order, ctx) =>
+        this.mock.with(combineLatest([this.store.snapshot(), this.lookups()]), ([snap, lookups]) => {
+          const blocked = this.measuringBlocked(order, snap, lookups);
+          if (blocked) return blocked;
+          if (this.store.pendingPartnerRequest(snap, order.id)) return this.mock.error(409, 'A request to a measurement company is already waiting for an answer.');
+          if (this.store.unacceptedRemeasurement(snap, order.id)) return this.mock.error(409, 'Accept the customer’s re-measurement request first.');
+          const current = this.store.assignmentOf(snap, order.id);
+          if (current && (current.status === 'in_progress' || openVisit(current)?.status === 'in_progress')) return this.mock.error(409, 'The current visit is in progress.');
+          const partner = snap.partners.find((p) => p.id === request.partnerCompanyId && p.isActive);
+          const errors = partner ? [] : [{ field: 'partnerCompanyId', message: 'Choose a measurement company' }];
+          if (request.preferredVisitAt) errors.push(...visitErrors(request.preferredVisitAt, ctx.now, order.dueDate, null).map((e) => ({ ...e, field: 'preferredVisitAt' })));
+          errors.push(...noteErrors(request.note));
+          if (errors.length || !partner) return this.mock.invalid(errors);
+          const at = ctx.now.toISOString();
+          const correction = order.items.some((i) => versionsOf(snap.records, order.id, i.id).versions.at(-1)?.status === 'correction_requested');
+          const pr: PartnerRequestDto = {
+            id: `preq_${newUuid()}`,
+            tailorOrderId: order.id,
+            orderId: order.orderId,
+            orderNumber: order.orderNumber,
+            tailorId: order.tailorId,
+            tailorName: this.store.tailorName(snap, order.tailorId),
+            partnerCompanyId: partner.id,
+            partnerName: partner.name,
+            purpose: correction ? 'correction' : 'initial',
+            status: 'requested',
+            note: request.note?.trim() || null,
+            preferredVisitAt: request.preferredVisitAt ? new Date(request.preferredVisitAt).toISOString() : null,
+            declineReason: null,
+            assignmentId: null,
+            area: order.deliveryAddress.city,
+            itemCount: order.items.length,
+            dueDate: order.dueDate,
+            requestedAt: at,
+            respondedAt: null,
+            createdAt: at,
+            updatedAt: at,
+          };
+          this.store.savePartnerRequest(pr);
+          this.store.log(order.id, null, 'partner_requested', this.actor(ctx), partner.name, at);
+          this.store.notify('partner_request_received', order, [{ userId: partner.adminUserId, role: 'partner' }], pr.tailorName, at);
+          return this.workflowAfterWrite(order, lookups, `Request sent to ${partner.name}.`);
+        })
+      )
+    );
+  }
+
+  public cancelPartnerRequest(id: string): Observable<OrderWorkflowDto> {
+    return this.mock.sendData(() =>
+      this.withOrder(id, (order, ctx) =>
+        this.mock.with(combineLatest([this.store.snapshot(), this.lookups()]), ([snap, lookups]) => {
+          const pr = this.store.pendingPartnerRequest(snap, order.id);
+          if (!pr) return this.mock.error(409, 'There is no request waiting for an answer.');
+          const at = ctx.now.toISOString();
+          this.store.savePartnerRequest({ ...pr, status: 'cancelled', updatedAt: at });
+          this.store.log(order.id, null, 'partner_cancelled', this.actor(ctx), pr.partnerName, at);
+          return this.workflowAfterWrite(order, lookups, 'Request cancelled.');
+        })
+      )
+    );
+  }
+
+  /** Accepts the customer's re-measurement request; new measurements can then be arranged. */
+  public acceptRemeasurement(id: string, requestId: string): Observable<OrderWorkflowDto> {
+    return this.mock.sendData(() =>
+      this.withOrder(id, (order, ctx) =>
+        this.mock.with(combineLatest([this.store.snapshot(), this.lookups()]), ([snap, lookups]) => {
+          const rq = snap.remeasurements.find((r) => r.id === requestId && r.tailorOrderId === order.id);
+          if (!rq) return this.mock.error(404, 'This re-measurement request was not found.');
+          if (rq.status !== 'requested') return this.mock.error(409, 'This re-measurement request was already handled.');
+          if (order.status !== 'accepted') return this.mock.error(409, 'Measurements can no longer be changed for this order.');
+          const at = ctx.now.toISOString();
+          this.store.saveRemeasurement({ ...rq, status: 'accepted', acceptedAt: at, updatedAt: at });
+          // The job is open again for the new visit.
+          const job = this.store.assignmentOf(snap, order.id);
+          if (job?.status === 'completed') this.store.saveAssignment({ ...job, status: 'assigned', updatedAt: at });
+          this.store.log(order.id, rq.orderItemId, 'remeasurement_accepted', this.actor(ctx), rq.kind === 'reschedule' ? 'Reschedule' : null, at);
+          this.store.notify(rq.kind === 'reschedule' ? 'reschedule_accepted' : 'remeasurement_accepted', order, this.store.customerRecipients(order), rq.articleName, at);
+          return this.workflowAfterWrite(order, lookups, rq.kind === 'reschedule' ? 'Reschedule accepted. Schedule the new visit (same or another staff member).' : 'Re-measurement accepted. Arrange the new measurements.');
+        })
+      )
+    );
+  }
+
+  /** The tailor's own measurement job (self measurement), as staff see a job. */
+  public getSelfMeasurementJob(id: string): Observable<StaffAssignmentDto> {
+    return this.mock.sendData(() =>
+      this.withOrder(id, (order) =>
+        this.mock.with(combineLatest([this.store.snapshot(), this.lookups()]), ([snap, lookups]) => {
+          const job = this.store.assignmentOf(snap, order.id);
+          if (!job || job.method !== 'tailor_self') return this.mock.error(409, 'Choose to take the measurements yourself first.');
+          return this.mock.ok(this.selfView(order, job, snap, lookups));
+        })
+      )
+    );
+  }
+
+  public saveSelfDraft(id: string, itemId: string, request: SaveMeasurementsRequest): Observable<StaffAssignmentDto> {
+    return this.writeSelf(id, itemId, request, false);
+  }
+
+  public submitSelfMeasurements(id: string, itemId: string, request: SaveMeasurementsRequest): Observable<StaffAssignmentDto> {
+    return this.writeSelf(id, itemId, request, true);
+  }
+
+  private writeSelf(id: string, itemId: string, request: SaveMeasurementsRequest, submit: boolean): Observable<StaffAssignmentDto> {
+    return this.mock.sendData(() =>
+      this.withOrder(id, (order, ctx) =>
+        this.mock.with(combineLatest([this.store.snapshot(), this.lookups()]), ([snap, lookups]) => {
+          const job = this.store.assignmentOf(snap, order.id);
+          if (!job || job.method !== 'tailor_self') return this.mock.error(409, 'Choose to take the measurements yourself first.');
+          const result = this.store.writeRecord({
+            snap,
+            order,
+            assignment: job,
+            itemId,
+            request,
+            submit,
+            collectedBy: {
+              staffId: null,
+              userId: ctx.session.user.id,
+              name: this.store.tailorName(snap, order.tailorId),
+              role: 'tailor',
+              employerType: 'tailor',
+              employerId: ctx.account.tailorId,
+              partnerName: null,
+            },
+            actor: this.actor(ctx),
+            now: ctx.now,
+          });
+          if (!result.ok) return result.fields ? this.mock.invalid(result.fields) : this.mock.error(result.status, result.message);
+          return this.store.snapshot().pipe(
+            map((next) => this.mock.ok(this.selfView(order, this.store.assignmentOf(next, order.id) ?? job, next, lookups), result.message))
+          );
+        })
+      )
+    );
+  }
+
+  private selfView(order: TailorOrderDto, job: MeasurementAssignmentDto, snap: MeasurementSnapshot, lookups: TailorLookupsDto): StaffAssignmentDto {
+    const w = this.store.workflow(order, snap, lookups, true);
+    return {
+      assignment: job,
+      tailorName: this.store.tailorName(snap, order.tailorId),
+      customer: { name: order.customer.name, phoneNumber: order.customer.phoneNumber },
+      address: order.deliveryAddress,
+      dueDate: order.dueDate,
+      orderStatus: order.status,
+      items: w.items,
+    };
+  }
+
+  private actor(ctx: Ctx): MeasurementActor {
+    return { userId: ctx.session.user.id, role: 'tailor', name: ctx.session.user.name };
   }
 
   /* ------------------------------------------------------------- Earnings */
@@ -429,7 +644,7 @@ export class MockTailorApi implements TailorApi {
     if (!(session.user.roles ?? ['customer']).includes('tailor')) return this.mock.error(403, 'This account is not registered as a tailor.');
     if (session.activeRole !== 'tailor') return this.mock.error(403, 'Switch to the tailor role to use the tailor app.');
     return this.mock.with(this.mock.fixture<TailorAccountDto>('tailor/me.json'), (account) =>
-      account.userId === session.user.id ? handler({ account, now: new Date() }) : this.mock.error(403, 'No tailor account is linked to this user.')
+      account.userId === session.user.id ? handler({ account, session, now: new Date() }) : this.mock.error(403, 'No tailor account is linked to this user.')
     );
   }
 
@@ -605,7 +820,7 @@ export class MockTailorApi implements TailorApi {
       const status = customerStatusFromParts(parts);
       const last = order.statusHistory[order.statusHistory.length - 1];
       if (status && CUSTOMER_STATUS_FOR[order.status] === status) {
-        this.orderService.recordFulfilmentStatus(local.id, status, order.status === 'trial_scheduled' ? last.note : null);
+        this.orderService.recordFulfilmentStatus(local.id, status, order.status === 'trial_scheduled' || order.status === 'alteration_required' ? last.note : null);
       } else if (status) {
         this.orderService.recordFulfilmentStatus(local.id, status, null);
       }
@@ -666,6 +881,11 @@ export class MockTailorApi implements TailorApi {
       })
     );
   }
+}
+
+/** The tailor's own measurement staff (not a partner's). */
+function isTailorStaff(s: MeasurementStaffDto, tailorId: string): boolean {
+  return s.employerType === 'tailor' && s.employerId === tailorId;
 }
 
 /** Id of the tailor's part of an order placed on this device. */

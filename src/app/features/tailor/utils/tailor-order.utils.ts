@@ -7,6 +7,7 @@ import {
   ScheduleTrialRequest,
   TailorAvailabilityDto,
   TailorLookupsDto,
+  TailorMeasurementFilter,
   TailorNotificationDto,
   TailorOrderDto,
   TailorOrderStatus,
@@ -28,54 +29,98 @@ export const TAILOR_STATUS_INFO: Record<TailorOrderStatus, { label: string; tone
   rejected: { label: 'Declined', tone: 'danger' },
   expired: { label: 'Expired', tone: 'danger' },
   in_progress: { label: 'Stitching', tone: 'progress' },
-  trial_scheduled: { label: 'Trial scheduled', tone: 'progress' },
-  ready: { label: 'Ready', tone: 'success' },
+  stitching_completed: { label: 'Stitching completed', tone: 'progress' },
+  trial_scheduled: { label: 'Trial pending', tone: 'progress' },
+  trial_completed: { label: 'Trial completed', tone: 'success' },
+  alteration_required: { label: 'Alteration required', tone: 'warning' },
+  ready: { label: 'Ready for delivery', tone: 'success' },
   out_for_delivery: { label: 'Out for delivery', tone: 'progress' },
   delivered: { label: 'Delivered', tone: 'success' },
   cancelled: { label: 'Cancelled', tone: 'danger' },
 };
 
 /** Tabs of My Orders (tailor). */
-export type TailorOrderGroup = 'new' | 'measurements' | 'active' | 'completed' | 'closed';
+export type TailorOrderGroup = 'new' | 'measurements' | 'stitching' | 'trial' | 'ready' | 'completed' | 'closed';
 export const TAILOR_ORDER_GROUPS: Record<TailorOrderGroup, { label: string; statuses: TailorOrderStatus[]; empty: string }> = {
   new: { label: 'New Requests', statuses: ['requested'], empty: 'No new order requests right now.' },
   measurements: {
-    label: 'Measurements',
+    label: 'Accepted',
     statuses: ['accepted'],
     empty: 'Accepted orders waiting for measurements show here.',
   },
-  active: {
-    label: 'Active',
-    statuses: ['in_progress', 'trial_scheduled', 'ready', 'out_for_delivery'],
+  stitching: {
+    label: 'Stitching',
+    statuses: ['in_progress', 'stitching_completed'],
     empty: 'No orders in stitching. Orders move here once stitching starts.',
   },
+  trial: {
+    label: 'Trial',
+    statuses: ['trial_scheduled', 'trial_completed', 'alteration_required'],
+    empty: 'Orders with a trial or an alteration show here.',
+  },
+  ready: { label: 'Ready for Delivery', statuses: ['ready', 'out_for_delivery'], empty: 'Orders ready for delivery show here.' },
   completed: { label: 'Completed', statuses: ['delivered'], empty: 'Delivered orders will show here.' },
   closed: { label: 'Closed', statuses: ['rejected', 'expired', 'cancelled'], empty: 'Declined and cancelled orders show here.' },
 };
 
 /** Accepted and not yet delivered (measurements or stitching). */
-export const ACTIVE_STATUSES: TailorOrderStatus[] = [...TAILOR_ORDER_GROUPS.measurements.statuses, ...TAILOR_ORDER_GROUPS.active.statuses];
-/** Stitching work still to do. */
-export const WORK_STATUSES: TailorOrderStatus[] = ['accepted', 'in_progress', 'trial_scheduled'];
+export const ACTIVE_STATUSES: TailorOrderStatus[] = [
+  ...TAILOR_ORDER_GROUPS.measurements.statuses,
+  ...TAILOR_ORDER_GROUPS.stitching.statuses,
+  ...TAILOR_ORDER_GROUPS.trial.statuses,
+  ...TAILOR_ORDER_GROUPS.ready.statuses,
+];
+/** Stitching work still to do (stitching, trials and alterations). */
+export const WORK_STATUSES: TailorOrderStatus[] = ['accepted', 'in_progress', 'stitching_completed', 'trial_scheduled', 'trial_completed', 'alteration_required'];
 
-/** The progress steps a tailor can report from each status. */
+/**
+ * The progress steps a tailor can report from each status (the server enforces the same):
+ * stitching → stitching completed → (trial pending → trial completed | alteration required
+ * → trial pending …) → ready for delivery → (out for delivery) → delivered. A trial is
+ * scheduled with scheduleTrial (status trial_scheduled) from TRIAL_STATUSES.
+ */
 export const PROGRESS_TRANSITIONS: Partial<Record<TailorOrderStatus, TailorProgressStatus[]>> = {
   accepted: ['in_progress'],
-  in_progress: ['ready'],
-  trial_scheduled: ['ready'],
-  ready: ['out_for_delivery'],
+  in_progress: ['stitching_completed'],
+  stitching_completed: ['ready'],
+  trial_scheduled: ['trial_completed', 'alteration_required'],
+  alteration_required: ['ready'],
+  trial_completed: ['ready'],
+  ready: ['out_for_delivery', 'delivered'],
   out_for_delivery: ['delivered'],
 };
 
 export const PROGRESS_LABEL: Record<TailorProgressStatus, string> = {
   in_progress: 'Start stitching',
-  ready: 'Mark as ready',
+  stitching_completed: 'Complete stitching',
+  trial_completed: 'Trial completed',
+  alteration_required: 'Alteration required',
+  ready: 'Ready for delivery',
   out_for_delivery: 'Out for delivery',
   delivered: 'Mark as delivered',
 };
 
-/** Statuses from which a trial can be (re)scheduled. */
-export const TRIAL_STATUSES: TailorOrderStatus[] = ['in_progress', 'trial_scheduled'];
+/** Statuses from which a trial can be (re)scheduled: after stitching, or after an alteration. */
+export const TRIAL_STATUSES: TailorOrderStatus[] = ['stitching_completed', 'trial_scheduled', 'alteration_required'];
+
+export const ALTERATION_DETAILS_MIN = 5;
+export const ALTERATION_MAX_DAYS = 14;
+
+/** Problems with an alteration request: details and a ready-by date within the next ALTERATION_MAX_DAYS days. */
+export function alterationErrors(input: { details: string; readyBy: string } | null | undefined, today: string): ApiFieldError[] {
+  const errors: ApiFieldError[] = [];
+  const details = (input?.details ?? '').trim();
+  if (details.length < ALTERATION_DETAILS_MIN) errors.push({ field: 'details', message: 'Describe what needs to be altered' });
+  else if (details.length > 300) errors.push({ field: 'details', message: 'Use up to 300 characters' });
+  const readyBy = input?.readyBy ?? '';
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(readyBy)) errors.push({ field: 'readyBy', message: 'Choose when the alteration will be ready' });
+  else {
+    const d = daysUntil(readyBy, today);
+    if (d < 0) errors.push({ field: 'readyBy', message: 'Choose today or a later date' });
+    else if (d > ALTERATION_MAX_DAYS) errors.push({ field: 'readyBy', message: `Choose a date within ${ALTERATION_MAX_DAYS} days` });
+  }
+  return errors;
+}
 
 export function canReportProgress(from: TailorOrderStatus, to: TailorProgressStatus): boolean {
   return PROGRESS_TRANSITIONS[from]?.includes(to) ?? false;
@@ -85,7 +130,10 @@ export function canReportProgress(from: TailorOrderStatus, to: TailorProgressSta
 export const CUSTOMER_STATUS_FOR: Partial<Record<TailorOrderStatus, OrderStatus>> = {
   accepted: 'processing',
   in_progress: 'stitching',
+  stitching_completed: 'stitched',
   trial_scheduled: 'trial',
+  alteration_required: 'alteration',
+  trial_completed: 'trial_completed',
   ready: 'ready',
   out_for_delivery: 'out_for_delivery',
   delivered: 'delivered',
@@ -96,10 +144,13 @@ export const CUSTOMER_STAGE_RANK: Partial<Record<OrderStatus, number>> = {
   confirmed: 0,
   processing: 1,
   stitching: 2,
-  trial: 3,
-  ready: 4,
-  out_for_delivery: 5,
-  delivered: 6,
+  stitched: 3,
+  trial: 4,
+  alteration: 5,
+  trial_completed: 6,
+  ready: 7,
+  out_for_delivery: 8,
+  delivered: 9,
 };
 
 /**
@@ -115,6 +166,20 @@ export function customerStatusFromParts(statuses: readonly TailorOrderStatus[]):
     if (best === null || CUSTOMER_STAGE_RANK[mapped]! < CUSTOMER_STAGE_RANK[best]!) best = mapped;
   }
   return best;
+}
+
+/** Measurement sub-filters of the Accepted tab. */
+export const MEASUREMENT_FILTERS: { id: TailorMeasurementFilter; label: string; empty: string }[] = [
+  { id: 'pending', label: 'Measurement Pending', empty: 'No accepted orders waiting for measurements.' },
+  { id: 'submitted', label: 'Measurement Submitted', empty: 'No measurements waiting for the customer’s approval.' },
+  { id: 'approved', label: 'Measurement Approved', empty: 'No orders ready to start stitching.' },
+];
+
+/** Which measurement sub-filter an order is in (the same rule the server applies). */
+export function measurementStage(order: Pick<TailorOrderDto, 'measurement'>): TailorMeasurementFilter {
+  const m = order.measurement;
+  if (m.canStartStitching) return 'approved';
+  return m.status === 'approval_pending' ? 'submitted' : 'pending';
 }
 
 /* ------------------------------------------------------------- Deadlines */
@@ -316,14 +381,22 @@ export function groupWork(orders: readonly TailorOrderDto[], today: string): { i
 export const WORK_STEPS: { status: TailorOrderStatus; label: string }[] = [
   { status: 'accepted', label: 'Accepted' },
   { status: 'in_progress', label: 'Stitching' },
+  { status: 'stitching_completed', label: 'Stitched' },
   { status: 'trial_scheduled', label: 'Trial' },
   { status: 'ready', label: 'Ready' },
   { status: 'delivered', label: 'Delivered' },
 ];
 
-/** Index of the last step reached (out for delivery counts as ready). */
+/** Statuses that count as another work step (a trial result counts as the trial, out for delivery as ready). */
+const WORK_STEP_ALIAS: Partial<Record<TailorOrderStatus, TailorOrderStatus>> = {
+  trial_completed: 'trial_scheduled',
+  alteration_required: 'trial_scheduled',
+  out_for_delivery: 'ready',
+};
+
+/** Index of the last step reached. */
 export function workStepIndex(order: Pick<TailorOrderDto, 'status' | 'statusHistory'>): number {
-  const reached = new Set<TailorOrderStatus>(order.statusHistory.map((h) => (h.status === 'out_for_delivery' ? 'ready' : h.status)));
+  const reached = new Set<TailorOrderStatus>(order.statusHistory.map((h) => WORK_STEP_ALIAS[h.status] ?? h.status));
   let index = -1;
   WORK_STEPS.forEach((s, i) => {
     if (reached.has(s.status)) index = i;

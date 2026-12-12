@@ -1,0 +1,45 @@
+{
+  "roles": [
+    {
+      "code": "CUSTOMER",
+      "role": "customer",
+      "label": "Customer",
+      "home": "/home",
+      "grantedBy": "Self registration (mobile number + OTP)",
+      "selfSelectable": true
+    },
+    {
+      "code": "TAILOR",
+      "role": "tailor",
+      "label": "Tailor",
+      "home": "/tailor/dashboard",
+      "grantedBy": "Tailor onboarding (platform admin)",
+      "selfSelectable": false
+    },
+    {
+      "code": "MEASUREMENT_STAFF",
+      "role": "staff",
+      "label": "Measurement Staff",
+      "home": "/staff/visits",
+      "grantedBy": "Invitation by the employer (a tailor or a partner company admin)",
+      "selfSelectable": false,
+      "employerTypes": [
+        "tailor",
+        "partner"
+      ]
+    },
+    {
+      "code": "THIRD_PARTY_COMPANY",
+      "role": "partner",
+      "label": "Measurement Company",
+      "home": "/partner/dashboard",
+      "grantedBy": "Partner onboarding (platform admin)",
+      "selfSelectable": false
+    }
+  ],
+  "rules": [
+    "A user can act only as a role the server granted to the account.",
+    "MEASUREMENT_STAFF is granted only through an employer invitation, with employerType and employerId set by the server.",
+    "A deactivated staff member loses the MEASUREMENT_STAFF role until reactivated."
+  ]
+}

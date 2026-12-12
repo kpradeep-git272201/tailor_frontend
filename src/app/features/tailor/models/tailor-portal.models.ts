@@ -56,8 +56,10 @@ export interface TailorLookupsDto {
 
 /**
  * The tailor's part of a customer order (the items assigned to this tailor).
- * requested → accepted → in_progress → (trial_scheduled) → ready → out_for_delivery → delivered;
+ * requested → accepted → in_progress → stitching_completed → (trial_scheduled → trial_completed
+ * | alteration_required → trial_scheduled …) → ready → (out_for_delivery) → delivered;
  * requested → rejected | expired; cancelled by the customer before stitching starts.
+ * `trial_scheduled` is "Trial Pending"; `ready` is "Ready for Delivery".
  */
 export type TailorOrderStatus =
   | 'requested'
@@ -65,7 +67,10 @@ export type TailorOrderStatus =
   | 'rejected'
   | 'expired'
   | 'in_progress'
+  | 'stitching_completed'
   | 'trial_scheduled'
+  | 'trial_completed'
+  | 'alteration_required'
   | 'ready'
   | 'out_for_delivery'
   | 'delivered'
@@ -77,7 +82,10 @@ export const TAILOR_ORDER_STATUSES: readonly TailorOrderStatus[] = [
   'rejected',
   'expired',
   'in_progress',
+  'stitching_completed',
   'trial_scheduled',
+  'trial_completed',
+  'alteration_required',
   'ready',
   'out_for_delivery',
   'delivered',
@@ -123,6 +131,14 @@ export interface TailorOrderAddressDto {
   coordinates: GeoPoint | null;
 }
 
+/** The fitting needs changes: what to alter and by when (set with status alteration_required). */
+export interface AlterationDto {
+  details: string;
+  /** yyyy-MM-dd: when the altered garment is ready for the next trial / delivery. */
+  readyBy: string;
+  recordedAt: string;
+}
+
 export interface TrialAppointmentDto {
   scheduledAt: string;
   location: TrialLocation;
@@ -149,6 +165,8 @@ export interface TailorOrderDto {
   dueDate: string;
   deliveredAt: string | null;
   trial: TrialAppointmentDto | null;
+  /** The latest alteration request after a trial (optional: older records have none). */
+  alteration?: AlterationDto | null;
   rejection: { reasonCode: string; note: string | null; rejectedAt: string } | null;
   /** Set by the server: where the measurements of the order are (independent of `status`). */
   measurement: TailorOrderMeasurementSummary;
@@ -169,7 +187,11 @@ export interface TailorOrderQuery extends PageQuery {
   status?: readonly TailorOrderStatus[];
   /** due_date (soonest first) or -requested_at / -updated_at (newest first). Default -requested_at. */
   sort?: 'due_date' | '-requested_at' | '-updated_at';
+  /** Accepted orders by measurement stage: pending (not all submitted), submitted (waiting for approval), approved (every item approved). */
+  measurement?: TailorMeasurementFilter;
 }
+
+export type TailorMeasurementFilter = 'pending' | 'submitted' | 'approved';
 
 /** POST /tailor/orders/{id}/reject */
 export interface RejectTailorOrderRequest {
@@ -178,10 +200,19 @@ export interface RejectTailorOrderRequest {
 }
 
 /** PATCH /tailor/orders/{id}/status — the steps a tailor reports. */
-export type TailorProgressStatus = 'in_progress' | 'ready' | 'out_for_delivery' | 'delivered';
+export type TailorProgressStatus =
+  | 'in_progress'
+  | 'stitching_completed'
+  | 'trial_completed'
+  | 'alteration_required'
+  | 'ready'
+  | 'out_for_delivery'
+  | 'delivered';
 export interface UpdateTailorOrderStatusRequest {
   status: TailorProgressStatus;
   note: string | null;
+  /** Required with status alteration_required. */
+  alteration?: { details: string; readyBy: string } | null;
 }
 
 /** POST /tailor/orders/{id}/trial */

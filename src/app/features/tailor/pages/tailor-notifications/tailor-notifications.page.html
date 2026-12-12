@@ -8,6 +8,8 @@
       }
     </header>
 
+    <app-measurement-updates title="Measurement updates" [limit]="10" />
+
     @switch (status()) {
       @case ('loading') {
         <p class="loading" role="status"><span class="spinner" aria-hidden="true"></span> Loading…</p>

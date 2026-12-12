@@ -7,5 +7,7 @@ export const environment = {
     mockBaseUrl: 'assets/mock-api',
     mockLatencyMs: 350,
     timeoutMs: 20000,
+    /** Never enable in production: test accounts and the test OTP are for development only. */
+    testLogin: false,
   },
 };

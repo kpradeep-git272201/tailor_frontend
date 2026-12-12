@@ -1,0 +1,72 @@
+@use '../../../../../shared/styles/page';
+@use '../../../../../shared/styles/status';
+@use '../../../../../shared/styles/account';
+@use '../../../../../shared/styles/tailor';
+@use '../../staff';
+
+.pj-message {
+  margin: 0 16px 12px;
+}
+
+.pj-card {
+  cursor: default;
+}
+
+.pj-note {
+  font-size: 12px;
+  font-style: italic;
+  color: var(--app-color-text-body);
+}
+
+.pj-staff {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--app-color-teal);
+}
+
+.pj-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 6px;
+
+  button {
+    flex: 1 1 0;
+    min-height: 40px;
+  }
+}
+
+.decline-sheet .field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1.5px solid var(--app-color-border);
+    border-radius: 10px;
+    font-family: var(--font-body);
+    font-size: 14px;
+  }
+}
+
+.sheet-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
+
+  button {
+    flex: 1 1 0;
+  }
+}
+
+.pj-no-staff {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  top: 16px;
+  z-index: 202;
+}

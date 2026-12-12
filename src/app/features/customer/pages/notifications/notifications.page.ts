@@ -6,6 +6,7 @@ import { BehaviorSubject, startWith, switchMap } from 'rxjs';
 import { AppNotification, NotificationCategory } from '../../models/account.models';
 import { NotificationService } from '../../services/notification.service';
 import { AppIconComponent, AppIconName } from '../../../../shared/components/app-icon/app-icon.component';
+import { MeasurementUpdatesComponent } from '../../../measurements/components/measurement-updates/measurement-updates.component';
 
 const CATEGORY_ICON: Record<NotificationCategory, AppIconName> = { order: 'bag', tailor: 'user', measurement: 'ruler', trial: 'calendar', delivery: 'pin' };
 
@@ -21,7 +22,7 @@ const CATEGORY_ICON: Record<NotificationCategory, AppIconName> = { order: 'bag',
   templateUrl: './notifications.page.html',
   styleUrls: ['./notifications.page.scss'],
   standalone: true,
-  imports: [IonContent, DatePipe, AppIconComponent],
+  imports: [IonContent, DatePipe, AppIconComponent, MeasurementUpdatesComponent],
 })
 export class NotificationsPage {
   private readonly service = inject(NotificationService);

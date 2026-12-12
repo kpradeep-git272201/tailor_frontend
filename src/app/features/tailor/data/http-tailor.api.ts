@@ -23,6 +23,10 @@ import {
 import {
   AssignStaffRequest,
   MeasurementStaffDto,
+  PartnerCompanyDto,
+  PartnerRequestInput,
+  SaveMeasurementsRequest,
+  StaffAssignmentDto,
   OrderWorkflowDto,
   ScheduleVisitRequest,
 } from '../../measurements/models/measurement-workflow.models';
@@ -56,7 +60,7 @@ export class HttpTailorApi implements TailorApi {
     return this.api.put(E.pricingItem(articleId), request);
   }
   public listOrders(query: TailorOrderQuery): Observable<Page<TailorOrderDto>> {
-    return this.api.getPage(E.orders, { status: query.status, sort: query.sort, page: query.page, pageSize: query.pageSize });
+    return this.api.getPage(E.orders, { status: query.status, sort: query.sort, measurement: query.measurement, page: query.page, pageSize: query.pageSize });
   }
   public getOrder(id: string): Observable<TailorOrderDto> {
     return this.api.get(E.order(id));
@@ -84,6 +88,27 @@ export class HttpTailorApi implements TailorApi {
   }
   public scheduleMeasurementVisit(id: string, request: ScheduleVisitRequest): Observable<OrderWorkflowDto> {
     return this.api.post(E.measurementVisits(id), request);
+  }
+  public listPartners(): Observable<PartnerCompanyDto[]> {
+    return this.api.get(E.partners);
+  }
+  public requestPartnerMeasurement(id: string, request: PartnerRequestInput): Observable<OrderWorkflowDto> {
+    return this.api.post(E.partnerRequest(id), request);
+  }
+  public cancelPartnerRequest(id: string): Observable<OrderWorkflowDto> {
+    return this.api.post(E.partnerRequestCancel(id));
+  }
+  public acceptRemeasurement(id: string, requestId: string): Observable<OrderWorkflowDto> {
+    return this.api.post(E.remeasurementAccept(id, requestId));
+  }
+  public getSelfMeasurementJob(id: string): Observable<StaffAssignmentDto> {
+    return this.api.get(E.selfJob(id));
+  }
+  public saveSelfDraft(id: string, itemId: string, request: SaveMeasurementsRequest): Observable<StaffAssignmentDto> {
+    return this.api.put(E.selfDraft(id, itemId), request);
+  }
+  public submitSelfMeasurements(id: string, itemId: string, request: SaveMeasurementsRequest): Observable<StaffAssignmentDto> {
+    return this.api.post(E.selfSubmit(id, itemId), request);
   }
   public getEarningsSummary(): Observable<EarningsSummaryDto> {
     return this.api.get(E.earningsSummary);

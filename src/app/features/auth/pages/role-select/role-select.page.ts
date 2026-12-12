@@ -42,10 +42,17 @@ export class RoleSelectPage {
     { role: 'customer', title: 'Continue as Customer', description: 'Shop fabrics, book a tailor and track your orders.', icon: 'bag' },
     { role: 'tailor', title: 'Continue as Tailor', description: 'Manage order requests, stitching work, trials and earnings.', icon: 'scissors' },
     { role: 'staff', title: 'Continue as Measurement Staff', description: 'See your measurement visits and submit customer measurements.', icon: 'ruler' },
+    { role: 'partner', title: 'Continue as Measurement Company', description: 'Manage measurement requests from tailors and your company staff.', icon: 'clipboard' },
   ];
 
-  /** Roles to offer: customer and tailor always (tailor greyed out when not held); staff only to staff accounts. */
-  public readonly visibleOptions = computed(() => this.options.filter((o) => o.role !== 'staff' || this.auth.hasRole('staff')));
+  /**
+   * Roles to offer: customer and tailor always (tailor greyed out when not held); measurement
+   * staff and measurement company only to accounts holding them. Nobody can pick a role they
+   * do not hold — the server checks it again.
+   */
+  public readonly visibleOptions = computed(() =>
+    this.options.filter((o) => (o.role !== 'staff' && o.role !== 'partner') || this.auth.hasRole(o.role))
+  );
 
   public unavailableText(role: UserRole): string {
     return ROLE_MISSING_MESSAGE[role];

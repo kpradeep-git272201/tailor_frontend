@@ -6,6 +6,7 @@ import { TailorNotificationDto, TailorNotificationType } from '../../models/tail
 import { TailorNotificationService } from '../../services/tailor-notification.service';
 import { tailorNotificationText } from '../../utils/tailor-order.utils';
 import { AppIconComponent, AppIconName } from '../../../../shared/components/app-icon/app-icon.component';
+import { MeasurementUpdatesComponent } from '../../../measurements/components/measurement-updates/measurement-updates.component';
 import { formatMinor } from '../../../../shared/pipes/money.pipe';
 
 const PAGE_SIZE = 20;
@@ -26,7 +27,7 @@ const ICON: Record<TailorNotificationType, AppIconName> = {
   templateUrl: './tailor-notifications.page.html',
   styleUrls: ['./tailor-notifications.page.scss'],
   standalone: true,
-  imports: [IonContent, DatePipe, AppIconComponent],
+  imports: [IonContent, DatePipe, AppIconComponent, MeasurementUpdatesComponent],
 })
 export class TailorNotificationsPage {
   private readonly notifications = inject(TailorNotificationService);

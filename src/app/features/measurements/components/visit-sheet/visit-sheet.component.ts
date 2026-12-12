@@ -1,22 +1,36 @@
 import { ChangeDetectionStrategy, Component, HostListener, OnInit, computed, input, output, signal } from '@angular/core';
-import { MeasurementStaffDto, MeasurementVisitDto } from '../../models/measurement-workflow.models';
+import { MeasurementStaffDto, MeasurementVisitDto, PartnerCompanyDto } from '../../models/measurement-workflow.models';
 import { toLocalDateString } from '../../../../shared/utils/date.utils';
 import { NOTE_MAX, VISIT_MAX_DAYS_AHEAD, visitErrors } from '../../utils/measurement-workflow.utils';
+import { visitClash } from '../../utils/staff-management.utils';
+import { DatePipe } from '@angular/common';
 
-/** What the sheet sends: the staff member (assign mode only), the visit time and a note. */
+/** The "measure myself" option of the assign sheet. */
+export const SELF_COLLECTOR = '__self__';
+
+/**
+ * What the sheet sends: the staff member (assign mode; `self` when the tailor measures),
+ * the company (partner mode), the visit time and a note.
+ */
 export interface VisitSheetResult {
   staffId: string | null;
+  self: boolean;
+  partnerCompanyId: string | null;
   scheduledAt: string | null;
   note: string | null;
 }
 
 /**
- * Bottom sheet to assign measurement staff (with an optional first visit) or to
- * schedule / reschedule the measurement visit. Used by the tailor and by the staff member.
+ * Bottom sheet to choose who measures and when:
+ * - `assign`: a staff member — or, with `allowSelf`, the tailor — with an optional first visit
+ *   (the tailor, and a partner admin assigning company staff);
+ * - `partner`: a third-party measurement company, with a preferred visit time (the tailor);
+ * - `visit`: schedule / reschedule the visit (the tailor and the staff member).
  */
 @Component({
   selector: 'app-visit-sheet',
   standalone: true,
+  imports: [DatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="t-sheet-backdrop" (click)="onCancel()"></div>
@@ -24,18 +38,58 @@ export interface VisitSheetResult {
       <h2 id="visit-title">{{ title() }}</h2>
       <p class="t-sheet-sub">{{ subtitle() }}</p>
 
+      @if (mode() === 'partner') {
+        <fieldset>
+          <legend class="field-label">Measurement company</legend>
+          @if (!partners().length) {
+            <p class="notice warn no-staff">No measurement company is available right now.</p>
+          }
+          <div class="staff-list" role="radiogroup">
+            @for (p of partners(); track p.id) {
+              <button type="button" class="staff-option" role="radio" [attr.aria-checked]="partnerId() === p.id" [attr.data-partner]="p.id"
+                [class.active]="partnerId() === p.id" (click)="partnerId.set(p.id)">
+                <span class="staff-avatar" aria-hidden="true">{{ p.name.charAt(0) }}</span>
+                <span class="staff-text"><strong>{{ p.name }}</strong><span>{{ p.serviceAreas.join(', ') }}</span></span>
+                <span class="staff-check" aria-hidden="true"></span>
+              </button>
+            }
+          </div>
+          @if (error('partnerCompanyId'); as e) { <p class="field-error">{{ e }}</p> }
+        </fieldset>
+        <label class="plan-visit">
+          <input type="checkbox" class="plan-visit-toggle" [checked]="withVisit()" (change)="withVisit.set($any($event.target).checked)" />
+          Suggest a visit time
+        </label>
+      }
+
       @if (mode() === 'assign') {
         <fieldset>
-          <legend class="field-label">Measurement staff</legend>
-          @if (!staff().length) {
+          <legend class="field-label">{{ staffLabel() }}</legend>
+          @if (!staff().length && !allowSelf()) {
             <p class="notice warn no-staff">You have no active measurement staff.</p>
           }
           <div class="staff-list" role="radiogroup">
+            @if (allowSelf()) {
+              <button type="button" class="staff-option self-option" role="radio" [attr.aria-checked]="staffId() === self" data-staff="self"
+                [class.active]="staffId() === self" (click)="staffId.set(self)">
+                <span class="staff-avatar" aria-hidden="true">✂</span>
+                <span class="staff-text"><strong>I'll measure myself</strong><span>You take the measurements and submit them</span></span>
+                <span class="staff-check" aria-hidden="true"></span>
+              </button>
+            }
             @for (s of staff(); track s.id) {
               <button type="button" class="staff-option" role="radio" [attr.aria-checked]="staffId() === s.id" [attr.data-staff]="s.id"
                 [class.active]="staffId() === s.id" (click)="staffId.set(s.id)">
                 <span class="staff-avatar" aria-hidden="true">{{ s.name.charAt(0) }}</span>
-                <span class="staff-text"><strong>{{ s.name }}</strong><span>{{ s.phoneNumber }}</span></span>
+                <span class="staff-text">
+                  <strong>{{ s.name }}</strong>
+                  <span>{{ s.phoneNumber }}</span>
+                  @if (s.availability; as av) {
+                    <span class="staff-availability" [class.free]="!av.openJobs" [attr.data-availability]="s.id">
+                      {{ av.openJobs ? av.openJobs + (av.openJobs === 1 ? ' open job' : ' open jobs') : 'Available — no open jobs' }}{{ av.upcomingVisits.length ? ' · next visit ' + (av.upcomingVisits[0] | date: 'EEE d MMM, h:mm a') : '' }}
+                    </span>
+                  }
+                </span>
                 <span class="staff-check" aria-hidden="true"></span>
               </button>
             }
@@ -60,6 +114,7 @@ export interface VisitSheetResult {
           </label>
         </div>
         @if (error('scheduledAt'); as e) { <p class="field-error visit-error">{{ e }}</p> }
+        @if (clash(); as c) { <p class="notice warn visit-clash">{{ selectedStaffName() }} already has a visit at {{ c | date: 'EEE d MMM, h:mm a' }}. Pick another time or staff member.</p> }
         <p class="field-hint">Between 8 AM and 8 PM, before the delivery date ({{ dueDate() }}).</p>
       }
 
@@ -72,7 +127,8 @@ export interface VisitSheetResult {
       @if (serverError()) { <p class="notice error sheet-error" role="alert">{{ serverError() }}</p> }
       <div class="sheet-actions">
         <button type="button" class="btn-secondary" [disabled]="busy()" (click)="onCancel()">Cancel</button>
-        <button type="submit" class="btn-primary confirm-visit" [disabled]="busy() || (mode() === 'assign' && !staff().length)">
+        <button type="submit" class="btn-primary confirm-visit"
+          [disabled]="busy() || (mode() === 'assign' && !staff().length && !allowSelf()) || (mode() === 'partner' && !partners().length)">
           {{ busy() ? 'Please wait…' : confirmLabel() }}
         </button>
       </div>
@@ -81,11 +137,17 @@ export interface VisitSheetResult {
   styleUrls: ['./visit-sheet.component.scss'],
 })
 export class VisitSheetComponent implements OnInit {
-  /** `assign`: choose staff (+ optional visit); `visit`: schedule / reschedule the visit. */
-  public readonly mode = input<'assign' | 'visit'>('visit');
+  /** `assign`: choose who measures (+ optional visit); `partner`: choose a company; `visit`: schedule / reschedule the visit. */
+  public readonly mode = input<'assign' | 'visit' | 'partner'>('visit');
   public readonly dueDate = input.required<string>();
   public readonly staff = input<MeasurementStaffDto[]>([]);
   public readonly currentStaffId = input<string | null>(null);
+  /** Offer "I'll measure myself" (the tailor). */
+  public readonly allowSelf = input<boolean>(false);
+  /** The tailor measures now (preselects the self option). */
+  public readonly currentIsSelf = input<boolean>(false);
+  public readonly staffLabel = input<string>('Who takes the measurements');
+  public readonly partners = input<PartnerCompanyDto[]>([]);
   public readonly currentVisit = input<MeasurementVisitDto | null>(null);
   public readonly busy = input<boolean>(false);
   public readonly serverError = input<string | null>(null);
@@ -96,20 +158,26 @@ export class VisitSheetComponent implements OnInit {
 
   public readonly max = NOTE_MAX;
   public readonly today = toLocalDateString(new Date());
+  public readonly self = SELF_COLLECTOR;
   public readonly staffId = signal<string | null>(null);
+  public readonly partnerId = signal<string | null>(null);
   public readonly withVisit = signal(true);
   public readonly date = signal('');
   public readonly time = signal('11:00');
   public readonly note = signal('');
   private readonly tried = signal(false);
 
-  public readonly title = computed(() =>
-    this.mode() === 'assign' ? (this.currentStaffId() ? 'Change measurement staff' : 'Assign measurement staff') : this.currentVisit() ? 'Reschedule visit' : 'Schedule visit'
-  );
-  public readonly subtitle = computed(() =>
-    this.mode() === 'assign' ? 'They visit the customer and take the measurements of every item.' : 'The customer sees the visit time in their order.'
-  );
-  public readonly confirmLabel = computed(() => (this.mode() === 'assign' ? 'Assign' : 'Save visit'));
+  public readonly title = computed(() => {
+    if (this.mode() === 'partner') return 'Request a measurement company';
+    if (this.mode() === 'assign') return this.currentStaffId() || this.currentIsSelf() ? 'Change who measures' : 'Assign measurement job';
+    return this.currentVisit() ? 'Reschedule visit' : 'Schedule visit';
+  });
+  public readonly subtitle = computed(() => {
+    if (this.mode() === 'partner') return 'The company accepts the request and sends one of its staff. You stay responsible for the order.';
+    if (this.mode() === 'assign') return 'They visit the customer and take the measurements of every item.';
+    return 'The customer sees the visit time in their order.';
+  });
+  public readonly confirmLabel = computed(() => (this.mode() === 'assign' ? 'Assign' : this.mode() === 'partner' ? 'Send request' : 'Save visit'));
   public readonly maxDate = computed(() => {
     const limit = toLocalDateString(new Date(Date.now() + VISIT_MAX_DAYS_AHEAD * 86_400_000));
     return this.dueDate() < limit ? this.dueDate() : limit;
@@ -120,15 +188,24 @@ export class VisitSheetComponent implements OnInit {
     return local && !Number.isNaN(local.getTime()) ? local.toISOString() : '';
   });
   private readonly visitPlanned = computed(() => this.mode() === 'visit' || this.withVisit());
+  private readonly selectedStaff = computed(() => this.staff().find((x) => x.id === this.staffId()) ?? null);
+  public readonly selectedStaffName = computed(() => this.selectedStaff()?.name ?? '');
+  /** A visit of the chosen staff member close to the chosen time (a warning, not a block). */
+  public readonly clash = computed(() => (this.mode() === 'assign' && this.visitPlanned() ? visitClash(this.selectedStaff()?.availability, this.scheduledAt()) : null));
   private readonly errors = computed(() => {
     const errors = this.visitPlanned() ? visitErrors(this.scheduledAt(), new Date(), this.dueDate(), this.note()) : [];
-    if (this.mode() === 'assign' && !this.staffId()) errors.push({ field: 'staffId', message: 'Choose a staff member' });
+    if (this.mode() === 'assign' && !this.staffId()) errors.push({ field: 'staffId', message: 'Choose who takes the measurements' });
+    if (this.mode() === 'partner' && !this.partnerId()) errors.push({ field: 'partnerCompanyId', message: 'Choose a measurement company' });
     if (!this.visitPlanned() && this.note().length > NOTE_MAX) errors.push({ field: 'note', message: `Use up to ${NOTE_MAX} characters` });
     return errors;
   });
 
   public ngOnInit(): void {
-    this.staffId.set(this.currentStaffId() ?? (this.staff().length === 1 ? this.staff()[0].id : null));
+    this.staffId.set(
+      this.currentIsSelf() ? SELF_COLLECTOR : (this.currentStaffId() ?? (this.staff().length === 1 && !this.allowSelf() ? this.staff()[0].id : null))
+    );
+    this.partnerId.set(this.partners().length === 1 ? this.partners()[0].id : null);
+    if (this.mode() === 'partner') this.withVisit.set(false);
     const visit = this.currentVisit();
     if (visit) {
       const at = new Date(visit.scheduledAt);
@@ -151,8 +228,11 @@ export class VisitSheetComponent implements OnInit {
   public onSubmit(): void {
     this.tried.set(true);
     if (this.errors().length || this.busy()) return;
+    const self = this.mode() === 'assign' && this.staffId() === SELF_COLLECTOR;
     this.submitted.emit({
-      staffId: this.mode() === 'assign' ? this.staffId() : null,
+      staffId: this.mode() === 'assign' && !self ? this.staffId() : null,
+      self,
+      partnerCompanyId: this.mode() === 'partner' ? this.partnerId() : null,
       scheduledAt: this.visitPlanned() ? this.scheduledAt() : null,
       note: this.note().trim() || null,
     });

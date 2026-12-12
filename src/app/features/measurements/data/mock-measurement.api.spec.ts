@@ -12,6 +12,7 @@ import { TEST_API_CONFIG, fixtureHttp, setTestSession } from '../../../testing/m
 import { MockTailorApi, deviceOrderId } from '../../tailor/data/mock-tailor.api';
 import { toLocalDateString } from '../../../shared/utils/date.utils';
 import { MockMeasurementApi } from './mock-measurement.api';
+import { workflowSteps } from '../utils/measurement-workflow.utils';
 
 const CUSTOMER = 'usr_1';
 const STAFF_USER = 'usr_staff_77777';
@@ -89,6 +90,19 @@ describe('MockMeasurementApi (order measurement workflow)', () => {
     expect(after.timestamps.expectedDelivery).toBeTruthy();
   });
 
+  it('should show the customer Staff Assigned as done once assigned, without a Visit Scheduled step', async () => {
+    asTailor();
+    await firstValueFrom(tailor.acceptOrder(tailorOrderId));
+    await firstValueFrom(tailor.assignMeasurementStaff(tailorOrderId, { staffId: 'staff_ravi', visitAt: null, note: null }));
+    asCustomer();
+    const w = await firstValueFrom(api.getOrderWorkflow(tailorOrderId));
+    const steps = workflowSteps(w, 'customer');
+    expect(steps.map((s) => s.id)).not.toContain('visit');
+    expect(steps.find((s) => s.id === 'assigned')?.state).toBe('done');
+    expect(steps.find((s) => s.id === 'submitted')?.state).toBe('current');
+    expect(workflowSteps(w).map((s) => s.id)).toContain('visit'); // the tailor still sees it
+  });
+
   it('should let only the assigned staff member see the assignment, with no prices', async () => {
     const id = await acceptAndAssign();
     asStaff();
@@ -125,8 +139,19 @@ describe('MockMeasurementApi (order measurement workflow)', () => {
     expect(fix.measurementStatus).toBe('correction_requested');
 
     asTailor();
+    // The re-measurement request goes to the tailor, who must accept it first.
+    const requested = await firstValueFrom(tailor.getMeasurementWorkflow(tailorOrderId));
+    expect(requested.items[0].status).toBe('correction_requested');
+    expect(requested.remeasurements.map((r) => [r.status, r.reason])).toEqual([['requested', 'Sleeve is too short']]);
+    expect((await fail(firstValueFrom(tailor.scheduleMeasurementVisit(tailorOrderId, { scheduledAt: inDays(2), note: null })))).status).toBe(409);
+    asStaff();
+    expect((await fail(firstValueFrom(api.submitMeasurements(id, itemId, { unit: 'in', values: SHIRT, choices: {}, notes: '' })))).status).toBe(409);
+    asTailor();
+    const accepted = await firstValueFrom(tailor.acceptRemeasurement(tailorOrderId, requested.remeasurements[0].id));
+    expect(accepted.items[0].status).toBe('remeasurement_accepted');
     await firstValueFrom(tailor.scheduleMeasurementVisit(tailorOrderId, { scheduledAt: inDays(2), note: null }));
     const wf = await firstValueFrom(tailor.getMeasurementWorkflow(tailorOrderId));
+    expect(wf.items[0].status).toBe('remeasurement_scheduled');
     expect(wf.assignment?.visits.at(-1)?.purpose).toBe('correction');
     expect((await fail(firstValueFrom(tailor.updateOrderStatus(tailorOrderId, { status: 'in_progress', note: null })))).status).toBe(409);
 

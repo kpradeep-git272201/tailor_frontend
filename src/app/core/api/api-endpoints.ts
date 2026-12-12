@@ -27,6 +27,13 @@ export const API_ENDPOINTS = {
     measurementWorkflow: (id: string) => `/tailor/orders/${enc(id)}/measurement-workflow`,
     measurementAssignment: (id: string) => `/tailor/orders/${enc(id)}/measurement-assignment`,
     measurementVisits: (id: string) => `/tailor/orders/${enc(id)}/measurement-visits`,
+    partners: '/tailor/partners',
+    partnerRequest: (id: string) => `/tailor/orders/${enc(id)}/partner-request`,
+    partnerRequestCancel: (id: string) => `/tailor/orders/${enc(id)}/partner-request/cancel`,
+    remeasurementAccept: (id: string, requestId: string) => `/tailor/orders/${enc(id)}/remeasurements/${enc(requestId)}/accept`,
+    selfJob: (id: string) => `/tailor/orders/${enc(id)}/self-measurement`,
+    selfDraft: (id: string, itemId: string) => `/tailor/orders/${enc(id)}/self-measurement/items/${enc(itemId)}/measurements`,
+    selfSubmit: (id: string, itemId: string) => `/tailor/orders/${enc(id)}/self-measurement/items/${enc(itemId)}/measurements/submit`,
     earningsSummary: '/tailor/earnings/summary',
     transactions: '/tailor/earnings/transactions',
     notifications: '/tailor/notifications',
@@ -39,6 +46,7 @@ export const API_ENDPOINTS = {
     method: (tailorOrderId: string, itemId: string) => `/measurements/orders/${enc(tailorOrderId)}/items/${enc(itemId)}/method`,
     approve: (recordId: string) => `/measurements/records/${enc(recordId)}/approve`,
     correction: (recordId: string) => `/measurements/records/${enc(recordId)}/correction`,
+    reschedule: (tailorOrderId: string) => `/measurements/orders/${enc(tailorOrderId)}/reschedule`,
   },
   /** Measurement staff (only their own assignments). */
   staff: {
@@ -49,5 +57,30 @@ export const API_ENDPOINTS = {
     startVisit: (id: string) => `/staff/assignments/${enc(id)}/visit/start`,
     draft: (id: string, itemId: string) => `/staff/assignments/${enc(id)}/items/${enc(itemId)}/measurements`,
     submit: (id: string, itemId: string) => `/staff/assignments/${enc(id)}/items/${enc(itemId)}/measurements/submit`,
+  },
+  /**
+   * Staff management of the signed-in employer: `scope` is `tailor` or `partner`
+   * (/tailor/staff…, /partner/staff…). The employer comes from the token, never from the client.
+   */
+  staffManagement: {
+    list: (scope: string) => `/${scope}/staff/members`,
+    member: (scope: string, id: string) => `/${scope}/staff/members/${enc(id)}`,
+    status: (scope: string, id: string) => `/${scope}/staff/members/${enc(id)}/status`,
+  },
+  /** Third-party measurement company (THIRD_PARTY_COMPANY). */
+  partner: {
+    dashboard: '/partner/dashboard',
+    company: '/partner/company',
+    requests: '/partner/requests',
+    accept: (id: string) => `/partner/requests/${enc(id)}/accept`,
+    decline: (id: string) => `/partner/requests/${enc(id)}/decline`,
+    assign: (id: string) => `/partner/requests/${enc(id)}/assign`,
+    jobs: '/partner/jobs',
+    staff: '/partner/staff',
+  },
+  /** Measurement notifications of the signed-in user (for the active role). */
+  measurementNotifications: {
+    list: '/me/notifications/measurements',
+    read: '/me/notifications/measurements/read',
   },
 } as const;

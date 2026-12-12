@@ -262,7 +262,7 @@ ref((paymentSettings.methods ?? []).some((m) => m.isEnabled), 'payment-methods: 
 ref(paymentSettings.gateway && (paymentSettings.gateway.provider === null || typeof paymentSettings.gateway.provider === 'string'), 'payment-methods: gateway.provider must be a string or null');
 
 // Order statuses: every status, category and payment status exactly once.
-const ORDER_STATUSES = ['payment_pending', 'confirmed', 'processing', 'stitching', 'trial', 'ready', 'out_for_delivery', 'delivered', 'completed', 'cancelled'];
+const ORDER_STATUSES = ['payment_pending', 'confirmed', 'processing', 'stitching', 'stitched', 'trial', 'alteration', 'trial_completed', 'ready', 'out_for_delivery', 'delivered', 'completed', 'cancelled'];
 const ORDER_CATEGORIES = ['active', 'history', 'cancelled'];
 const PAYMENT_STATUSES = ['cod_due', 'awaiting_payment', 'paid', 'failed', 'not_due', 'refund_pending', 'refunded'];
 const TONES = ['info', 'progress', 'warning', 'success', 'danger'];
@@ -409,7 +409,7 @@ for (const [status, code] of Object.entries(ERROR_CODES)) {
 }
 
 // Login accounts: unique numbers, valid roles; addresses belong to one of them.
-const ROLES = ['customer', 'tailor', 'staff'];
+const ROLES = ['customer', 'tailor', 'staff', 'partner'];
 ref(/^\d{6}$/.test(login.testOtp ?? ''), 'auth/login: testOtp must be 6 digits');
 ref(Array.isArray(login.accounts) && login.accounts.length > 0, 'auth/login: accounts required');
 const userIds = new Set();
@@ -486,14 +486,30 @@ for (const o of tailorOrders) {
 }
 
 // Measurement workflow tables (src/assets/mock-api/measurements).
-const staff = envelope(loadApi('measurements/staff.json'), 'measurements/staff') ?? [];
+// Partner (third-party measurement) companies, each run by a login account with the partner role.
+const partners = envelope(loadApi('measurements/partner-companies.json'), 'measurements/partner-companies') ?? [];
+ids(partners, 'measurements/partner-companies');
+timestamps(partners, 'partner company');
+for (const p of partners) {
+  const w = `partner company ${p.id}`;
+  ref(userById.get(p.adminUserId)?.roles?.includes('partner'), `${w}: adminUserId must be a login account with the partner role`);
+  ref(/^\+91[6-9]\d{9}$/.test(p.phoneNumber ?? ''), `${w}: phoneNumber must be E.164`);
+  ref(Array.isArray(p.serviceAreas) && p.serviceAreas.length > 0, `${w}: serviceAreas must be a non-empty list`);
+  bool(p.isActive, `${w}.isActive`);
+}
+const staff =envelope(loadApi('measurements/staff.json'), 'measurements/staff') ?? [];
 ids(staff, 'measurements/staff');
 timestamps(staff, 'measurement staff');
 const staffById = new Map(staff.map((x) => [x.id, x]));
 for (const x of staff) {
   const w = `measurement staff ${x.id}`;
-  ref(tailors.some((t) => t.id === x.tailorId), `${w}: unknown tailorId`);
+  ref(x.role === 'staff', `${w}: role must be staff`);
+  ref(
+    x.employerType === 'tailor' ? tailors.some((t) => t.id === x.employerId) : x.employerType === 'partner' && partners.some((p) => p.id === x.employerId),
+    `${w}: employerType/employerId must name a known tailor or partner company`
+  );
   ref(/^\+91[6-9]\d{9}$/.test(x.phoneNumber ?? ''), `${w}: phoneNumber must be E.164`);
+  ref(staff.filter((y) => y.phoneNumber === x.phoneNumber).length === 1, `${w}: a phone number belongs to one staff record (one employer)`);
   bool(x.isActive, `${w}.isActive`);
 }
 const staffAccount = (login.accounts ?? []).find((a) => (a.user?.roles ?? []).includes('staff'));
@@ -509,7 +525,14 @@ for (const a of assignments) {
   ref(!!order && order.orderId === a.orderId && order.orderNumber === a.orderNumber && order.tailorId === a.tailorId, `${w}: must match tailor order ${a.tailorOrderId}`);
   ref(order?.status === 'accepted' || a.status === 'completed' || a.status === 'cancelled', `${w}: only accepted orders have open assignments`);
   const st = staffById.get(a.staffId);
-  ref(!!st && st.tailorId === a.tailorId && st.name === a.staffName && st.phoneNumber === a.staffPhone, `${w}: staff must work for the tailor and match its name/phone`);
+  const employer = a.method === 'partner' ? ['partner', a.partnerCompanyId] : ['tailor', a.tailorId];
+  if (a.method === 'tailor_self') ref(a.staffId === null, `${w}: a self-measurement job has no staffId`);
+  else {
+    ref(
+      !!st && st.employerType === employer[0] && st.employerId === employer[1] && st.name === a.staffName && st.phoneNumber === a.staffPhone,
+      `${w}: staff must work for the job's employer and match its name/phone`
+    );
+  }
   for (const v of a.visits ?? []) {
     ref(VISIT_STATUSES.includes(v.status) && ISO_TS.test(v.scheduledAt ?? '') && ['initial', 'correction'].includes(v.purpose), `${w}: bad visit ${v.id}`);
   }

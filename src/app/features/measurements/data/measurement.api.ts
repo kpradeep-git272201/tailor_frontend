@@ -5,6 +5,7 @@ import {
   ChooseMethodRequest,
   OrderWorkflowDto,
   RequestCorrectionRequest,
+  RequestRescheduleInput,
   SaveMeasurementsRequest,
   ScheduleVisitRequest,
   StaffAssignmentDto,
@@ -35,6 +36,8 @@ export abstract class MeasurementApi {
   public abstract approveRecord(recordId: string): Observable<OrderWorkflowDto>;
   /** POST /measurements/records/{id}/correction */
   public abstract requestCorrection(recordId: string, request: RequestCorrectionRequest): Observable<OrderWorkflowDto>;
+  /** POST /measurements/orders/{tailorOrderId}/reschedule — the visit did not happen; the tailor must accept and arrange a new one */
+  public abstract requestReschedule(tailorOrderId: string, request: RequestRescheduleInput): Observable<OrderWorkflowDto>;
 
   /* --------------------------------------------------------------- Staff */
 

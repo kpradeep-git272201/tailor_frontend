@@ -23,7 +23,11 @@ import {
   AssignStaffRequest,
   MeasurementStaffDto,
   OrderWorkflowDto,
+  PartnerCompanyDto,
+  PartnerRequestInput,
+  SaveMeasurementsRequest,
   ScheduleVisitRequest,
+  StaffAssignmentDto,
 } from '../../measurements/models/measurement-workflow.models';
 import { HttpTailorApi } from './http-tailor.api';
 import { MockTailorApi } from './mock-tailor.api';
@@ -67,10 +71,28 @@ export abstract class TailorApi {
   public abstract listStaff(): Observable<MeasurementStaffDto[]>;
   /** GET /tailor/orders/{id}/measurement-workflow — assignment, visits, versions (with drafts), timestamps */
   public abstract getMeasurementWorkflow(id: string): Observable<OrderWorkflowDto>;
-  /** POST /tailor/orders/{id}/measurement-assignment — assign or reassign staff (409 unless accepted and not all approved) */
+  /**
+   * POST /tailor/orders/{id}/measurement-assignment — assign or reassign who measures: one of
+   * the tailor's active staff, or the tailor (`staffId` null). 409 unless accepted and not all
+   * approved, while a partner request waits, or a re-measurement request is not accepted.
+   */
   public abstract assignMeasurementStaff(id: string, request: AssignStaffRequest): Observable<OrderWorkflowDto>;
-  /** POST /tailor/orders/{id}/measurement-visits — schedule or reschedule the visit */
+  /** POST /tailor/orders/{id}/measurement-visits — schedule or reschedule the visit (not for partner jobs) */
   public abstract scheduleMeasurementVisit(id: string, request: ScheduleVisitRequest): Observable<OrderWorkflowDto>;
+  /** GET /tailor/partners — active third-party measurement companies */
+  public abstract listPartners(): Observable<PartnerCompanyDto[]>;
+  /** POST /tailor/orders/{id}/partner-request — ask a measurement company to take the measurements */
+  public abstract requestPartnerMeasurement(id: string, request: PartnerRequestInput): Observable<OrderWorkflowDto>;
+  /** POST /tailor/orders/{id}/partner-request/cancel — while the company has not answered */
+  public abstract cancelPartnerRequest(id: string): Observable<OrderWorkflowDto>;
+  /** POST /tailor/orders/{id}/remeasurements/{requestId}/accept */
+  public abstract acceptRemeasurement(id: string, requestId: string): Observable<OrderWorkflowDto>;
+  /** GET /tailor/orders/{id}/self-measurement — the tailor's own job (method `tailor_self`) */
+  public abstract getSelfMeasurementJob(id: string): Observable<StaffAssignmentDto>;
+  /** PUT …/self-measurement/items/{itemId}/measurements — save a draft */
+  public abstract saveSelfDraft(id: string, itemId: string, request: SaveMeasurementsRequest): Observable<StaffAssignmentDto>;
+  /** POST …/self-measurement/items/{itemId}/measurements/submit — a new version for the customer */
+  public abstract submitSelfMeasurements(id: string, itemId: string, request: SaveMeasurementsRequest): Observable<StaffAssignmentDto>;
 
   /** GET /tailor/earnings/summary */
   public abstract getEarningsSummary(): Observable<EarningsSummaryDto>;

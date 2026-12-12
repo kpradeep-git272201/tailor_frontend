@@ -230,3 +230,44 @@
     color: var(--app-color-teal);
   }
 }
+
+.staff-mgmt-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin-top: 10px;
+  padding: 12px 14px;
+  border: none;
+  border-radius: 16px;
+  background: var(--app-color-surface);
+  box-shadow: var(--app-shadow-card);
+  font-family: var(--font-body);
+  text-align: left;
+  color: var(--app-color-text-muted);
+  cursor: pointer;
+}
+
+.sml-icon {
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  border-radius: 12px;
+  background: var(--app-color-teal-tint);
+  color: var(--app-color-teal);
+}
+
+.sml-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  font-size: 12px;
+
+  strong {
+    font-size: 14px;
+    color: var(--app-color-primary);
+  }
+}

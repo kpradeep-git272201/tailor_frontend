@@ -71,7 +71,16 @@ describe('tailor-order.utils', () => {
   it('should allow only the next workflow step', () => {
     expect(canReportProgress('accepted', 'in_progress')).toBe(true);
     expect(canReportProgress('accepted', 'ready')).toBe(false);
-    expect(canReportProgress('trial_scheduled', 'ready')).toBe(true);
+    // Stitching → stitching completed → (trial → trial completed | alteration) → ready.
+    expect(canReportProgress('in_progress', 'ready')).toBe(false);
+    expect(canReportProgress('in_progress', 'stitching_completed')).toBe(true);
+    expect(canReportProgress('stitching_completed', 'ready')).toBe(true);
+    expect(canReportProgress('trial_scheduled', 'ready')).toBe(false);
+    expect(canReportProgress('trial_scheduled', 'trial_completed')).toBe(true);
+    expect(canReportProgress('trial_scheduled', 'alteration_required')).toBe(true);
+    expect(canReportProgress('alteration_required', 'ready')).toBe(true);
+    expect(canReportProgress('trial_completed', 'ready')).toBe(true);
+    expect(canReportProgress('ready', 'delivered')).toBe(true);
     expect(canReportProgress('out_for_delivery', 'delivered')).toBe(true);
     expect(canReportProgress('requested', 'in_progress')).toBe(false);
     expect(canReportProgress('delivered', 'delivered')).toBe(false);
@@ -154,7 +163,9 @@ describe('tailor-order.utils', () => {
     expect(byId['later']).toEqual(['c']);
     const h = (...st: TailorOrderStatus[]) => ({ statusHistory: st.map((status) => ({ status, at: '2026-12-01T06:00:00Z', note: null })) });
     expect(workStepIndex(order('x', 'accepted', TODAY, h('requested', 'accepted')))).toBe(0);
-    expect(workStepIndex(order('y', 'out_for_delivery', TODAY, h('requested', 'accepted', 'in_progress', 'ready', 'out_for_delivery')))).toBe(3);
+    // Accepted, Stitching, Stitched, Trial, Ready, Delivered: out for delivery counts as ready.
+    expect(workStepIndex(order('y', 'out_for_delivery', TODAY, h('requested', 'accepted', 'in_progress', 'ready', 'out_for_delivery')))).toBe(4);
+    expect(workStepIndex(order('w', 'alteration_required', TODAY, h('accepted', 'in_progress', 'stitching_completed', 'trial_scheduled', 'alteration_required')))).toBe(3);
     expect(workStepIndex(order('z', 'requested', TODAY))).toBe(-1);
   });
 });

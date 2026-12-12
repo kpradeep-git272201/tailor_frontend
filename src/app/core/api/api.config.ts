@@ -14,6 +14,13 @@ export interface ApiConfig {
   mockLatencyMs: number;
   /** Client request timeout, in ms. */
   timeoutMs: number;
+  /**
+   * DEVELOPMENT ONLY — the mock login accepts the test accounts and test OTP of
+   * assets/mock-data/auth/login.json. false in production builds: the mock login refuses
+   * every sign-in (production authenticates against the backend, dataSource 'http').
+   * Optional: absent counts as false.
+   */
+  testLogin?: boolean;
 }
 
 /**

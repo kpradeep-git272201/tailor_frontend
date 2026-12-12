@@ -6,7 +6,7 @@ import { merge, startWith, switchMap } from 'rxjs';
 import { LOADING, dataOf, loadOnEach } from '../../../../shared/utils/load-state.utils';
 import { MeasurementWorkflowService } from '../../services/measurement-workflow.service';
 import { ItemMeasurementView, OrderWorkflowDto } from '../../models/measurement-workflow.models';
-import { MEASUREMENT_STATUS_INFO, openVisit, workflowSteps } from '../../utils/measurement-workflow.utils';
+import { MEASUREMENT_STATUS_INFO, customerItemHint, customerMeasurementStatus, openVisit, workflowSteps } from '../../utils/measurement-workflow.utils';
 import { WorkflowStepsComponent } from '../workflow-steps/workflow-steps.component';
 
 /**
@@ -41,8 +41,17 @@ export class OrderMeasurementsPanelComponent {
     return MEASUREMENT_STATUS_INFO['measurementStatus' in w ? w.measurementStatus : w.status];
   }
 
+  /** The customer's primary status: Measurement Pending / Measurement Approved. */
+  public customerStatus(w: OrderWorkflowDto) {
+    return customerMeasurementStatus(w.measurementStatus, w.assignment?.method ?? null);
+  }
+
+  public itemHint(i: ItemMeasurementView): string {
+    return customerItemHint(i.status);
+  }
+
   public steps(w: OrderWorkflowDto) {
-    return workflowSteps(w);
+    return workflowSteps(w, 'customer');
   }
 
   public visit(w: OrderWorkflowDto) {
@@ -50,7 +59,7 @@ export class OrderMeasurementsPanelComponent {
   }
 
   public tailorName(w: OrderWorkflowDto): string {
-    return this.tailorNames()[w.tailorId] ?? 'Your tailor';
+    return this.tailorNames()[w.tailorId] ?? (w.tailorName || 'Your tailor');
   }
 
   /** The item's call to action on the customer side. */

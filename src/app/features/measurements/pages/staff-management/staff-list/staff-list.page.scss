@@ -1,0 +1,33 @@
+@use '../../../../../shared/styles/page';
+@use '../../../../../shared/styles/status';
+@use '../../../../../shared/styles/account';
+@use '../../../../../shared/styles/tailor';
+@use '../../staff';
+
+.add-staff-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 38px;
+  margin-left: auto;
+  padding: 6px 14px;
+  font-size: 13px;
+}
+
+.sm-intro {
+  margin: 0 16px 12px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--app-color-text-muted);
+}
+
+.sm-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+
+  p {
+    margin: 0;
+  }
+}

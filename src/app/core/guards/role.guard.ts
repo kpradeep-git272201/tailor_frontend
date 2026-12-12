@@ -7,7 +7,8 @@ import { AuthService } from '../auth/auth.service';
 export const ROLE_HOME: Record<UserRole, string> = {
   customer: '/home',
   tailor: '/tailor/dashboard',
-  staff: '/staff/visits',
+  staff: '/staff/dashboard',
+  partner: '/partner/dashboard',
 };
 
 export const ROLE_SELECT_URL = '/select-role';
@@ -26,6 +27,9 @@ export const tailorGuard: CanActivateFn = (): boolean | UrlTree => requireRole('
 
 /** Measurement staff area (/staff/*): only signed-in users acting as staff. */
 export const staffGuard: CanActivateFn = (): boolean | UrlTree => requireRole('staff');
+
+/** Measurement company area (/partner/*): only signed-in users acting as THIRD_PARTY_COMPANY. */
+export const partnerGuard: CanActivateFn = (): boolean | UrlTree => requireRole('partner');
 
 /**
  * Customer area (shop, bag, orders, account): guests and customers.

@@ -3,12 +3,22 @@ import { Observable, Subject, combineLatest, map, tap } from 'rxjs';
 import { Page } from '../../../core/api/api.models';
 import { TailorApi } from '../data/tailor.api';
 import { MeasurementTemplate } from '../../customer/models/account.models';
-import { AssignStaffRequest, MeasurementStaffDto, OrderWorkflowDto, ScheduleVisitRequest } from '../../measurements/models/measurement-workflow.models';
+import {
+  AssignStaffRequest,
+  MeasurementStaffDto,
+  OrderWorkflowDto,
+  PartnerCompanyDto,
+  PartnerRequestInput,
+  SaveMeasurementsRequest,
+  ScheduleVisitRequest,
+  StaffAssignmentDto,
+} from '../../measurements/models/measurement-workflow.models';
 import {
   RejectTailorOrderRequest,
   ScheduleTrialRequest,
   TailorOrderDto,
   TailorOrderQuery,
+  TailorMeasurementFilter,
   TailorProgressStatus,
 } from '../models/tailor-portal.models';
 import { ACTIVE_STATUSES, TAILOR_ORDER_GROUPS, TailorOrderGroup, WORK_STATUSES } from '../utils/tailor-order.utils';
@@ -43,9 +53,9 @@ export class TailorOrderService {
   }
 
   /** One tab of My Orders. */
-  public listGroup(group: TailorOrderGroup, page: number, pageSize = 10): Observable<Page<TailorOrderDto>> {
-    const sort = group === 'active' ? 'due_date' : group === 'new' ? '-requested_at' : '-updated_at';
-    return this.api.listOrders({ status: TAILOR_ORDER_GROUPS[group].statuses, sort, page, pageSize });
+  public listGroup(group: TailorOrderGroup, page: number, pageSize = 10, measurement: TailorMeasurementFilter | null = null): Observable<Page<TailorOrderDto>> {
+    const sort = group === 'stitching' || group === 'trial' || group === 'ready' ? 'due_date' : group === 'new' ? '-requested_at' : '-updated_at';
+    return this.api.listOrders({ status: TAILOR_ORDER_GROUPS[group].statuses, sort, page, pageSize, ...(group === 'measurements' && measurement ? { measurement } : {}) });
   }
 
   /** Requests and active orders (dashboard), soonest due first. */
@@ -72,8 +82,8 @@ export class TailorOrderService {
     return this.api.rejectOrder(id, request).pipe(tap(() => this.changed$.next()));
   }
 
-  public reportProgress(id: string, status: TailorProgressStatus, note: string | null = null): Observable<TailorOrderDto> {
-    return this.api.updateOrderStatus(id, { status, note }).pipe(tap(() => this.changed$.next()));
+  public reportProgress(id: string, status: TailorProgressStatus, note: string | null = null, alteration: { details: string; readyBy: string } | null = null): Observable<TailorOrderDto> {
+    return this.api.updateOrderStatus(id, { status, note, ...(alteration ? { alteration } : {}) }).pipe(tap(() => this.changed$.next()));
   }
 
   /** The tailor's active measurement staff. */
@@ -87,6 +97,36 @@ export class TailorOrderService {
 
   public scheduleVisit(id: string, request: ScheduleVisitRequest): Observable<OrderWorkflowDto> {
     return this.api.scheduleMeasurementVisit(id, request).pipe(tap(() => this.changed$.next()));
+  }
+
+  /** Active third-party measurement companies. */
+  public listPartners(): Observable<PartnerCompanyDto[]> {
+    return this.api.listPartners();
+  }
+
+  public requestPartner(id: string, request: PartnerRequestInput): Observable<OrderWorkflowDto> {
+    return this.api.requestPartnerMeasurement(id, request).pipe(tap(() => this.changed$.next()));
+  }
+
+  public cancelPartnerRequest(id: string): Observable<OrderWorkflowDto> {
+    return this.api.cancelPartnerRequest(id).pipe(tap(() => this.changed$.next()));
+  }
+
+  public acceptRemeasurement(id: string, requestId: string): Observable<OrderWorkflowDto> {
+    return this.api.acceptRemeasurement(id, requestId).pipe(tap(() => this.changed$.next()));
+  }
+
+  /** The tailor's own measurement job (self measurement). */
+  public getSelfJob(id: string): Observable<StaffAssignmentDto> {
+    return this.api.getSelfMeasurementJob(id);
+  }
+
+  public saveSelfDraft(id: string, itemId: string, request: SaveMeasurementsRequest): Observable<StaffAssignmentDto> {
+    return this.api.saveSelfDraft(id, itemId, request).pipe(tap(() => this.changed$.next()));
+  }
+
+  public submitSelf(id: string, itemId: string, request: SaveMeasurementsRequest): Observable<StaffAssignmentDto> {
+    return this.api.submitSelfMeasurements(id, itemId, request).pipe(tap(() => this.changed$.next()));
   }
 
   public scheduleTrial(id: string, request: ScheduleTrialRequest): Observable<TailorOrderDto> {

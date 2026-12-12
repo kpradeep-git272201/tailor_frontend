@@ -222,3 +222,66 @@
   gap: 10px;
   margin-top: 10px;
 }
+
+.im-fabric {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--app-color-text-muted);
+}
+
+.im-correction-hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--app-color-text-muted);
+}
+
+.im-reasons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.im-reason {
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1.5px solid var(--app-color-border);
+  border-radius: 999px;
+  background: var(--app-color-surface);
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--app-color-text-body);
+  cursor: pointer;
+
+  &.active {
+    border-color: var(--app-color-teal);
+    background: var(--app-color-teal-tint);
+    color: var(--app-color-primary);
+  }
+}
+
+.request-reschedule-btn {
+  margin-top: 8px;
+}
+
+.im-reschedule-pending {
+  margin: 10px 0 0;
+}
+
+.im-reschedule input[type='datetime-local'],
+.im-correction input[type='datetime-local'] {
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 12px;
+  border: 1.5px solid var(--app-color-border);
+  border-radius: 10px;
+  font-family: var(--font-body);
+  font-size: 14px;
+}
+
+.im-guide-intro {
+  margin: 0 0 8px;
+  font-size: 12.5px;
+  color: var(--app-color-text-muted);
+}

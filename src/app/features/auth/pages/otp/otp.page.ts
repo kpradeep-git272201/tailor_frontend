@@ -354,23 +354,30 @@ export class OtpPage implements OnInit, AfterViewInit {
   }
 
   /**
-   * After a successful login: a guest who tapped Add to Bag continues as customer,
-   * gets the item added (once) and lands where that action goes (the bag).
-   * Everyone else — or when continuing as customer fails — chooses a role.
+   * After a successful login (roles resolved by the server):
+   * - a guest who tapped Add to Bag continues as customer, gets the item added (once)
+   *   and lands where that action goes (the bag);
+   * - an account with one role (customer, tailor, measurement staff or measurement
+   *   company) opens that role's dashboard directly — no Role selection;
+   * - an account with several roles chooses one (also when continuing fails).
    */
   private continueAfterLogin(): void {
     // Runs once per page, even if the success callback fires again.
     if (this.loginContinued) return;
     this.loginContinued = true;
     const toRoleSelect = () => this.router.navigate([ROLE_SELECT_URL], { replaceUrl: true });
-    if (!this.pendingBag.hasPending() || !this.authService.hasRole('customer')) {
+    const roles = this.authService.roles();
+    const pending = this.pendingBag.hasPending() && this.authService.hasRole('customer');
+    if (!pending && roles.length !== 1) {
       toRoleSelect();
       return;
     }
-    this.authService.selectRole('customer').subscribe({
-      next: () => {
-        const next = this.pendingBag.resume();
-        this.router.navigateByUrl(next ?? ROLE_HOME.customer, { replaceUrl: true });
+    const role = pending ? 'customer' : roles[0];
+    if (role !== 'customer') this.pendingBag.clear();
+    this.authService.selectRole(role).subscribe({
+      next: (active) => {
+        const next = active === 'customer' ? this.pendingBag.resume() : null;
+        this.router.navigateByUrl(next ?? ROLE_HOME[active], { replaceUrl: true });
       },
       error: () => toRoleSelect(),
     });

@@ -152,8 +152,11 @@ describe('MockTailorApi', () => {
       expect(txns.items.some((t) => t.tailorOrderId === 'tord_rj1008')).toBe(true);
     });
 
-    it('should reject a trial in the past or for an order not being stitched', async () => {
+    it('should reject a trial in the past, before stitching is completed, or for an order not being stitched', async () => {
       const past = new Date(Date.now() - 86_400_000).toISOString();
+      // tord_rj1004 is being stitched: a trial comes once stitching is completed.
+      expect((await fail(firstValueFrom(api.scheduleTrial('tord_rj1004', { scheduledAt: past, location: 'tailor_shop', note: null })))).status).toBe(409);
+      await firstValueFrom(api.updateOrderStatus('tord_rj1004', { status: 'stitching_completed', note: null }));
       expect((await fail(firstValueFrom(api.scheduleTrial('tord_rj1004', { scheduledAt: past, location: 'tailor_shop', note: null })))).status).toBe(422);
       expect((await fail(firstValueFrom(api.scheduleTrial('tord_rj1007', { scheduledAt: past, location: 'tailor_shop', note: null })))).status).toBe(409);
     });

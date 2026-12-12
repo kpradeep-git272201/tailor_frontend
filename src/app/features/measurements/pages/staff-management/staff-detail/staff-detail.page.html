@@ -1,0 +1,121 @@
+<ion-content [fullscreen]="true" class="page-ion-content">
+  <div class="page-viewport">
+    <header class="page-topbar">
+      <button type="button" class="back-btn" (click)="onBack()" aria-label="Go back"><app-icon name="back" [size]="22" /></button>
+      <h1 class="topbar-title">Staff Details</h1>
+    </header>
+
+    @switch (state().status) {
+      @case ('loading') {
+        <p class="loading" role="status"><span class="spinner" aria-hidden="true"></span> Loading…</p>
+      }
+      @case ('error') {
+        <section class="state-block" role="alert">
+          <span class="state-icon"><app-icon name="alert" [size]="26" /></span>
+          <h2>{{ $any(state()).code === 'NOT_FOUND' ? 'Not found' : "Couldn't load this staff member" }}</h2>
+          <p>{{ $any(state()).message }}</p>
+          @if ($any(state()).code !== 'NOT_FOUND') {
+            <button type="button" class="btn-primary retry-btn" (click)="onRetry()">Try again</button>
+          }
+        </section>
+      }
+    }
+
+    @if (detail(); as d) {
+      <section class="card sd-card">
+        <div class="sd-head">
+          <span class="sd-avatar" aria-hidden="true">{{ d.staff.name.charAt(0) }}</span>
+          <div class="sd-text">
+            <h2 class="sd-name">{{ d.staff.name }}</h2>
+            <span class="status-pill sd-status" [class.tone-success]="d.staff.isActive" [class.tone-danger]="!d.staff.isActive">
+              {{ d.staff.isActive ? 'Active' : 'Inactive' }}
+            </span>
+          </div>
+        </div>
+        <p class="sd-line"><app-icon name="phone" [size]="15" /> <a [href]="'tel:' + d.staff.phoneNumber">{{ d.staff.phoneNumber }}</a></p>
+        @if (d.staff.email) { <p class="sd-line"><app-icon name="mail" [size]="15" /> {{ d.staff.email }}</p> }
+        <p class="sd-line muted"><app-icon name="shield" [size]="15" /> Measurement Staff · added {{ d.staff.createdAt | date: 'd MMM y' }}</p>
+        <div class="sd-stats">
+          <span><strong>{{ d.staff.openJobs }}</strong> open</span>
+          <span><strong>{{ d.staff.completedJobs }}</strong> completed</span>
+        </div>
+
+        @if (message(); as m) {
+          <p class="notice sd-message" [class.error]="m.error" [attr.role]="m.error ? 'alert' : 'status'">{{ m.text }}</p>
+        }
+
+        <div class="sd-actions">
+          <button type="button" class="btn-secondary edit-staff-btn" [disabled]="busy()" (click)="onEdit()"><app-icon name="edit" [size]="15" /> Edit</button>
+          @if (d.staff.isActive) {
+            <button type="button" class="btn-secondary deactivate-btn" [disabled]="busy()" (click)="confirming.set('deactivate')">Deactivate</button>
+          } @else {
+            <button type="button" class="btn-secondary activate-btn" [disabled]="busy()" (click)="confirming.set('activate')">Activate</button>
+          }
+        </div>
+        @if (d.staff.isActive) {
+          <button type="button" class="btn-primary full-btn assign-job-btn" [disabled]="busy()" (click)="onAssignJob()">
+            {{ scope === 'partner' ? 'Assign incoming jobs' : 'Assign a measurement job' }}
+          </button>
+        }
+      </section>
+
+      <nav class="staff-tabs" role="tablist" aria-label="Jobs">
+        @for (t of tabs; track t.id) {
+          <button type="button" role="tab" class="staff-tab" [class.active]="tab() === t.id" [attr.aria-selected]="tab() === t.id" [attr.data-tab]="t.id" (click)="tab.set(t.id)">
+            {{ t.label }} <span class="tab-count">{{ counts()[t.id] }}</span>
+          </button>
+        }
+      </nav>
+      <section class="staff-list">
+        @for (j of jobs(); track j.assignmentId) {
+          <button type="button" class="staff-card job-card" [attr.data-job]="j.assignmentId" [disabled]="scope !== 'tailor'" (click)="onOpenJob(j)">
+            <span class="sc-head">
+              <strong>Order {{ j.orderNumber }}</strong>
+              <span class="status-pill tone-{{ jobStatus(j.status).tone }}">{{ jobStatus(j.status).label }}</span>
+            </span>
+            <span class="sc-line"><app-icon name="user" [size]="14" /> {{ j.customerName }}@if (scope === 'partner') { · for {{ j.tailorName }} }</span>
+            @if (j.completedAt) {
+              <span class="sc-line muted">Completed {{ j.completedAt | date: 'd MMM y, h:mm a' }}</span>
+            } @else if (j.visitAt) {
+              <span class="sc-line muted"><app-icon name="calendar" [size]="14" /> Visit {{ j.visitAt | date: 'EEE d MMM, h:mm a' }}</span>
+            } @else {
+              <span class="sc-line muted">Assigned {{ j.assignedAt | date: 'd MMM y' }}</span>
+            }
+          </button>
+        } @empty {
+          <p class="t-empty">{{ tab() === 'assigned' ? 'No open jobs.' : tab() === 'completed' ? 'No completed jobs yet.' : 'No jobs yet.' }}</p>
+        }
+      </section>
+    }
+  </div>
+</ion-content>
+
+@if (confirming(); as c) {
+  <app-confirm-dialog [title]="c === 'deactivate' ? 'Deactivate this staff member?' : 'Activate this staff member?'"
+    [confirmLabel]="c === 'deactivate' ? 'Deactivate' : 'Activate'"
+    [message]="c === 'deactivate' ? 'They can no longer log in as staff or receive jobs. Jobs still open must be reassigned first.' : 'They can log in again and receive new jobs.'"
+    (confirmed)="onConfirmStatus()" (cancelled)="confirming.set(null)" />
+}
+
+@if (picking()) {
+  <div class="t-sheet-backdrop" (click)="picking.set(false)"></div>
+  <section class="t-sheet order-picker" role="dialog" aria-modal="true" aria-labelledby="pick-title">
+    <h2 id="pick-title">Assign a measurement job</h2>
+    <p class="t-sheet-sub">Accepted orders still waiting for measurements. You pick the visit time on the order.</p>
+    @if (openOrders() === null) {
+      <p class="loading" role="status"><span class="spinner" aria-hidden="true"></span> Loading orders…</p>
+    } @else {
+      <div class="staff-list picker-list">
+        @for (o of openOrders(); track o.id) {
+          <button type="button" class="staff-card pick-order" [attr.data-order]="o.id" (click)="onPickOrder(o)">
+            <span class="sc-head"><strong>Order {{ o.orderNumber }}</strong><span class="sc-line muted">Due {{ o.dueDate | date: 'd MMM' }}</span></span>
+            <span class="sc-line">{{ o.customer.name }} · {{ o.items.length }} {{ o.items.length === 1 ? 'article' : 'articles' }}</span>
+          </button>
+        } @empty {
+          <p class="t-empty">No accepted orders are waiting for measurements.</p>
+        }
+      </div>
+    }
+    <button type="button" class="btn-secondary full-btn" (click)="picking.set(false)">Close</button>
+  </section>
+}

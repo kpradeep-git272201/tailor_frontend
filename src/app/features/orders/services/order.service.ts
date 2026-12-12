@@ -207,7 +207,9 @@ export class OrderService {
     const order = this.orders$.value.find((o) => o.id === orderId);
     const next = CUSTOMER_STAGE_RANK[status];
     const current = order ? CUSTOMER_STAGE_RANK[order.status] : undefined;
-    if (!order || next === undefined || current === undefined || next <= current) return null;
+    // Statuses only move forward, except a new trial after an alteration (alteration → trial).
+    const retrial = order?.status === 'alteration' && status === 'trial';
+    if (!order || next === undefined || current === undefined || (next <= current && !retrial)) return null;
     const at = new Date().toISOString();
     const updated: Order = {
       ...order,

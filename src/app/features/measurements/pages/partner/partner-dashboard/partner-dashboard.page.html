@@ -1,0 +1,71 @@
+<ion-content [fullscreen]="true" class="page-ion-content">
+  <div class="page-viewport">
+    <header class="page-topbar staff-topbar">
+      <div class="staff-hello">
+        <h1 class="topbar-title">{{ view()?.company?.name ?? 'Measurement Company' }}</h1>
+        <p>Hi {{ firstName() }} · Measurement company</p>
+      </div>
+      @if (canSwitch()) {
+        <button type="button" class="link-btn switch-role-btn" (click)="onSwitchRole()">Switch role</button>
+      }
+      <button type="button" class="icon-btn logout-btn" aria-label="Log out" (click)="confirmingLogout.set(true)"><app-icon name="logout" [size]="20" /></button>
+    </header>
+
+    @switch (state().status) {
+      @case ('loading') {
+        <p class="loading" role="status"><span class="spinner" aria-hidden="true"></span> Loading your dashboard…</p>
+      }
+      @case ('error') {
+        <section class="state-block" role="alert">
+          <span class="state-icon"><app-icon name="alert" [size]="26" /></span>
+          <h2>Couldn't load your dashboard</h2>
+          <p>{{ $any(state()).message }}</p>
+          <button type="button" class="btn-primary retry-btn" (click)="onRetry()">Try again</button>
+        </section>
+      }
+    }
+
+    @if (view(); as v) {
+      <section class="t-tiles" aria-label="Jobs">
+        <button type="button" class="t-tile warn" data-tile="incoming" (click)="onGo(links[0])">
+          <span class="t-tile-icon"><app-icon name="inbox" [size]="18" /></span>
+          <span class="t-tile-value">{{ v.incoming }}</span>
+          <span class="t-tile-label">Incoming requests</span>
+        </button>
+        <button type="button" class="t-tile" data-tile="assigned" (click)="onGo(links[1])">
+          <span class="t-tile-icon"><app-icon name="calendar" [size]="18" /></span>
+          <span class="t-tile-value">{{ v.active }}</span>
+          <span class="t-tile-label">Assigned jobs</span>
+        </button>
+        <button type="button" class="t-tile" data-tile="completed" (click)="onGo(links[2])">
+          <span class="t-tile-icon"><app-icon name="check" [size]="18" /></span>
+          <span class="t-tile-value">{{ v.completed }}</span>
+          <span class="t-tile-label">Completed</span>
+        </button>
+        <button type="button" class="t-tile" data-tile="staff" (click)="onGo(links[4])">
+          <span class="t-tile-icon"><app-icon name="user" [size]="18" /></span>
+          <span class="t-tile-value">{{ v.activeStaff }}</span>
+          <span class="t-tile-label">Active staff</span>
+        </button>
+      </section>
+
+      <app-measurement-updates title="Updates" />
+
+      <div class="row-list pd-links">
+        @for (l of links; track l.id) {
+          <button type="button" class="row-btn menu-row" [attr.data-link]="l.id" (click)="onGo(l)">
+            <span class="row-icon"><app-icon [name]="l.icon" /></span>
+            <span class="row-text"><span class="row-title">{{ l.title }}</span><span class="row-sub">{{ l.sub }}</span></span>
+            <span class="row-chevron"><app-icon name="chevron" [size]="18" /></span>
+          </button>
+        }
+      </div>
+      <p class="pd-note">Tailors stay responsible for their customers’ orders. Your staff take the measurements; the customer approves them.</p>
+    }
+  </div>
+</ion-content>
+
+@if (confirmingLogout()) {
+  <app-confirm-dialog title="Log out?" message="You will need your phone number and an OTP to sign in again." confirmLabel="Log out"
+    (confirmed)="onLogout()" (cancelled)="confirmingLogout.set(false)" />
+}

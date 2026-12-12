@@ -1,0 +1,52 @@
+<ion-content [fullscreen]="true" class="page-ion-content">
+  <div class="page-viewport">
+    <header class="page-topbar">
+      <h1 class="topbar-title">Profile</h1>
+    </header>
+
+    @if (user(); as u) {
+      <section class="card sp-card">
+        <div class="avatar sp-avatar" aria-hidden="true">{{ initials() }}</div>
+        <h2 class="sp-name">{{ u.name || 'Measurement staff' }}</h2>
+        <p class="sp-phone"><app-icon name="phone" [size]="14" /> {{ u.countryCode }} {{ u.mobileNumber }}</p>
+        <span class="status-pill tone-success sp-role">Measurement Staff</span>
+      </section>
+
+      <section class="card sp-card sp-employer">
+        <h3 class="section-title">Employer</h3>
+        @if (employment(); as e) {
+          <dl class="sp-list">
+            <div><dt>Works for</dt><dd class="sp-employer-name">{{ e.employerName }}</dd></div>
+            <div><dt>Type</dt><dd>{{ e.employerType === 'partner' ? 'Measurement company' : 'Tailor' }}</dd></div>
+          </dl>
+        } @else {
+          <p class="sp-muted">Your employer is shown once your staff invitation is active.</p>
+        }
+        <p class="sp-muted">Your employer manages your details and access. Contact them to change your name or number.</p>
+      </section>
+
+      <section class="card sp-actions">
+        <button type="button" class="sp-row notifications-row" (click)="onNotifications()">
+          <app-icon name="bell" [size]="18" /> <span>Notifications</span> <app-icon name="chevron" [size]="16" />
+        </button>
+        @if (canSwitch()) {
+          <button type="button" class="sp-row switch-role-btn" (click)="onSwitchRole()">
+            <app-icon name="repeat" [size]="18" /> <span>Switch role</span> <app-icon name="chevron" [size]="16" />
+          </button>
+        }
+        <button type="button" class="sp-row logout-btn" (click)="confirmingLogout.set(true)">
+          <app-icon name="logout" [size]="18" /> <span>Log out</span>
+        </button>
+      </section>
+    }
+
+    <div class="t-bottom-spacer"></div>
+  </div>
+</ion-content>
+
+<app-staff-tab-bar active="profile" />
+
+@if (confirmingLogout()) {
+  <app-confirm-dialog title="Log out?" message="You will need your phone number and an OTP to sign in again." confirmLabel="Log out"
+    (confirmed)="onLogout()" (cancelled)="confirmingLogout.set(false)" />
+}

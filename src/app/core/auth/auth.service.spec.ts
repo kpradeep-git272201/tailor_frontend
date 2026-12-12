@@ -9,6 +9,26 @@ import { API_CONFIG, ApiConfig } from '../api/api.config';
 import { ApiError } from '../api/api.models';
 
 const LOGIN_URL = 'assets/mock-data/auth/login.json';
+const STAFF_URL = 'assets/mock-api/measurements/staff.json';
+const PARTNERS_URL = 'assets/mock-api/measurements/partner-companies.json';
+const TAILORS_URL = 'assets/mock-data/tailors/tailors.json';
+const envelope = (data: unknown) => ({ success: true, status: 200, message: null, data, meta: { requestId: 'req_fixture', timestamp: '2026-12-05T08:00:00Z' } });
+
+/** A measurement staff record (the employer's invitation). */
+const staffRow = (over: Record<string, unknown> = {}) => ({
+  id: 'staff_x',
+  role: 'staff',
+  employerType: 'tailor',
+  employerId: 'tailor_rajesh',
+  userId: 'usr_staff_x',
+  name: 'Invited Staff',
+  phoneNumber: '+917000000001',
+  email: null,
+  isActive: true,
+  createdAt: '2026-11-01T08:00:00Z',
+  updatedAt: '2026-11-01T08:00:00Z',
+  ...over,
+});
 const errorFixture = (status: number, code: string) => ({
   success: false,
   status,
@@ -57,7 +77,7 @@ describe('AuthService', () => {
     ],
   };
 
-  const config: ApiConfig = { dataSource: 'mock', baseUrl: '/api/v1', mockBaseUrl: 'assets/mock-api', mockLatencyMs: 0, timeoutMs: 20000 };
+  const config: ApiConfig = { dataSource: 'mock', baseUrl: '/api/v1', mockBaseUrl: 'assets/mock-api', mockLatencyMs: 0, timeoutMs: 20000, testLogin: true };
 
   beforeEach(() => {
     localStorage.clear();
@@ -73,13 +93,22 @@ describe('AuthService', () => {
     localStorage.clear();
   });
 
-  const flushLogin = () => httpMock.expectOne(LOGIN_URL).flush(mockData);
+  /** The server's role sources: staff invitations, partner companies, tailor names. */
+  const flushDirectory = (staff: unknown[] = [], partners: unknown[] = []) => {
+    httpMock.expectOne(STAFF_URL).flush(envelope(staff));
+    httpMock.expectOne(PARTNERS_URL).flush(envelope(partners));
+    httpMock.expectOne(TAILORS_URL).flush([{ id: 'tailor_rajesh', name: 'Master Rajesh' }]);
+  };
+  const flushLogin = (staff: unknown[] = [], partners: unknown[] = []) => {
+    httpMock.expectOne(LOGIN_URL).flush(mockData);
+    flushDirectory(staff, partners);
+  };
   const flushError = (status: number, code: string) => httpMock.expectOne(`assets/mock-api/errors/${status}.json`).flush(errorFixture(status, code));
 
   /** Logs in through the mock API and returns the session result. */
-  async function login(mobileNumber: string) {
+  async function login(mobileNumber: string, staff: unknown[] = [], partners: unknown[] = []) {
     const promise = firstValueFrom(service.verifyOtp({ countryCode: '+91', mobileNumber, otp: '123456' }));
-    flushLogin();
+    flushLogin(staff, partners);
     return promise;
   }
 
@@ -111,6 +140,7 @@ describe('AuthService', () => {
       const req = httpMock.expectOne(LOGIN_URL);
       expect(req.request.method).toBe('GET');
       req.flush(mockData);
+      flushDirectory();
       const res = await promise;
       expect(res.success).toBe(true);
       expect(res.cooldownSeconds).toBe(30);
@@ -192,6 +222,65 @@ describe('AuthService', () => {
       service.updateCurrentUser({ ...service.currentUser()!, name: 'Renamed', roles: undefined });
       expect(service.currentUser()?.name).toBe('Renamed');
       expect(service.roles()).toEqual(['customer', 'tailor']);
+    });
+  });
+
+  describe('role resolution (server-side)', () => {
+    it('should give an invited staff member only MEASUREMENT_STAFF with their employer', async () => {
+      const res = await login('7000000001', [staffRow()]);
+      expect(res.success).toBe(true);
+      expect(service.roles()).toEqual(['staff']);
+      expect(service.currentUser()?.id).toBe('usr_staff_x');
+      expect(service.currentUser()?.employment).toEqual({ employerType: 'tailor', employerId: 'tailor_rajesh', employerName: 'Master Rajesh', staffId: 'staff_x' });
+    });
+
+    it('should resolve partner staff to the partner company', async () => {
+      const partner = { id: 'partner_a', name: 'MeasureRight', adminUserId: 'usr_p', isActive: true };
+      await login('7000000001', [staffRow({ employerType: 'partner', employerId: 'partner_a' })], [partner]);
+      expect(service.roles()).toEqual(['staff']);
+      expect(service.currentUser()?.employment?.employerType).toBe('partner');
+      expect(service.currentUser()?.employment?.employerName).toBe('MeasureRight');
+    });
+
+    it('should add the staff role to an existing account (one identity, several roles)', async () => {
+      await login('8888888888', [staffRow({ phoneNumber: '+918888888888', userId: 'usr_customer' })]);
+      expect(service.currentUser()?.id).toBe('usr_customer');
+      expect(service.roles()).toEqual(['customer', 'staff']);
+    });
+
+    it('should never trust a staff role the account stores without an active invitation', async () => {
+      // login.json lists the account with a stale "staff" role: the server ignores it.
+      const stale = structuredClone(mockData);
+      stale.accounts[1].user.roles = ['customer', 'staff'];
+      const promise = firstValueFrom(service.verifyOtp({ countryCode: '+91', mobileNumber: '8888888888', otp: '123456' }));
+      httpMock.expectOne(LOGIN_URL).flush(stale);
+      flushDirectory();
+      await promise;
+      expect(service.roles()).toEqual(['customer']);
+    });
+
+    it('should refuse login for a deactivated staff-only account (403)', async () => {
+      const promise = firstValueFrom(service.requestOtp({ countryCode: '+91', mobileNumber: '7000000001' }));
+      flushLogin([staffRow({ isActive: false })]);
+      flushError(403, 'FORBIDDEN');
+      const error = await promise.catch((e) => e);
+      expect(error.status).toBe(403);
+      expect(error.message).toContain('deactivated');
+    });
+
+    it('should refuse a role the client stored but the server no longer grants (403)', async () => {
+      await login('7000000001', [staffRow()]);
+      // The staff member is deactivated after login; the stored session still says "staff".
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({ providers: [AuthService, provideHttpClient(), provideHttpClientTesting(), { provide: API_CONFIG, useValue: config }] });
+      const fresh = TestBed.inject(AuthService);
+      httpMock = TestBed.inject(HttpTestingController);
+      const promise = firstValueFrom(fresh.selectRole('staff'));
+      flushLogin([staffRow({ isActive: false })]);
+      flushError(403, 'FORBIDDEN');
+      const error = await promise.catch((e) => e);
+      expect(error.status).toBe(403);
+      expect(fresh.activeRole()).toBeNull();
     });
   });
 

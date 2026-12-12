@@ -60,3 +60,35 @@
     font-size: 12px;
   }
 }
+
+.sub-filters {
+  display: flex;
+  gap: 8px;
+  margin: -4px 16px 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.sub-chip {
+  flex: 0 0 auto;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1.5px solid var(--app-color-border);
+  border-radius: 999px;
+  background: var(--app-color-surface);
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--app-color-text-body);
+  cursor: pointer;
+
+  &.active {
+    border-color: var(--app-color-teal);
+    background: var(--app-color-teal-tint);
+    color: var(--app-color-primary);
+  }
+}

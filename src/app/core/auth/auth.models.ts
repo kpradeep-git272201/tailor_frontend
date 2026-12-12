@@ -1,16 +1,42 @@
 /**
- * What a signed-in user is acting as. One account can hold several roles.
- * `staff`: measurement staff a tailor sends to customers (a sub-role managed by the tailor).
+ * What a signed-in user is acting as. One account can hold several roles; roles are
+ * granted by the server only (registration, or an employer's staff invitation) — a
+ * user can never pick a role the account does not hold.
+ * - `customer` (CUSTOMER) — shops and approves measurements;
+ * - `tailor` (TAILOR) — accepts orders, manages staff, measurements, stitching;
+ * - `staff` (MEASUREMENT_STAFF) — takes measurements for their employer, a tailor or a
+ *   partner company (see `StaffEmployment`);
+ * - `partner` (THIRD_PARTY_COMPANY) — admin of a third-party measurement company.
  */
-export type UserRole = 'customer' | 'tailor' | 'staff';
+export type UserRole = 'customer' | 'tailor' | 'staff' | 'partner';
 
-export const USER_ROLES: readonly UserRole[] = ['customer', 'tailor', 'staff'];
+export const USER_ROLES: readonly UserRole[] = ['customer', 'tailor', 'staff', 'partner'];
+
+/** The role codes of the backend contract (auth/roles.json). */
+export const ROLE_CODE: Record<UserRole, 'CUSTOMER' | 'TAILOR' | 'MEASUREMENT_STAFF' | 'THIRD_PARTY_COMPANY'> = {
+  customer: 'CUSTOMER',
+  tailor: 'TAILOR',
+  staff: 'MEASUREMENT_STAFF',
+  partner: 'THIRD_PARTY_COMPANY',
+};
+
+/** Who employs a measurement staff member: a tailor (`employerId` = tailorId) or a partner company (partnerCompanyId). */
+export type EmployerType = 'tailor' | 'partner';
+
+/** Set by the server on MEASUREMENT_STAFF accounts, from the employer's invitation. */
+export interface StaffEmployment {
+  employerType: EmployerType;
+  employerId: string;
+  employerName: string;
+  staffId: string;
+}
 
 /** Why an account cannot act as a role (403). */
 export const ROLE_MISSING_MESSAGE: Record<UserRole, string> = {
   customer: 'This account cannot shop as a customer.',
   tailor: 'This account is not registered as a tailor.',
   staff: 'This account is not registered as measurement staff.',
+  partner: 'This account is not registered as a measurement company.',
 };
 
 export interface UserProfile {
@@ -23,6 +49,8 @@ export interface UserProfile {
   photoUrl?: string | null;
   /** Roles granted to the account. Missing in sessions saved before roles existed: treated as ['customer']. */
   roles?: UserRole[];
+  /** MEASUREMENT_STAFF only: the employer that invited the user (resolved by the server). */
+  employment?: StaffEmployment | null;
   isProfileComplete: boolean;
   createdAt: string;
 }

@@ -6,6 +6,7 @@ import {
   ChooseMethodRequest,
   OrderWorkflowDto,
   RequestCorrectionRequest,
+  RequestRescheduleInput,
   SaveMeasurementsRequest,
   ScheduleVisitRequest,
   StaffAssignmentDto,
@@ -36,6 +37,9 @@ export class HttpMeasurementApi implements MeasurementApi {
   }
   public requestCorrection(recordId: string, request: RequestCorrectionRequest): Observable<OrderWorkflowDto> {
     return this.api.post(C.correction(recordId), request);
+  }
+  public requestReschedule(tailorOrderId: string, request: RequestRescheduleInput): Observable<OrderWorkflowDto> {
+    return this.api.post(C.reschedule(tailorOrderId), request);
   }
 
   public listStaffAssignments(): Observable<StaffAssignmentDto[]> {

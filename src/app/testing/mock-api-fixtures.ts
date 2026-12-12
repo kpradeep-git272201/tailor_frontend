@@ -7,6 +7,13 @@ import staffFixture from '../../assets/mock-api/measurements/staff.json';
 import assignmentsFixture from '../../assets/mock-api/measurements/assignments.json';
 import recordsFixture from '../../assets/mock-api/measurements/records.json';
 import choicesFixture from '../../assets/mock-api/measurements/method-choices.json';
+import partnersFixture from '../../assets/mock-api/measurements/partner-companies.json';
+import partnerRequestsFixture from '../../assets/mock-api/measurements/partner-requests.json';
+import remeasurementsFixture from '../../assets/mock-api/measurements/remeasurement-requests.json';
+import historyFixture from '../../assets/mock-api/measurements/status-history.json';
+import measurementNotificationsFixture from '../../assets/mock-api/measurements/notifications.json';
+import guidesFixture from '../../assets/mock-data/measurements/measurement-guides.json';
+import loginFixture from '../../assets/mock-data/auth/login.json';
 import templatesFixture from '../../assets/mock-data/measurements/measurement-templates.json';
 import workflowSettingsFixture from '../../assets/mock-data/settings/workflow-settings.json';
 import calendarFixture from '../../assets/mock-data/settings/working-calendar.json';
@@ -38,6 +45,13 @@ export const MOCK_FILES: Record<string, unknown> = {
   'assets/mock-api/measurements/assignments.json': assignmentsFixture,
   'assets/mock-api/measurements/records.json': recordsFixture,
   'assets/mock-api/measurements/method-choices.json': choicesFixture,
+  'assets/mock-api/measurements/partner-companies.json': partnersFixture,
+  'assets/mock-api/measurements/partner-requests.json': partnerRequestsFixture,
+  'assets/mock-api/measurements/remeasurement-requests.json': remeasurementsFixture,
+  'assets/mock-api/measurements/status-history.json': historyFixture,
+  'assets/mock-api/measurements/notifications.json': measurementNotificationsFixture,
+  'assets/mock-data/measurements/measurement-guides.json': guidesFixture,
+  'assets/mock-data/auth/login.json': loginFixture,
   'assets/mock-data/measurements/measurement-templates.json': templatesFixture,
   'assets/mock-data/settings/workflow-settings.json': workflowSettingsFixture,
   'assets/mock-data/settings/working-calendar.json': calendarFixture,
@@ -63,7 +77,7 @@ export const fixtureHttp = {
     url in MOCK_FILES ? of(structuredClone(MOCK_FILES[url])) : throwError(() => new HttpErrorResponse({ status: 404, statusText: 'Not Found', url })),
 };
 
-export const TEST_API_CONFIG: ApiConfig = { dataSource: 'mock', baseUrl: '/api/v1', mockBaseUrl: 'assets/mock-api', mockLatencyMs: 0, timeoutMs: 20000 };
+export const TEST_API_CONFIG: ApiConfig = { dataSource: 'mock', baseUrl: '/api/v1', mockBaseUrl: 'assets/mock-api', mockLatencyMs: 0, timeoutMs: 20000, testLogin: true };
 
 /** Saves a signed-in session (default: the test tailor, acting as tailor). */
 export function setTestSession(overrides: { roles?: string[]; activeRole?: string | null; userId?: string; expiresAt?: string } = {}): void {

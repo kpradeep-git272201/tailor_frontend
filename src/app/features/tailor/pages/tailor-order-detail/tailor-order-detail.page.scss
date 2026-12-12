@@ -508,3 +508,79 @@
   align-items: flex-start;
   margin: 0;
 }
+
+// Measurement methods: re-measurement requests, partner request, collector details
+.mm-remeasure,
+.mm-partner {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 12px;
+  background: #fff7ed;
+  font-size: 12.5px;
+  color: var(--app-color-text-body);
+
+  p {
+    margin: 0;
+  }
+
+  &.accepted {
+    background: var(--app-color-teal-tint);
+  }
+}
+
+.mm-partner {
+  background: var(--app-color-bg);
+
+  &.declined {
+    background: #fff1f2;
+  }
+}
+
+.mm-sub,
+.mm-method {
+  font-size: 12px;
+  color: var(--app-color-text-muted);
+}
+
+.mm-method {
+  font-weight: 700;
+  color: var(--app-color-teal);
+}
+
+.mm-instructions {
+  font-size: 12px;
+  color: var(--app-color-text-body);
+}
+
+.mm-blocked {
+  margin-top: 12px;
+}
+
+.request-partner-btn {
+  margin-top: 8px;
+  font-size: 12.5px;
+}
+
+.take-measurements-btn {
+  margin-top: 8px;
+  min-height: 36px;
+  padding: 6px 14px;
+  font-size: 12.5px;
+}
+
+.stitch-reason {
+  font-size: 12px;
+}
+
+.alteration-note {
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--app-color-marigold-tint, #fbf1dc);
+  font-size: 12.5px;
+  color: var(--app-color-text-body);
+}

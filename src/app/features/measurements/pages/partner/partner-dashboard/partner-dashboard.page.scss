@@ -1,0 +1,20 @@
+@use '../../../../../shared/styles/page';
+@use '../../../../../shared/styles/status';
+@use '../../../../../shared/styles/account';
+@use '../../../../../shared/styles/tailor';
+@use '../../staff';
+
+.t-tiles {
+  margin: 0 16px 14px;
+}
+
+.pd-links {
+  margin: 0 16px;
+}
+
+.pd-note {
+  margin: 14px 16px 24px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--app-color-text-muted);
+}

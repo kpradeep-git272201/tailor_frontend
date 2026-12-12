@@ -29,6 +29,8 @@ export class MeasurementFormComponent implements OnInit {
 
   public readonly draftSaved = output<SaveMeasurementsRequest>();
   public readonly submitted = output<SaveMeasurementsRequest>();
+  /** A number field got focus (the visual guide highlights it). */
+  public readonly fieldFocused = output<string>();
 
   public readonly units: MeasurementUnit[] = ['in', 'cm'];
   public readonly unitLabel = MEASUREMENT_UNIT_LABEL;

@@ -2,7 +2,7 @@
   <div class="page-viewport">
     <header class="page-topbar">
       <button type="button" class="back-btn" (click)="onBack()" aria-label="Go back"><app-icon name="back" [size]="22" /></button>
-      <h1 class="topbar-title">Visit Details</h1>
+      <h1 class="topbar-title">Job Details</h1>
     </header>
 
     @switch (state().status) {
@@ -35,6 +35,8 @@
           <a class="link-btn sv-map" [href]="url" target="_blank" rel="noopener">Open in maps</a>
         }
         <p class="sv-due">Delivery due {{ v.dueDate | date: 'EEE, d MMM' }}</p>
+        <p class="sv-assigned">Assigned {{ v.assignment.assignedAt | date: 'd MMM y, h:mm a' }}{{ v.tailorName ? ' · tailor ' + v.tailorName : '' }}{{ v.assignment.partnerName ? ' · via ' + v.assignment.partnerName : '' }}</p>
+        @if (v.assignment.instructions) { <p class="sv-instructions"><strong>Instructions:</strong> {{ v.assignment.instructions }}</p> }
       </section>
 
       @if (message(); as m) {

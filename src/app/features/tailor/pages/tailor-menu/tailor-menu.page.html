@@ -36,6 +36,11 @@
         <span class="row-text"><span class="row-title">Stitching prices</span><span class="row-sub">Your price for each article</span></span>
         <span class="row-chevron"><app-icon name="chevron" [size]="18" /></span>
       </button>
+      <button type="button" class="row-btn menu-row" data-menu="staff" (click)="onGo('/tailor/staff')">
+        <span class="row-icon"><app-icon name="user" /></span>
+        <span class="row-text"><span class="row-title">Staff Management</span><span class="row-sub">Measurement staff, jobs and work history</span></span>
+        <span class="row-chevron"><app-icon name="chevron" [size]="18" /></span>
+      </button>
       <button type="button" class="row-btn menu-row" data-menu="notifications" (click)="onGo('/tailor/notifications')">
         <span class="row-icon"><app-icon name="bell" /></span>
         <span class="row-text"><span class="row-title">Notifications</span><span class="row-sub">Requests, trials, deadlines and payouts</span></span>

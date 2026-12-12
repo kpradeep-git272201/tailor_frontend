@@ -57,7 +57,8 @@
             <button type="button" class="btn-primary accept-btn" [disabled]="busy()" (click)="onAccept()">{{ busy() ? 'Please wait…' : 'Accept order' }}</button>
           </div>
         } @else if (waitingForStitching()) {
-          <p class="actions-hint stitch-gate"><app-icon name="ruler" [size]="16" /> Start stitching appears once the customer approves the measurements of every item ({{ approvedCount() }}/{{ o.items.length }} approved).</p>
+          <p class="actions-hint stitch-gate"><app-icon name="ruler" [size]="16" /> Start stitching appears once the customer approves the measurements of every item ({{ approvedCount() }}/{{ o.items.length }} approved).
+            @if (eligibility()?.reason; as r) { <br /><em class="stitch-reason">{{ r }}</em> }</p>
         } @else if (progress().length || canTrial()) {
           <div class="action-row">
             @if (canTrial()) {
@@ -97,13 +98,55 @@
             <p class="mm-next">Next: {{ measurement()!.tailorNext }}</p>
           }
 
+          @for (r of w.remeasurements; track r.id) {
+            <div class="mm-remeasure" [attr.data-remeasurement]="r.id" [class.accepted]="r.status !== 'requested'">
+              @if (r.kind === 'reschedule') {
+                <p><strong>Visit reschedule {{ r.status === 'requested' ? 'requested' : r.status }}</strong> · the customer asked for a new visit</p>
+              } @else {
+                <p><strong>Re-measurement {{ r.status === 'requested' ? 'requested' : r.status }}</strong> · {{ r.articleName }} (v{{ r.recordVersion }})</p>
+              }
+              <p class="mm-fix">“{{ r.reason }}”</p>
+              @if (r.preferredVisitAt) {
+                <span class="mm-sub">Preferred time: {{ r.preferredVisitAt | date: 'EEE d MMM, h:mm a' }}</span>
+              }
+              @if (r.status === 'requested') {
+                <button type="button" class="btn-primary accept-remeasure-btn" [disabled]="busy()" (click)="pendingRemeasurement.set(r.id)">
+                  {{ r.kind === 'reschedule' ? 'Accept reschedule' : 'Accept re-measurement' }}
+                </button>
+              } @else {
+                <span class="mm-sub">Accepted {{ r.acceptedAt | date: 'd MMM, h:mm a' }} · {{ r.kind === 'reschedule' ? 'schedule the new visit below (same or another staff member)' : 'arrange the new measurements below' }}</span>
+              }
+            </div>
+          }
+
+          @if (w.partnerRequest; as pr) {
+            @if (pr.status === 'requested' || pr.status === 'declined' || (pr.status === 'accepted' && !w.assignment)) {
+              <div class="mm-partner" [attr.data-partner-request]="pr.id" [class.declined]="pr.status === 'declined'">
+                <p>
+                  <strong>{{ pr.partnerName }}</strong> ·
+                  <span class="status-pill tone-{{ partnerInfo(pr.status).tone }} partner-status">{{ partnerInfo(pr.status).label }}</span>
+                </p>
+                @if (pr.status === 'requested') {
+                  <span class="mm-sub">Requested {{ pr.requestedAt | date: 'd MMM, h:mm a' }} — waiting for the company to accept.</span>
+                  <button type="button" class="link-btn cancel-partner-btn" [disabled]="busy()" (click)="onCancelPartner()">Cancel request</button>
+                } @else if (pr.status === 'declined') {
+                  <span class="mm-sub">Declined: {{ pr.declineReason }}. Choose another way to measure.</span>
+                } @else {
+                  <span class="mm-sub">Accepted — the company is assigning one of its staff.</span>
+                }
+              </div>
+            }
+          }
+
           @if (w.assignment; as a) {
             <div class="mm-assignment">
               <span class="mm-avatar" aria-hidden="true">{{ a.staffName.charAt(0) }}</span>
               <div class="mm-staff">
-                <strong class="assigned-staff">{{ a.staffName }}</strong>
-                <a [href]="'tel:' + a.staffPhone">{{ a.staffPhone }}</a>
+                <strong class="assigned-staff">{{ a.method === 'tailor_self' ? 'You (' + a.staffName + ')' : a.staffName }}</strong>
+                <span class="mm-method">{{ methodLabel[a.method] }}{{ a.partnerName ? ' · ' + a.partnerName : '' }}</span>
+                @if (a.method !== 'tailor_self') { <a [href]="'tel:' + a.staffPhone">{{ a.staffPhone }}</a> }
                 <span>Assigned {{ a.assignedAt | date: 'd MMM, h:mm a' }}</span>
+                @if (a.instructions) { <em class="mm-instructions">{{ a.instructions }}</em> }
               </div>
             </div>
             @if (lastVisit(); as v) {
@@ -116,21 +159,26 @@
                 </span>
               </p>
             }
-          } @else if (canArrange()) {
-            <p class="mm-empty">No staff assigned yet. Assign someone to visit the customer and take the measurements.</p>
+          } @else if (canArrange() && w.partnerRequest?.status !== 'requested') {
+            <p class="mm-empty">Choose how the measurements are taken: by you, by your staff, or by a measurement company.</p>
           }
 
           @if (canArrange()) {
-            <div class="action-row mm-actions">
-              <button type="button" class="btn-secondary assign-staff-btn" [disabled]="busy()" (click)="onOpenSheet('assign')">
-                {{ w.assignment ? 'Change staff' : 'Assign staff' }}
-              </button>
-              @if (w.assignment) {
-                <button type="button" class="btn-primary schedule-visit-btn" [disabled]="busy()" (click)="onOpenSheet('visit')">
-                  {{ visit() ? 'Reschedule visit' : 'Schedule visit' }}
+            @if (remeasurementPending()) {
+              <p class="notice warn mm-blocked">Accept the re-measurement request before arranging new measurements.</p>
+            } @else if (w.partnerRequest?.status !== 'requested') {
+              <div class="action-row mm-actions">
+                <button type="button" class="btn-secondary assign-staff-btn" [disabled]="busy()" (click)="onOpenSheet('assign')">
+                  {{ w.assignment ? 'Change who measures' : 'Assign staff / measure myself' }}
                 </button>
-              }
-            </div>
+                @if (w.assignment && w.assignment.method !== 'partner') {
+                  <button type="button" class="btn-primary schedule-visit-btn" [disabled]="busy()" (click)="onOpenSheet('visit')">
+                    {{ visit() ? 'Reschedule visit' : 'Schedule visit' }}
+                  </button>
+                }
+              </div>
+              <button type="button" class="link-btn request-partner-btn" [disabled]="busy()" (click)="onOpenSheet('partner')">Request a measurement company instead</button>
+            }
           }
 
           <ul class="mm-items">
@@ -142,7 +190,7 @@
                 </div>
                 @if (item.latest; as l) {
                   <p class="mm-item-sub">
-                    Latest v{{ l.version }} · {{ l.source === 'saved_profile' ? 'customer’s saved measurements' : 'by ' + l.collectedBy.name }}
+                    Latest v{{ l.version }} · {{ l.source === 'saved_profile' ? 'customer’s saved measurements' : 'by ' + collector(l) }}
                     @if (l.customerApproval.status === 'correction_requested') { · <span class="mm-fix">Correction: “{{ l.customerApproval.reason }}”</span> }
                   </p>
                 } @else if (item.draft) {
@@ -151,6 +199,11 @@
                   <p class="mm-item-sub">The customer chose to reuse saved measurements.</p>
                 } @else {
                   <p class="mm-item-sub">No measurements submitted yet.</p>
+                }
+                @if (canMeasureSelf(item)) {
+                  <button type="button" class="btn-secondary take-measurements-btn" (click)="onMeasure(item.orderItemId)">
+                    {{ item.draft ? 'Continue measurements' : 'Take measurements' }}
+                  </button>
                 }
                 @if (item.versions.length) {
                   <details class="mm-history">
@@ -177,6 +230,9 @@
           <h3 class="card-title"><app-icon name="calendar" [size]="18" /> Trial</h3>
           <p class="trial-when">{{ t.scheduledAt | date: 'EEEE d MMMM, h:mm a' }}</p>
           <p class="trial-where">{{ t.location === 'tailor_shop' ? 'At your shop' : "At the customer's address" }}{{ t.note ? ' · ' + t.note : '' }}</p>
+          @if (o.status === 'alteration_required' && o.alteration; as alt) {
+            <p class="alteration-note"><strong>Alteration:</strong> {{ alt.details }} · ready by {{ alt.readyBy | date: 'EEE d MMM' }}</p>
+          }
         </section>
       }
 
@@ -236,20 +292,37 @@
       (submitted)="onDecline($event)" (cancelled)="sheet.set(null)" />
   }
   @if (sheet() === 'assign') {
-    <app-visit-sheet mode="assign" [dueDate]="d.order.dueDate" [staff]="staff()" [currentStaffId]="d.workflow.assignment?.staffId ?? null"
-      [currentVisit]="visit()" [busy]="busy()" [serverError]="sheetError()?.message ?? null" [serverFieldErrors]="sheetError()?.fieldErrors ?? {}"
+    <app-visit-sheet mode="assign" [dueDate]="d.order.dueDate" [staff]="staff()" [allowSelf]="true"
+      [currentStaffId]="preselectStaffId() ?? (d.workflow.assignment?.method === 'tailor_staff' ? d.workflow.assignment!.staffId : null)"
+      [currentIsSelf]="d.workflow.assignment?.method === 'tailor_self'"
+      [currentVisit]="d.workflow.assignment?.method === 'partner' ? null : visit()" [busy]="busy()" [serverError]="sheetError()?.message ?? null" [serverFieldErrors]="sheetError()?.fieldErrors ?? {}"
       (submitted)="onAssign($event)" (cancelled)="sheet.set(null)" />
+  }
+  @if (sheet() === 'partner') {
+    <app-visit-sheet mode="partner" [dueDate]="d.order.dueDate" [partners]="partners()" [busy]="busy()"
+      [serverError]="sheetError()?.message ?? null" [serverFieldErrors]="sheetError()?.fieldErrors ?? {}"
+      (submitted)="onRequestPartner($event)" (cancelled)="sheet.set(null)" />
   }
   @if (sheet() === 'visit') {
     <app-visit-sheet mode="visit" [dueDate]="d.order.dueDate" [currentVisit]="visit()" [busy]="busy()"
       [serverError]="sheetError()?.message ?? null" [serverFieldErrors]="sheetError()?.fieldErrors ?? {}"
       (submitted)="onScheduleVisit($event)" (cancelled)="sheet.set(null)" />
   }
+  @if (sheet() === 'alteration') {
+    <app-alteration-sheet [busy]="busy()" [serverError]="sheetError()?.message ?? null" [serverFieldErrors]="sheetError()?.fieldErrors ?? {}"
+      (submitted)="onRecordAlteration($event)" (cancelled)="sheet.set(null)" />
+  }
   @if (sheet() === 'trial' && lookups()) {
     <app-trial-sheet [dueDate]="d.order.dueDate" [lookups]="lookups()!" [availability]="availability()" [current]="d.order.trial" [busy]="busy()"
       [serverError]="sheetError()?.message ?? null" [serverFieldErrors]="sheetError()?.fieldErrors ?? {}"
       (submitted)="onScheduleTrial($event)" (cancelled)="sheet.set(null)" />
   }
+}
+
+@if (pendingRemeasurement()) {
+  <app-confirm-dialog [title]="pendingIsReschedule() ? 'Accept the reschedule request?' : 'Accept the re-measurement request?'" confirmLabel="Accept"
+    [message]="pendingIsReschedule() ? 'The open visit is already cancelled. Schedule a new visit with the same or another staff member.' : 'Stitching stays blocked. Arrange a new visit; the customer must approve the new measurements again.'"
+    (confirmed)="onAcceptRemeasurement()" (cancelled)="pendingRemeasurement.set(null)" />
 }
 
 @if (pendingProgress(); as p) {

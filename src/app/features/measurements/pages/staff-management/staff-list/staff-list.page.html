@@ -1,0 +1,61 @@
+<ion-content [fullscreen]="true" class="page-ion-content">
+  <div class="page-viewport">
+    <header class="page-topbar">
+      <button type="button" class="back-btn" (click)="onBack()" aria-label="Go back"><app-icon name="back" [size]="22" /></button>
+      <h1 class="topbar-title">Staff Management</h1>
+      <button type="button" class="btn-primary add-staff-btn" (click)="onAdd()"><app-icon name="plus" [size]="16" /> Add staff</button>
+    </header>
+
+    <p class="sm-intro">
+      {{ scope === 'partner' ? 'Your company’s measurement staff.' : 'People who visit customers to take measurements for you.' }}
+      They log in with their mobile number and an OTP and see only the jobs assigned to them.
+    </p>
+
+    <nav class="staff-tabs" role="tablist" aria-label="Staff">
+      @for (f of filters; track f.id) {
+        <button type="button" role="tab" class="staff-tab" [class.active]="filter() === f.id" [attr.aria-selected]="filter() === f.id" [attr.data-filter]="f.id"
+          (click)="filter.set(f.id)">
+          {{ f.label }} @if (state().status === 'ready') { <span class="tab-count">{{ counts()[f.id] }}</span> }
+        </button>
+      }
+    </nav>
+
+    @switch (state().status) {
+      @case ('loading') {
+        <p class="loading" role="status"><span class="spinner" aria-hidden="true"></span> Loading staff…</p>
+      }
+      @case ('error') {
+        <section class="state-block" role="alert">
+          <span class="state-icon"><app-icon name="alert" [size]="26" /></span>
+          <h2>Couldn't load your staff</h2>
+          <p>{{ $any(state()).message }}</p>
+          <button type="button" class="btn-primary retry-btn" (click)="onRetry()">Try again</button>
+        </section>
+      }
+      @case ('ready') {
+        <section class="staff-list">
+          @for (s of visible(); track s.id) {
+            <button type="button" class="staff-card staff-member" [attr.data-staff]="s.id" (click)="onOpen(s)">
+              <span class="sc-head">
+                <strong>{{ s.name }}</strong>
+                <span class="status-pill" [class.tone-success]="s.isActive" [class.tone-danger]="!s.isActive">{{ s.isActive ? 'Active' : 'Inactive' }}</span>
+              </span>
+              <span class="sc-line"><app-icon name="phone" [size]="14" /> {{ s.phoneNumber }}</span>
+              @if (s.email) { <span class="sc-line muted"><app-icon name="mail" [size]="14" /> {{ s.email }}</span> }
+              <span class="sc-line muted">{{ s.openJobs }} open {{ s.openJobs === 1 ? 'job' : 'jobs' }} · {{ s.completedJobs }} completed</span>
+            </button>
+          } @empty {
+            <div class="t-empty sm-empty">
+              @if (staff().length) {
+                No {{ filter() }} staff.
+              } @else {
+                <p>No staff yet. Add someone to take measurements at customers’ homes.</p>
+                <button type="button" class="btn-primary" (click)="onAdd()">Add staff</button>
+              }
+            </div>
+          }
+        </section>
+      }
+    }
+  </div>
+</ion-content>

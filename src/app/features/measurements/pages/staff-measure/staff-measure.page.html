@@ -25,7 +25,7 @@
           <img class="sm-img" [src]="i.imageUrl ?? 'assets/images/articles/shirt_front.png'" alt="" />
           <div class="sm-head-text">
             <h2>{{ i.articleName }} <span>× {{ i.quantity }}</span></h2>
-            <p>Order {{ v.assignment.orderNumber }} · {{ v.customer.name }}</p>
+            <p>Order {{ v.assignment.orderNumber }} · {{ v.customer.name }}@if (!asTailor) { · for {{ v.tailorName }} }</p>
             <p class="sm-version">
               Version {{ i.versions.length + 1 }}@if (template(); as t) { · form {{ t.templateId ?? t.articleId }} }@if (i.draft) { · continuing draft }
             </p>
@@ -42,13 +42,15 @@
         @if (!editable()) {
           <p class="notice">This article does not need measurements now.</p>
         } @else if (template(); as t) {
+          <app-measurement-guide class="sm-guide" [config]="guide()" [articleId]="t.articleId" [fields]="t.fields" [activeField]="focusedField()"
+            (fieldSelected)="onGuidePick($event)" />
           <section class="sm-form">
             <app-measurement-form [template]="t" [initial]="initial()" [suggested]="correction()?.requestedValues ?? null"
               [suggestedUnit]="item()?.latest?.unit ?? 'in'" [busy]="busy()" [serverFieldErrors]="fieldErrors()"
-              (draftSaved)="onDraft($event)" (submitted)="pendingSubmit.set($event)" />
+              (fieldFocused)="focusedField.set($event)" (draftSaved)="onDraft($event)" (submitted)="pendingSubmit.set($event)" />
           </section>
         } @else {
-          <p class="notice error">There is no measurement form for this article yet. Ask the tailor.</p>
+          <p class="notice error">There is no measurement form for this article yet.{{ asTailor ? '' : ' Ask the tailor.' }}</p>
         }
       } @else {
         <section class="state-block" role="alert">

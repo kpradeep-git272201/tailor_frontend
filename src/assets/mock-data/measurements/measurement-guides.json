@@ -1,0 +1,278 @@
+{
+  "version": 1,
+  "description": "Visual measurement guide: where each template field is measured. Marks are keyed by field id (measurement-templates.json); 'articles' overrides a field for one article. Instructions come from the template field's hint.",
+  "figures": {
+    "upper": {
+      "label": "Upper body",
+      "viewBox": "0 0 200 220",
+      "views": {
+        "front": {
+          "outline": "M90 44 L110 44 L112 58 L144 66 Q156 70 158 84 L174 196 L159 199 L146 104 L141 210 L59 210 L54 104 L41 199 L26 196 L42 84 Q44 70 56 66 L88 58 Z",
+          "head": {
+            "cx": 100,
+            "cy": 26,
+            "r": 18
+          },
+          "details": [
+            "M92 58 L100 70 L108 58"
+          ]
+        },
+        "back": {
+          "outline": "M90 44 L110 44 L112 58 L144 66 Q156 70 158 84 L174 196 L159 199 L146 104 L141 210 L59 210 L54 104 L41 199 L26 196 L42 84 Q44 70 56 66 L88 58 Z",
+          "head": {
+            "cx": 100,
+            "cy": 26,
+            "r": 18
+          },
+          "details": [
+            "M100 60 L100 210"
+          ]
+        }
+      }
+    },
+    "lower": {
+      "label": "Lower body",
+      "viewBox": "0 0 200 300",
+      "views": {
+        "front": {
+          "outline": "M58 14 L142 14 L148 66 L138 288 L110 290 L102 92 L98 92 L90 290 L62 288 L52 66 Z",
+          "head": null,
+          "details": [
+            "M100 14 L100 92"
+          ]
+        }
+      }
+    }
+  },
+  "marks": {
+    "neck": {
+      "figure": "upper",
+      "view": "front",
+      "shape": "loop",
+      "cx": 100,
+      "cy": 54,
+      "rx": 12,
+      "ry": 4
+    },
+    "shoulder": {
+      "figure": "upper",
+      "view": "back",
+      "shape": "line",
+      "x1": 56,
+      "y1": 66,
+      "x2": 144,
+      "y2": 66
+    },
+    "chest": {
+      "figure": "upper",
+      "view": "front",
+      "shape": "loop",
+      "cx": 100,
+      "cy": 96,
+      "rx": 44,
+      "ry": 6
+    },
+    "bust": {
+      "figure": "upper",
+      "view": "front",
+      "shape": "loop",
+      "cx": 100,
+      "cy": 96,
+      "rx": 44,
+      "ry": 6
+    },
+    "underbust": {
+      "figure": "upper",
+      "view": "front",
+      "shape": "loop",
+      "cx": 100,
+      "cy": 114,
+      "rx": 42,
+      "ry": 5
+    },
+    "waist": {
+      "figure": "upper",
+      "view": "front",
+      "shape": "loop",
+      "cx": 100,
+      "cy": 150,
+      "rx": 40,
+      "ry": 5
+    },
+    "hip": {
+      "figure": "upper",
+      "view": "front",
+      "shape": "loop",
+      "cx": 100,
+      "cy": 198,
+      "rx": 42,
+      "ry": 6
+    },
+    "sleeve": {
+      "figure": "upper",
+      "view": "front",
+      "shape": "line",
+      "x1": 146,
+      "y1": 68,
+      "x2": 168,
+      "y2": 196
+    },
+    "bicep": {
+      "figure": "upper",
+      "view": "front",
+      "shape": "loop",
+      "cx": 151,
+      "cy": 104,
+      "rx": 9,
+      "ry": 4
+    },
+    "wrist": {
+      "figure": "upper",
+      "view": "front",
+      "shape": "loop",
+      "cx": 167,
+      "cy": 193,
+      "rx": 8,
+      "ry": 3
+    },
+    "cuff": {
+      "figure": "upper",
+      "view": "front",
+      "shape": "loop",
+      "cx": 167,
+      "cy": 193,
+      "rx": 8,
+      "ry": 3
+    },
+    "armhole": {
+      "figure": "upper",
+      "view": "front",
+      "shape": "loop",
+      "cx": 145,
+      "cy": 82,
+      "rx": 7,
+      "ry": 14
+    },
+    "length": {
+      "figure": "upper",
+      "view": "back",
+      "shape": "line",
+      "x1": 100,
+      "y1": 54,
+      "x2": 100,
+      "y2": 210
+    },
+    "jacketLength": {
+      "figure": "upper",
+      "view": "back",
+      "shape": "line",
+      "x1": 100,
+      "y1": 54,
+      "x2": 100,
+      "y2": 210
+    },
+    "frontNeck": {
+      "figure": "upper",
+      "view": "front",
+      "shape": "line",
+      "x1": 100,
+      "y1": 56,
+      "x2": 100,
+      "y2": 76
+    },
+    "backNeck": {
+      "figure": "upper",
+      "view": "back",
+      "shape": "line",
+      "x1": 100,
+      "y1": 54,
+      "x2": 100,
+      "y2": 66
+    },
+    "trouserWaist": {
+      "figure": "lower",
+      "view": "front",
+      "shape": "loop",
+      "cx": 100,
+      "cy": 16,
+      "rx": 42,
+      "ry": 5
+    },
+    "trouserLength": {
+      "figure": "lower",
+      "view": "front",
+      "shape": "line",
+      "x1": 146,
+      "y1": 16,
+      "x2": 138,
+      "y2": 288
+    },
+    "thigh": {
+      "figure": "lower",
+      "view": "front",
+      "shape": "loop",
+      "cx": 76,
+      "cy": 108,
+      "rx": 22,
+      "ry": 5
+    },
+    "knee": {
+      "figure": "lower",
+      "view": "front",
+      "shape": "loop",
+      "cx": 76,
+      "cy": 190,
+      "rx": 16,
+      "ry": 4
+    },
+    "inseam": {
+      "figure": "lower",
+      "view": "front",
+      "shape": "line",
+      "x1": 98,
+      "y1": 94,
+      "x2": 90,
+      "y2": 288
+    },
+    "bottom": {
+      "figure": "lower",
+      "view": "front",
+      "shape": "loop",
+      "cx": 76,
+      "cy": 288,
+      "rx": 14,
+      "ry": 3
+    }
+  },
+  "articles": {
+    "art_pant": {
+      "waist": {
+        "figure": "lower",
+        "view": "front",
+        "shape": "loop",
+        "cx": 100,
+        "cy": 16,
+        "rx": 42,
+        "ry": 5
+      },
+      "hip": {
+        "figure": "lower",
+        "view": "front",
+        "shape": "loop",
+        "cx": 100,
+        "cy": 60,
+        "rx": 48,
+        "ry": 6
+      },
+      "length": {
+        "figure": "lower",
+        "view": "front",
+        "shape": "line",
+        "x1": 146,
+        "y1": 16,
+        "x2": 138,
+        "y2": 288
+      }
+    }
+  }
+}

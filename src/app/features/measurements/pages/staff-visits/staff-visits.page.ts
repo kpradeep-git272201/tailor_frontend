@@ -6,9 +6,10 @@ import { IonContent, NavController } from '@ionic/angular';
 import { Subject, merge, startWith } from 'rxjs';
 import { LOADING, dataOf, loadOnEach } from '../../../../shared/utils/load-state.utils';
 import { AppIconComponent } from '../../../../shared/components/app-icon/app-icon.component';
-import { ConfirmDialogComponent } from '../../../../shared/components/confirm-dialog/confirm-dialog.component';
-import { AccountService } from '../../../customer/services/account.service';
+import { MeasurementUpdatesComponent } from '../../components/measurement-updates/measurement-updates.component';
+import { StaffTabBarComponent } from '../../components/staff-tab-bar/staff-tab-bar.component';
 import { AuthService } from '../../../../core/auth/auth.service';
+import { needsWork } from '../../utils/staff-dashboard.utils';
 import { MeasurementWorkflowService } from '../../services/measurement-workflow.service';
 import { ItemMeasurementView, StaffAssignmentDto } from '../../models/measurement-workflow.models';
 import { MEASUREMENT_STATUS_INFO, RECORD_STATUS_INFO, openVisit, orderMeasurementStatus } from '../../utils/measurement-workflow.utils';
@@ -16,33 +17,36 @@ import { MEASUREMENT_STATUS_INFO, RECORD_STATUS_INFO, openVisit, orderMeasuremen
 type StaffTab = 'upcoming' | 'assigned' | 'submitted';
 const TABS: { id: StaffTab; label: string; empty: string }[] = [
   { id: 'upcoming', label: 'Upcoming Visits', empty: 'No visits scheduled. Visits the tailor or you schedule show here.' },
-  { id: 'assigned', label: 'Assigned Orders', empty: 'No orders need measurements right now.' },
-  { id: 'submitted', label: 'Submitted', empty: 'Measurements you submit show here with the customer’s decision.' },
+  { id: 'assigned', label: 'Assigned Jobs', empty: 'No orders need measurements right now.' },
 ];
+const COMPLETED_EMPTY = 'Measurements you submit show here with the customer’s decision.';
 
 /**
- * Measurement staff home — /staff/visits. Only the signed-in staff member's assignments
- * (the server filters them): upcoming visits, orders still needing measurements, and
- * submitted measurements with the customer's approval status.
+ * Measurement staff › My Jobs — /staff/visits (upcoming visits, jobs still needing
+ * measurements) and Completed — /staff/completed (route data `view: 'completed'`: submitted
+ * measurements with the customer's approval status). Only the signed-in staff member's
+ * assignments (the server filters them).
  */
 @Component({
   selector: 'app-staff-visits',
   templateUrl: './staff-visits.page.html',
   styleUrls: ['./staff-visits.page.scss'],
   standalone: true,
-  imports: [IonContent, DatePipe, AppIconComponent, ConfirmDialogComponent],
+  imports: [IonContent, DatePipe, AppIconComponent, MeasurementUpdatesComponent, StaffTabBarComponent],
 })
 export class StaffVisitsPage {
   private readonly service = inject(MeasurementWorkflowService);
   private readonly navCtrl = inject(NavController);
-  private readonly account = inject(AccountService);
   private readonly auth = inject(AuthService);
   private readonly reload$ = new Subject<void>();
+  private readonly route = inject(ActivatedRoute).snapshot;
 
+  /** My Jobs or Completed (the bottom navigation's two lists). */
+  public readonly completedView = this.route.data['view'] === 'completed' || this.route.queryParamMap.get('tab') === 'submitted';
   public readonly tabs = TABS;
-  public readonly tab = signal<StaffTab>(toTab(inject(ActivatedRoute).snapshot.queryParamMap.get('tab')));
-  public readonly firstName = computed(() => this.auth.currentUser()?.name.split(' ')[0] ?? '');
-  public readonly confirmingLogout = signal(false);
+  public readonly tab = signal<StaffTab>(this.completedView ? 'submitted' : toTab(this.route.queryParamMap.get('tab')));
+  /** The employer (tailor or measurement company), set by the server at login. */
+  public readonly employer = computed(() => this.auth.currentUser()?.employment?.employerName ?? null);
 
   public readonly state = toSignal(
     loadOnEach(merge(this.reload$, this.service.changes$).pipe(startWith(null)), () => this.service.listAssignments()),
@@ -58,7 +62,7 @@ export class StaffVisitsPage {
       .sort((x, y) => (y.r.submittedAt ?? '').localeCompare(x.r.submittedAt ?? ''))
   );
   public readonly counts = computed(() => ({ upcoming: this.upcoming().length, assigned: this.assigned().length, submitted: this.submitted().length }));
-  public readonly emptyText = computed(() => TABS.find((t) => t.id === this.tab())!.empty);
+  public readonly emptyText = computed(() => (this.tab() === 'submitted' ? COMPLETED_EMPTY : TABS.find((t) => t.id === this.tab())!.empty));
 
   public visit(a: StaffAssignmentDto) {
     return openVisit(a.assignment);
@@ -88,23 +92,10 @@ export class StaffVisitsPage {
   public onRetry(): void {
     this.reload$.next();
   }
-
-  public onSwitchRole(): void {
-    this.navCtrl.navigateForward('/select-role');
-  }
-
-  public onLogout(): void {
-    this.confirmingLogout.set(false);
-    this.account.logout();
-    this.navCtrl.navigateRoot('/login', { replaceUrl: true });
-  }
 }
 
-/** The item still needs measurements from staff (none yet, a draft, or a correction). */
-export function needsWork(i: ItemMeasurementView): boolean {
-  return !i.latest || i.latest.status === 'correction_requested' || (!!i.draft && i.latest.status !== 'approval_pending');
-}
+export { needsWork };
 
 function toTab(v: string | null): StaffTab {
-  return v === 'assigned' || v === 'submitted' ? v : 'upcoming';
+  return v === 'assigned' ? v : 'upcoming';
 }

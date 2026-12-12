@@ -11,6 +11,16 @@
       }
     </div>
 
+    @if (tab() === 'measurements') {
+      <div class="sub-filters" role="group" aria-label="Measurement stage">
+        <button type="button" class="sub-chip" [class.active]="!measurement()" [attr.aria-pressed]="!measurement()" data-measurement="all" (click)="onSelectMeasurement(null)">All accepted</button>
+        @for (f of measurementFilters; track f.id) {
+          <button type="button" class="sub-chip" [class.active]="measurement() === f.id" [attr.aria-pressed]="measurement() === f.id"
+            [attr.data-measurement]="f.id" (click)="onSelectMeasurement(f.id)">{{ f.label }}</button>
+        }
+      </div>
+    }
+
     @if (message(); as m) {
       <p class="notice list-message" [class.error]="m.error" [attr.role]="m.error ? 'alert' : 'status'">{{ m.text }}</p>
     }

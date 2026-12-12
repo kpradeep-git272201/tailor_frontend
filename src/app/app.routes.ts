@@ -1,6 +1,10 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
-import { customerAreaGuard, roleSelectGuard, staffGuard, tailorGuard } from './core/guards/role.guard';
+import { customerAreaGuard, partnerGuard, roleSelectGuard, staffGuard, tailorGuard } from './core/guards/role.guard';
+
+const staffList = () => import('./features/measurements/pages/staff-management/staff-list/staff-list.page').then((m) => m.StaffListPage);
+const staffForm = () => import('./features/measurements/pages/staff-management/staff-form/staff-form.page').then((m) => m.StaffFormPage);
+const staffDetail = () => import('./features/measurements/pages/staff-management/staff-detail/staff-detail.page').then((m) => m.StaffDetailPage);
 
 export const routes: Routes = [
   {
@@ -190,6 +194,28 @@ export const routes: Routes = [
     redirectTo: 'tailor/dashboard',
     pathMatch: 'full',
   },
+  { path: 'staff', redirectTo: 'staff/dashboard', pathMatch: 'full' },
+  {
+    path: 'staff/dashboard',
+    canActivate: [staffGuard],
+    loadComponent: () => import('./features/measurements/pages/staff-dashboard/staff-dashboard.page').then((m) => m.StaffDashboardPage),
+  },
+  {
+    path: 'staff/completed',
+    canActivate: [staffGuard],
+    data: { view: 'completed' },
+    loadComponent: () => import('./features/measurements/pages/staff-visits/staff-visits.page').then((m) => m.StaffVisitsPage),
+  },
+  {
+    path: 'staff/profile',
+    canActivate: [staffGuard],
+    loadComponent: () => import('./features/measurements/pages/staff-profile/staff-profile.page').then((m) => m.StaffProfilePage),
+  },
+  {
+    path: 'staff/notifications',
+    canActivate: [staffGuard],
+    loadComponent: () => import('./features/measurements/pages/staff-notifications/staff-notifications.page').then((m) => m.StaffNotificationsPage),
+  },
   {
     path: 'staff/visits',
     canActivate: [staffGuard],
@@ -217,6 +243,12 @@ export const routes: Routes = [
     canActivate: [tailorGuard],
     loadComponent: () =>
       import('./features/tailor/pages/tailor-orders/tailor-orders.page').then((m) => m.TailorOrdersPage),
+  },
+  {
+    path: 'tailor/orders/:id/items/:itemId/measure',
+    canActivate: [tailorGuard],
+    data: { collector: 'tailor' },
+    loadComponent: () => import('./features/measurements/pages/staff-measure/staff-measure.page').then((m) => m.StaffMeasurePage),
   },
   {
     path: 'tailor/orders/:id',
@@ -254,6 +286,32 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/tailor/pages/tailor-pricing/tailor-pricing.page').then((m) => m.TailorPricingPage),
   },
+  // Staff Management (tailor): the same screens as the partner company's, by route data.
+  { path: 'tailor/staff', canActivate: [tailorGuard], data: { scope: 'tailor' }, loadComponent: staffList },
+  { path: 'tailor/staff/new', canActivate: [tailorGuard], data: { scope: 'tailor' }, loadComponent: staffForm },
+  { path: 'tailor/staff/:id', canActivate: [tailorGuard], data: { scope: 'tailor' }, loadComponent: staffDetail },
+  { path: 'tailor/staff/:id/edit', canActivate: [tailorGuard], data: { scope: 'tailor' }, loadComponent: staffForm },
+  // Third-party measurement company (THIRD_PARTY_COMPANY).
+  { path: 'partner', redirectTo: 'partner/dashboard', pathMatch: 'full' },
+  {
+    path: 'partner/dashboard',
+    canActivate: [partnerGuard],
+    loadComponent: () => import('./features/measurements/pages/partner/partner-dashboard/partner-dashboard.page').then((m) => m.PartnerDashboardPage),
+  },
+  {
+    path: 'partner/jobs',
+    canActivate: [partnerGuard],
+    loadComponent: () => import('./features/measurements/pages/partner/partner-jobs/partner-jobs.page').then((m) => m.PartnerJobsPage),
+  },
+  {
+    path: 'partner/company',
+    canActivate: [partnerGuard],
+    loadComponent: () => import('./features/measurements/pages/partner/partner-company/partner-company.page').then((m) => m.PartnerCompanyPage),
+  },
+  { path: 'partner/staff', canActivate: [partnerGuard], data: { scope: 'partner' }, loadComponent: staffList },
+  { path: 'partner/staff/new', canActivate: [partnerGuard], data: { scope: 'partner' }, loadComponent: staffForm },
+  { path: 'partner/staff/:id', canActivate: [partnerGuard], data: { scope: 'partner' }, loadComponent: staffDetail },
+  { path: 'partner/staff/:id/edit', canActivate: [partnerGuard], data: { scope: 'partner' }, loadComponent: staffForm },
   {
     path: 'tailor/notifications',
     canActivate: [tailorGuard],

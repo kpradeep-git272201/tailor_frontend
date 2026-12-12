@@ -14,7 +14,7 @@ import {
   statusDefinition,
 } from '../../utils/order-tracking.utils';
 import { MeasurementWorkflowService } from '../../../measurements/services/measurement-workflow.service';
-import { workflowHeadline } from '../../../measurements/utils/measurement-workflow.utils';
+import { customerOrderStage, workflowHeadline } from '../../../measurements/utils/measurement-workflow.utils';
 
 type OrderFilter = OrderCategory | 'all';
 
@@ -84,11 +84,21 @@ export class MyOrdersPage {
     return filterOrders(this.orders(), this.filter(), settings).map((order) => {
       const status = statusDefinition(settings, order.status);
       const payment = paymentStatusDefinition(settings, order.payment.status);
+      // While the tailor arranges measurements, the pill shows the measurement stage
+      // (Staff Assigned, Measurement Submitted, Measurement Approved…) of the least advanced tailor part.
+      const stage =
+        order.status === 'processing'
+          ? (this.workflows()
+              .filter((w) => w.orderId === order.id)
+              .sort((a, b) => stageRank(a) - stageRank(b))
+              .map((w) => customerOrderStage(w))
+              .find((s) => !!s) ?? null)
+          : null;
       return {
         order,
         summary: orderCardSummary(order),
-        statusLabel: status?.label ?? order.status,
-        statusTone: status?.tone ?? 'info',
+        statusLabel: stage?.label ?? status?.label ?? order.status,
+        statusTone: stage?.tone ?? status?.tone ?? 'info',
         paymentLabel: payment?.label ?? order.payment.status,
         paymentTone: payment?.tone ?? 'info',
         delivery: orderDeliveryInfo(order, settings),
@@ -128,4 +138,9 @@ export class MyOrdersPage {
     const fallback = 'assets/images/articles/shirt_front.png';
     if (!img.src.includes(fallback)) img.src = fallback;
   }
+}
+
+/** The part that needs attention first: an unapproved one before an approved one. */
+function stageRank(w: { measurementStatus: string }): number {
+  return w.measurementStatus === 'approved' ? 1 : 0;
 }

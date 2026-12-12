@@ -14,5 +14,7 @@ export const environment = {
     mockBaseUrl: 'assets/mock-api',
     mockLatencyMs: 350,
     timeoutMs: 20000,
+    /** Development only: the mock test accounts + test OTP (see docs/ORDER_MEASUREMENT_WORKFLOW_DOCUMENTATION.md). */
+    testLogin: true,
   },
 };

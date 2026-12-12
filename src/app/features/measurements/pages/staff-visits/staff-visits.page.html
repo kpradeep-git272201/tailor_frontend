@@ -2,20 +2,22 @@
   <div class="page-viewport">
     <header class="page-topbar staff-topbar">
       <div class="staff-hello">
-        <h1 class="topbar-title">My Visits</h1>
-        <p>Hi {{ firstName() }} · Measurement staff</p>
+        <h1 class="topbar-title">{{ completedView ? 'Completed Jobs' : 'My Jobs' }}</h1>
+        <p>Measurement staff{{ employer() ? ' · ' + employer() : '' }}</p>
       </div>
-      <button type="button" class="link-btn switch-role-btn" (click)="onSwitchRole()">Switch role</button>
-      <button type="button" class="icon-btn logout-btn" aria-label="Log out" (click)="confirmingLogout.set(true)"><app-icon name="logout" [size]="20" /></button>
     </header>
 
-    <nav class="staff-tabs" role="tablist" aria-label="Visits">
-      @for (t of tabs; track t.id) {
-        <button type="button" role="tab" class="staff-tab" [class.active]="tab() === t.id" [attr.aria-selected]="tab() === t.id" [attr.data-tab]="t.id" (click)="onTab(t.id)">
-          {{ t.label }} @if (state().status === 'ready') { <span class="tab-count">{{ counts()[t.id] }}</span> }
-        </button>
-      }
-    </nav>
+    @if (!completedView) {
+      <app-measurement-updates title="Updates" [limit]="3" />
+
+      <nav class="staff-tabs" role="tablist" aria-label="Jobs">
+        @for (t of tabs; track t.id) {
+          <button type="button" role="tab" class="staff-tab" [class.active]="tab() === t.id" [attr.aria-selected]="tab() === t.id" [attr.data-tab]="t.id" (click)="onTab(t.id)">
+            {{ t.label }} @if (state().status === 'ready') { <span class="tab-count">{{ counts()[t.id] }}</span> }
+          </button>
+        }
+      </nav>
+    }
 
     @switch (state().status) {
       @case ('loading') {
@@ -73,10 +75,8 @@
         </section>
       }
     }
+    <div class="t-bottom-spacer"></div>
   </div>
 </ion-content>
 
-@if (confirmingLogout()) {
-  <app-confirm-dialog title="Log out?" message="You will need your phone number and an OTP to sign in again." confirmLabel="Log out"
-    (confirmed)="onLogout()" (cancelled)="confirmingLogout.set(false)" />
-}
+<app-staff-tab-bar [active]="completedView ? 'completed' : 'jobs'" [pending]="assigned().length" />

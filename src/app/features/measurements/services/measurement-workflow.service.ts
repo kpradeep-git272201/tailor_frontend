@@ -7,6 +7,7 @@ import {
   ChooseMethodRequest,
   OrderWorkflowDto,
   RequestCorrectionRequest,
+  RequestRescheduleInput,
   SaveMeasurementsRequest,
   ScheduleVisitRequest,
   StaffAssignmentDto,
@@ -63,6 +64,11 @@ export class MeasurementWorkflowService {
 
   public requestCorrection(recordId: string, request: RequestCorrectionRequest): Observable<OrderWorkflowDto> {
     return this.api.requestCorrection(recordId, request).pipe(tap(() => this.changed$.next()));
+  }
+
+  /** The measurement visit did not happen (staff did not come, the customer was away). */
+  public requestReschedule(tailorOrderId: string, request: RequestRescheduleInput): Observable<OrderWorkflowDto> {
+    return this.api.requestReschedule(tailorOrderId, request).pipe(tap(() => this.changed$.next()));
   }
 
   /* --------------------------------------------------------------- Staff */

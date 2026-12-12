@@ -9,12 +9,17 @@ import { addBusinessDays, estimateDeliveries } from '../../booking/utils/deliver
 import {
   ItemMeasurementView,
   MeasurementAssignmentDto,
+  MeasurementMethod,
   MeasurementMethodChoiceDto,
   MeasurementStatus,
   MeasurementVisitDto,
   OrderMeasurementRecordDto,
   OrderWorkflowDto,
+  PartnerRequestDto,
+  RemeasurementRequestDto,
   RequestCorrectionRequest,
+  RequestRescheduleInput,
+  RescheduleReasonCode,
   SaveMeasurementsRequest,
   StitchingStatus,
 } from '../models/measurement-workflow.models';
@@ -100,10 +105,28 @@ export const MEASUREMENT_STATUS_INFO: Record<MeasurementStatus, { label: string;
     tailorNext: 'Waiting for the customer to approve',
   },
   correction_requested: {
-    label: 'Correction Requested',
+    label: 'Re-measurement Requested',
     tone: 'danger',
-    customer: 'You asked for a correction. Your tailor will arrange new measurements.',
-    tailorNext: 'Arrange new measurements',
+    customer: 'You asked for re-measurement. Your tailor will review your request.',
+    tailorNext: 'Review and accept the re-measurement request',
+  },
+  remeasurement_accepted: {
+    label: 'Re-measurement Accepted',
+    tone: 'info',
+    customer: 'Your tailor accepted your re-measurement request and is arranging new measurements.',
+    tailorNext: 'Assign a collector or schedule the new visit',
+  },
+  reschedule_requested: {
+    label: 'Reschedule Requested',
+    tone: 'danger',
+    customer: 'You asked to reschedule the measurement visit. Your tailor will arrange a new visit.',
+    tailorNext: 'Review and accept the reschedule request',
+  },
+  remeasurement_scheduled: {
+    label: 'Re-measurement Scheduled',
+    tone: 'info',
+    customer: 'A new measurement visit is scheduled. Please be available at your address.',
+    tailorNext: 'Wait for the new measurements',
   },
   approved: {
     label: 'Measurements Approved',
@@ -112,6 +135,76 @@ export const MEASUREMENT_STATUS_INFO: Record<MeasurementStatus, { label: string;
     tailorNext: 'Start stitching',
   },
 };
+
+/** Internal status codes of the backend contract. */
+export const MEASUREMENT_STATUS_CODE: Record<MeasurementStatus, string> = {
+  pending: 'PENDING',
+  staff_assigned: 'ASSIGNED',
+  visit_scheduled: 'SCHEDULED',
+  in_progress: 'IN_PROGRESS',
+  approval_pending: 'CUSTOMER_APPROVAL_PENDING',
+  correction_requested: 'REMEASUREMENT_REQUESTED',
+  remeasurement_accepted: 'REMEASUREMENT_ACCEPTED',
+  remeasurement_scheduled: 'REMEASUREMENT_SCHEDULED',
+  reschedule_requested: 'RESCHEDULE_REQUESTED',
+  approved: 'APPROVED',
+};
+
+export type CustomerMeasurementLabel =
+  | 'Measurement Pending'
+  | 'Staff Assigned'
+  | 'Tailor Measuring'
+  | 'Measurement Submitted'
+  | 'Re-measurement Requested'
+  | 'Reschedule Requested'
+  | 'Measurement Approved';
+
+/**
+ * The customer-facing measurement stage (My Orders, order details, the review screen):
+ * Measurement Pending → Staff Assigned (Tailor Measuring when the tailor measures) →
+ * Measurement Submitted → Measurement Approved, or Re-measurement / Reschedule Requested.
+ * Internal steps (visit scheduled, in progress, accepted…) are folded into these.
+ */
+export function customerMeasurementStatus(status: MeasurementStatus, method: MeasurementMethod | null = null): { label: CustomerMeasurementLabel; tone: StatusTone } {
+  switch (status) {
+    case 'approved':
+      return { label: 'Measurement Approved', tone: 'success' };
+    case 'approval_pending':
+      return { label: 'Measurement Submitted', tone: 'warning' };
+    case 'correction_requested':
+    case 'remeasurement_accepted':
+    case 'remeasurement_scheduled':
+      return { label: 'Re-measurement Requested', tone: 'danger' };
+    case 'reschedule_requested':
+      return { label: 'Reschedule Requested', tone: 'danger' };
+    case 'staff_assigned':
+    case 'visit_scheduled':
+    case 'in_progress':
+      return { label: method === 'tailor_self' ? 'Tailor Measuring' : 'Staff Assigned', tone: 'info' };
+    default:
+      return { label: 'Measurement Pending', tone: 'warning' };
+  }
+}
+
+/**
+ * The customer's order stage while the order is accepted (before stitching): the
+ * measurement stage of the tailor part, or "Tailor Accepted" while nothing is arranged.
+ * null when the order is not in the measurement phase (its own status label applies).
+ */
+export function customerOrderStage(w: Pick<OrderWorkflowDto, 'orderStatus' | 'measurementStatus' | 'assignment'>): { label: string; tone: StatusTone } | null {
+  if (w.orderStatus !== 'accepted') return null;
+  if (w.measurementStatus === 'pending') return { label: 'Tailor Accepted', tone: 'info' };
+  return customerMeasurementStatus(w.measurementStatus, w.assignment?.method ?? null);
+}
+
+/** The customer's short per-item hint: only what they must do or wait for. */
+export function customerItemHint(status: MeasurementStatus): string {
+  if (status === 'approval_pending') return 'Review needed';
+  if (status === 'approved') return 'Approved';
+  if (status === 'correction_requested' || status === 'remeasurement_accepted' || status === 'remeasurement_scheduled') return 'Re-measurement';
+  if (status === 'reschedule_requested') return 'Reschedule requested';
+  return 'Pending';
+}
 
 export const RECORD_STATUS_INFO: Record<OrderMeasurementRecordDto['status'], { label: string; tone: StatusTone }> = {
   draft: { label: 'Draft', tone: 'info' },
@@ -122,8 +215,11 @@ export const RECORD_STATUS_INFO: Record<OrderMeasurementRecordDto['status'], { l
 
 export const STITCHING_STATUS_INFO: Record<StitchingStatus, { label: string; tone: StatusTone }> = {
   not_started: { label: 'Not started', tone: 'info' },
-  in_progress: { label: 'Stitching', tone: 'progress' },
-  trial: { label: 'Trial', tone: 'progress' },
+  in_progress: { label: 'Stitching in progress', tone: 'progress' },
+  stitched: { label: 'Stitching completed', tone: 'progress' },
+  trial: { label: 'Trial pending', tone: 'progress' },
+  alteration: { label: 'Alteration required', tone: 'warning' },
+  trial_completed: { label: 'Trial completed', tone: 'success' },
   ready: { label: 'Ready for delivery', tone: 'success' },
   out_for_delivery: { label: 'Out for delivery', tone: 'progress' },
   delivered: { label: 'Delivered', tone: 'success' },
@@ -139,8 +235,14 @@ export function stitchingStatusOf(status: TailorOrderStatus): StitchingStatus {
   switch (status) {
     case 'in_progress':
       return 'in_progress';
+    case 'stitching_completed':
+      return 'stitched';
     case 'trial_scheduled':
       return 'trial';
+    case 'alteration_required':
+      return 'alteration';
+    case 'trial_completed':
+      return 'trial_completed';
     case 'ready':
       return 'ready';
     case 'out_for_delivery':
@@ -156,20 +258,30 @@ export function stitchingStatusOf(status: TailorOrderStatus): StitchingStatus {
   }
 }
 
-/** The status of one item from its latest submitted version, its draft and the order's assignment. */
+/**
+ * The status of one item from its latest submitted version, its draft, the order's job and
+ * the item's open re-measurement request.
+ */
 export function itemStatus(
   latest: OrderMeasurementRecordDto | null,
   draft: OrderMeasurementRecordDto | null,
-  assignment: MeasurementAssignmentDto | null
+  assignment: MeasurementAssignmentDto | null,
+  remeasurement: Pick<RemeasurementRequestDto, 'status' | 'kind'> | null = null
 ): MeasurementStatus {
   const visit = assignment?.visits.at(-1) ?? null;
   const activeAssignment = assignment && assignment.status !== 'cancelled' ? assignment : null;
   // A correction stays the status until a newer version is submitted (or work on it starts).
   if (latest?.status === 'approved') return 'approved';
   if (latest?.status === 'approval_pending') return 'approval_pending';
+  // A visit the customer asked to reschedule: waiting for the tailor to accept it.
+  if (remeasurement?.kind === 'reschedule' && remeasurement.status === 'requested') return 'reschedule_requested';
   if (draft || (activeAssignment && visit?.status === 'in_progress')) return 'in_progress';
   if (latest?.status === 'correction_requested') {
-    return visit && visit.purpose === 'correction' && visit.status !== 'cancelled' && visit.status !== 'completed' ? 'visit_scheduled' : 'correction_requested';
+    // Re-measurement: only once the tailor accepted the request does it move on.
+    if (remeasurement?.status === 'requested') return 'correction_requested';
+    const scheduled = visit && visit.purpose === 'correction' && visit.status !== 'cancelled' && visit.status !== 'completed';
+    if (remeasurement) return scheduled ? 'remeasurement_scheduled' : 'remeasurement_accepted';
+    return scheduled ? 'visit_scheduled' : 'correction_requested';
   }
   if (!activeAssignment) return 'pending';
   if (visit && visit.status !== 'cancelled' && visit.status !== 'completed') return 'visit_scheduled';
@@ -178,13 +290,52 @@ export function itemStatus(
 
 const STATUS_RANK: Record<MeasurementStatus, number> = {
   correction_requested: 0,
-  pending: 1,
-  staff_assigned: 2,
-  visit_scheduled: 3,
-  in_progress: 4,
-  approval_pending: 5,
-  approved: 6,
+  reschedule_requested: 0,
+  remeasurement_accepted: 1,
+  pending: 2,
+  staff_assigned: 3,
+  remeasurement_scheduled: 4,
+  visit_scheduled: 4,
+  in_progress: 5,
+  approval_pending: 6,
+  approved: 7,
 };
+
+/**
+ * Stitching eligibility — the one rule the tailor screens, the mock server and (later) the
+ * backend apply: the order is accepted and every required item's latest version is approved
+ * by the customer. Returns the items still blocking it.
+ */
+export function stitchingEligibility(
+  orderStatus: TailorOrderStatus,
+  items: readonly Pick<ItemMeasurementView, 'orderItemId' | 'articleName' | 'latest'>[]
+): { eligible: boolean; blockingItems: string[]; reason: string | null } {
+  const blocking = items.filter((i) => i.latest?.status !== 'approved');
+  if (orderStatus !== 'accepted') return { eligible: false, blockingItems: blocking.map((i) => i.orderItemId), reason: 'The order is not waiting to start stitching.' };
+  if (!items.length) return { eligible: false, blockingItems: [], reason: 'The order has no items.' };
+  if (blocking.length) {
+    return {
+      eligible: false,
+      blockingItems: blocking.map((i) => i.orderItemId),
+      reason: `Waiting for the customer to approve the measurements of: ${blocking.map((i) => i.articleName).join(', ')}.`,
+    };
+  }
+  return { eligible: true, blockingItems: [], reason: null };
+}
+
+/** The item's re-measurement request that is not completed yet (newest). */
+export function openRemeasurement(requests: readonly RemeasurementRequestDto[], tailorOrderId: string, orderItemId: string): RemeasurementRequestDto | null {
+  return (
+    requests
+      .filter(
+        (r) =>
+          r.tailorOrderId === tailorOrderId &&
+          (r.orderItemId === orderItemId || (r.kind === 'reschedule' && r.orderItemId === null)) &&
+          (r.status === 'requested' || r.status === 'accepted' || r.status === 'scheduled')
+      )
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0] ?? null
+  );
+}
 
 /** The order's measurement status: that of its least advanced item. */
 export function orderMeasurementStatus(items: readonly Pick<ItemMeasurementView, 'status'>[]): MeasurementStatus {
@@ -212,8 +363,12 @@ export function buildWorkflow(input: {
   lookups: Pick<TailorLookupsDto, 'rejectReasons'> | null;
   expectedDelivery: string | null;
   includeDrafts: boolean;
+  remeasurements?: readonly RemeasurementRequestDto[];
+  partnerRequest?: PartnerRequestDto | null;
+  tailorName?: string;
 }): OrderWorkflowDto {
   const { order, assignment } = input;
+  const requests = input.remeasurements ?? [];
   const items: ItemMeasurementView[] = order.items.map((item) => {
     const { versions, draft } = versionsOf(input.records, order.id, item.id);
     const latest = versions.at(-1) ?? null;
@@ -221,9 +376,11 @@ export function buildWorkflow(input: {
       orderItemId: item.id,
       articleId: item.articleId,
       articleName: item.articleName,
+      fabricName: item.fabricName ?? null,
+      colorName: item.colorName ?? null,
       imageUrl: item.imageUrl,
       quantity: item.quantity,
-      status: itemStatus(latest, draft, assignment),
+      status: itemStatus(latest, draft, assignment, openRemeasurement(requests, order.id, item.id)),
       versions,
       latest,
       draft: input.includeDrafts ? draft : null,
@@ -233,17 +390,22 @@ export function buildWorkflow(input: {
   const submitted = input.records.filter((r) => r.tailorOrderId === order.id && r.submittedAt);
   const approvals = items.map((i) => (i.latest?.status === 'approved' ? i.latest.customerApproval.at : null));
   const at = (s: TailorOrderStatus) => order.statusHistory.find((h) => h.status === s)?.at ?? null;
+  const lastAt = (s: TailorOrderStatus) => order.statusHistory.filter((h) => h.status === s).at(-1)?.at ?? null;
   const reason = order.rejection ? input.lookups?.rejectReasons.find((r) => r.code === order.rejection!.reasonCode) : undefined;
   return {
     tailorOrderId: order.id,
     orderId: order.orderId,
     orderNumber: order.orderNumber,
     tailorId: order.tailorId,
+    tailorName: input.tailorName ?? '',
     orderStatus: order.status,
     measurementStatus: orderMeasurementStatus(items),
     stitchingStatus: stitchingStatusOf(order.status),
-    canStartStitching: order.status === 'accepted' && allApproved(items),
+    canStartStitching: stitchingEligibility(order.status, items).eligible,
     assignment,
+    partnerRequest: input.partnerRequest ?? null,
+    alteration: order.status === 'alteration_required' ? (order.alteration ?? null) : null,
+    remeasurements: requests.filter((r) => r.tailorOrderId === order.id && (r.status === 'requested' || r.status === 'accepted' || r.status === 'scheduled')),
     items,
     rejection: order.rejection
       ? { reasonCode: order.rejection.reasonCode, reasonLabel: reason?.label ?? order.rejection.reasonCode, note: order.rejection.note, rejectedAt: order.rejection.rejectedAt }
@@ -257,7 +419,12 @@ export function buildWorkflow(input: {
       measurementSubmittedAt: submitted.map((r) => r.submittedAt!).sort().at(-1) ?? null,
       measurementApprovedAt: approvals.every((a) => !!a) && approvals.length ? approvals.sort().at(-1)! : null,
       stitchingStartedAt: at('in_progress'),
+      stitchingCompletedAt: at('stitching_completed'),
       trialScheduledFor: order.trial?.scheduledAt ?? null,
+      trialCompletedAt: lastAt('trial_completed'),
+      alterationAt: lastAt('alteration_required'),
+      readyAt: at('ready'),
+      outForDeliveryAt: at('out_for_delivery'),
       expectedDelivery: input.expectedDelivery,
       deliveredAt: order.deliveredAt,
     },
@@ -273,26 +440,47 @@ export interface WorkflowStep {
   at: string | null;
 }
 
+/** How far an order is after stitching started (-1: not started). */
+const POST_STITCH_RANK: Partial<Record<TailorOrderStatus, number>> = {
+  in_progress: 0,
+  stitching_completed: 1,
+  trial_scheduled: 2,
+  alteration_required: 3,
+  trial_completed: 4,
+  ready: 5,
+  out_for_delivery: 6,
+  delivered: 7,
+};
+
 /**
  * Order Placed → Tailor Accepted → Staff Assigned → Visit Scheduled → Measurements Submitted
- * → Measurements Approved → Stitching → Trial (when held) → Ready → Delivered.
+ * → Measurements Approved → Stitching In Progress → Stitching Completed → Trial Pending →
+ * Alteration Required (when recorded) → Trial Completed (when held) → Ready for Delivery →
+ * Out for Delivery (when used) → Delivered.
+ * The customer's progress leaves out Visit Scheduled (the visit time is shown with the staff
+ * member instead); Staff Assigned is done as soon as the tailor assigns someone.
  */
-export function workflowSteps(w: OrderWorkflowDto): WorkflowStep[] {
+export function workflowSteps(w: OrderWorkflowDto, role: 'customer' | 'tailor' = 'tailor'): WorkflowStep[] {
   const t = w.timestamps;
   const declined = w.orderStatus === 'rejected' || w.orderStatus === 'expired';
   const cancelled = w.orderStatus === 'cancelled';
   const reachedOrder = (s: TailorOrderStatus[]) => s.includes(w.orderStatus);
+  const rank = POST_STITCH_RANK[w.orderStatus] ?? -1;
   const reusedOnly = w.items.length > 0 && w.items.every((i) => i.latest?.source === 'saved_profile' && i.latest.status === 'approved');
   const raw: { id: string; label: string; done: boolean; at: string | null; skip?: boolean }[] = [
     { id: 'placed', label: 'Order Placed', done: true, at: t.placedAt },
     { id: 'accepted', label: declined ? 'Declined by Tailor' : 'Tailor Accepted', done: !!t.acceptedAt || declined, at: declined ? t.declinedAt : t.acceptedAt },
-    { id: 'assigned', label: 'Staff Assigned', done: !!t.measurementAssignedAt, at: t.measurementAssignedAt, skip: reusedOnly && !t.measurementAssignedAt },
-    { id: 'visit', label: 'Visit Scheduled', done: !!t.visitScheduledFor, at: t.visitScheduledFor, skip: reusedOnly && !t.visitScheduledFor },
+    { id: 'assigned', label: w.assignment?.method === 'tailor_self' ? 'Tailor Measuring' : 'Staff Assigned', done: !!t.measurementAssignedAt, at: t.measurementAssignedAt, skip: reusedOnly && !t.measurementAssignedAt },
+    { id: 'visit', label: 'Visit Scheduled', done: !!t.visitScheduledFor, at: t.visitScheduledFor, skip: role === 'customer' || (reusedOnly && !t.visitScheduledFor) },
     { id: 'submitted', label: reusedOnly ? 'Saved Measurements Reused' : 'Measurements Submitted', done: !!t.measurementSubmittedAt, at: t.measurementSubmittedAt },
     { id: 'approved', label: 'Measurements Approved', done: !!t.measurementApprovedAt, at: t.measurementApprovedAt },
-    { id: 'stitching', label: 'Stitching', done: !!t.stitchingStartedAt, at: t.stitchingStartedAt },
-    { id: 'trial', label: 'Trial', done: reachedOrder(['ready', 'out_for_delivery', 'delivered']), at: t.trialScheduledFor, skip: !t.trialScheduledFor },
-    { id: 'ready', label: 'Ready for Delivery', done: reachedOrder(['ready', 'out_for_delivery', 'delivered']), at: null },
+    { id: 'stitching', label: 'Stitching In Progress', done: !!t.stitchingStartedAt, at: t.stitchingStartedAt },
+    { id: 'stitched', label: 'Stitching Completed', done: rank >= 1, at: t.stitchingCompletedAt },
+    { id: 'trial', label: 'Trial Pending', done: rank >= 3, at: t.trialScheduledFor, skip: !t.trialScheduledFor },
+    { id: 'alteration', label: 'Alteration Required', done: !!t.alterationAt && rank !== 3, at: t.alterationAt, skip: !t.alterationAt },
+    { id: 'trial_done', label: 'Trial Completed', done: !!t.trialCompletedAt && rank >= 4, at: t.trialCompletedAt, skip: !t.trialScheduledFor || (!t.trialCompletedAt && rank >= 5) },
+    { id: 'ready', label: 'Ready for Delivery', done: rank >= 5, at: t.readyAt },
+    { id: 'out', label: 'Out for Delivery', done: rank >= 6, at: t.outForDeliveryAt, skip: !t.outForDeliveryAt },
     { id: 'delivered', label: 'Delivered', done: reachedOrder(['delivered']), at: t.deliveredAt },
   ];
   const steps = raw.filter((s) => !s.skip);
@@ -305,10 +493,10 @@ export function workflowSteps(w: OrderWorkflowDto): WorkflowStep[] {
 }
 
 /** Short line for a list card: what is happening with the measurements / who must act. */
-export function workflowHeadline(w: Pick<OrderWorkflowDto, 'orderStatus' | 'measurementStatus'>, role: 'customer' | 'tailor'): string | null {
+export function workflowHeadline(w: Pick<OrderWorkflowDto, 'orderStatus' | 'measurementStatus' | 'assignment'>, role: 'customer' | 'tailor'): string | null {
   if (w.orderStatus === 'requested') return role === 'customer' ? 'Awaiting tailor acceptance' : 'Accept or decline';
   if (w.orderStatus !== 'accepted') return null;
-  return role === 'customer' ? MEASUREMENT_STATUS_INFO[w.measurementStatus].label : `Next: ${MEASUREMENT_STATUS_INFO[w.measurementStatus].tailorNext}`;
+  return role === 'customer' ? customerMeasurementStatus(w.measurementStatus, w.assignment?.method ?? null).label : `Next: ${MEASUREMENT_STATUS_INFO[w.measurementStatus].tailorNext}`;
 }
 
 /* ------------------------------------------------------------ Validation */
@@ -368,6 +556,38 @@ export function correctionErrors(input: RequestCorrectionRequest, template: Meas
     for (const [field, message] of Object.entries(fieldErrors)) errors.push({ field: `requestedValues.${field}`, message });
   }
   return errors;
+}
+
+/** Why a customer asks for another visit (POST …/reschedule). */
+export const RESCHEDULE_REASONS: { code: RescheduleReasonCode; label: string }[] = [
+  { code: 'staff_no_show', label: 'Staff did not visit' },
+  { code: 'customer_unavailable', label: 'I was not available' },
+  { code: 'other', label: 'Other reason' },
+];
+
+/**
+ * Problems with a reschedule request: a known reason (a description for "Other") and an
+ * optional preferred time in the future, within VISIT_MAX_DAYS_AHEAD days.
+ */
+export function rescheduleErrors(input: RequestRescheduleInput, now: Date): ApiFieldError[] {
+  const errors: ApiFieldError[] = [];
+  if (!RESCHEDULE_REASONS.some((r) => r.code === input.reasonCode)) errors.push({ field: 'reasonCode', message: 'Choose why the visit needs rescheduling' });
+  const reason = (input.reason ?? '').trim();
+  if (input.reasonCode === 'other' && reason.length < 5) errors.push({ field: 'reason', message: 'Tell us why (at least 5 characters)' });
+  else if (reason.length > NOTE_MAX) errors.push({ field: 'reason', message: `Use up to ${NOTE_MAX} characters` });
+  if (input.preferredVisitAt) {
+    const at = Date.parse(input.preferredVisitAt);
+    if (!Number.isFinite(at)) errors.push({ field: 'preferredVisitAt', message: 'Choose a valid date and time' });
+    else if (at <= now.getTime()) errors.push({ field: 'preferredVisitAt', message: 'Choose a time in the future' });
+    else if (at > now.getTime() + VISIT_MAX_DAYS_AHEAD * 86_400_000) errors.push({ field: 'preferredVisitAt', message: `Choose a time within ${VISIT_MAX_DAYS_AHEAD} days` });
+  }
+  return errors;
+}
+
+/** A preferred visit time on a correction request (optional): in the future, within VISIT_MAX_DAYS_AHEAD days. */
+export function preferredVisitErrors(preferredVisitAt: string | null | undefined, now: Date): ApiFieldError[] {
+  if (!preferredVisitAt) return [];
+  return rescheduleErrors({ reasonCode: 'other', reason: 'n/a — time only', preferredVisitAt }, now).filter((e) => e.field === 'preferredVisitAt');
 }
 
 /* ---------------------------------------------------- Saved measurements */
@@ -514,3 +734,19 @@ export function withVisit(
   };
   return { ...assignment, status: 'visit_scheduled', visits: [...visits, visit], updatedAt: at };
 }
+
+/* ------------------------------------------------------------ Collector */
+
+/** "Ravi Kumar", "Kavita Singh through MeasureRight Services", "your tailor". */
+export function collectorText(record: Pick<OrderMeasurementRecordDto, 'source' | 'collectedBy'>): string {
+  if (record.source === 'saved_profile') return 'your saved measurements';
+  const c = record.collectedBy;
+  if (c.role === 'tailor') return `${c.name} (your tailor)`;
+  return c.partnerName ? `${c.name} through ${c.partnerName}` : c.name;
+}
+
+export const METHOD_LABEL: Record<MeasurementAssignmentDto['method'], string> = {
+  tailor_self: 'Tailor measures',
+  tailor_staff: 'Tailor staff',
+  partner: 'Measurement company',
+};

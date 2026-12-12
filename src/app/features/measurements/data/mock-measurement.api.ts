@@ -5,6 +5,7 @@ import { ApiResponse } from '../../../core/api/api.models';
 import { AuthSession } from '../../../core/auth/auth.models';
 import { MeasurementProfile } from '../../customer/models/account.models';
 import { cleanMeasurementValues } from '../../customer/utils/account.utils';
+import { newUuid } from '../../../shared/utils/id.utils';
 import { TailorLookupsDto, TailorOrderDto } from '../../tailor/models/tailor-portal.models';
 import { MockTailorApi } from '../../tailor/data/mock-tailor.api';
 import { isArray, readStore } from '../../../shared/utils/local-store.utils';
@@ -14,7 +15,9 @@ import {
   MeasurementStaffDto,
   OrderMeasurementRecordDto,
   OrderWorkflowDto,
+  RemeasurementRequestDto,
   RequestCorrectionRequest,
+  RequestRescheduleInput,
   SaveMeasurementsRequest,
   ScheduleVisitRequest,
   StaffAssignmentDto,
@@ -22,12 +25,13 @@ import {
 import {
   METHOD_ORDER_STATUSES,
   MEASURING_ORDER_STATUSES,
-  cleanChoices,
   compatibleProfiles,
   correctionErrors,
   currentTemplate,
+  preferredVisitErrors,
+  rescheduleErrors,
+  RESCHEDULE_REASONS,
   openVisit,
-  recordInputErrors,
   templateForRecord,
   templateIdOf,
   templateVersionOf,
@@ -35,7 +39,7 @@ import {
   visitErrors,
   withVisit,
 } from '../utils/measurement-workflow.utils';
-import { MeasurementSnapshot, MockMeasurementStore } from './mock-measurement.store';
+import { MeasurementActor, MeasurementSnapshot, MockMeasurementStore, recordId } from './mock-measurement.store';
 import type { MeasurementApi } from './measurement.api';
 
 const SESSION_KEY = 'tailor_app_session';
@@ -113,7 +117,7 @@ export class MockMeasurementApi implements MeasurementApi {
               return this.mock.invalid([{ field: 'savedProfileId', message: 'Choose saved measurements that have every field this article needs' }]);
             }
             this.store.saveRecord({
-              id: `omsr_${shortId(order.id)}_${item.id}_v${versions.length + 1}`,
+              id: recordId(order.id, item.id, versions.length + 1),
               tailorOrderId: order.id,
               orderId: order.orderId,
               orderNumber: order.orderNumber,
@@ -125,7 +129,8 @@ export class MockMeasurementApi implements MeasurementApi {
               version: versions.length + 1,
               status: 'approved',
               source: 'saved_profile',
-              collectedBy: { staffId: null, name: ctx.session.user.name, role: 'customer' },
+              method: 'saved_profile',
+              collectedBy: { staffId: null, userId: ctx.session.user.id, name: ctx.session.user.name, role: 'customer', employerType: null, employerId: null, partnerName: null },
               savedProfileId: profile.id,
               unit: profile.unit,
               // A copy: the saved set itself is never changed.
@@ -137,6 +142,7 @@ export class MockMeasurementApi implements MeasurementApi {
               createdAt: at,
               updatedAt: at,
             });
+            this.store.log(order.id, item.id, 'saved_profile_reused', actorOf(ctx.session, 'customer'), profile.name, at);
             message = `Your saved measurements "${profile.name}" will be used.`;
           }
           this.store.saveChoice({ id: `${order.id}:${item.id}`, tailorOrderId: order.id, orderItemId: item.id, method: request.method, chosenAt: at });
@@ -152,6 +158,15 @@ export class MockMeasurementApi implements MeasurementApi {
         this.withCustomerRecord(ctx, recordId, (order, record) => {
           const at = ctx.now.toISOString();
           this.store.saveRecord({ ...record, status: 'approved', customerApproval: { status: 'approved', at, reason: null, requestedValues: null }, updatedAt: at });
+          this.store.log(order.id, record.orderItemId, 'approved', actorOf(ctx.session, 'customer'), `Version ${record.version}`, at);
+          const job = this.store.assignmentOf(ctx.snap, order.id);
+          this.store.notify(
+            'measurement_approved',
+            order,
+            [...this.store.tailorRecipients(ctx.snap, order.tailorId), ...this.store.collectorRecipients(job), ...this.store.partnerRecipients(ctx.snap, job)],
+            record.articleName,
+            at
+          );
           return this.customerWorkflow(order, ctx.lookups, `Measurements approved (version ${record.version}).`);
         })
       )
@@ -163,7 +178,7 @@ export class MockMeasurementApi implements MeasurementApi {
       this.asCustomer((ctx) =>
         this.withCustomerRecord(ctx, recordId, (order, record) => {
           const template = templateForRecord(ctx.snap.templates, record);
-          const errors = correctionErrors(request, template, record.unit);
+          const errors = [...correctionErrors(request, template, record.unit), ...preferredVisitErrors(request.preferredVisitAt, ctx.now)];
           if (errors.length) return this.mock.invalid(errors);
           const at = ctx.now.toISOString();
           const requested = request.requestedValues && Object.keys(request.requestedValues).length ? { ...request.requestedValues } : null;
@@ -173,7 +188,97 @@ export class MockMeasurementApi implements MeasurementApi {
             customerApproval: { status: 'correction_requested', at, reason: request.reason.trim(), requestedValues: requested },
             updatedAt: at,
           });
-          return this.customerWorkflow(order, ctx.lookups, 'Correction requested. Your tailor will arrange new measurements.');
+          // The request goes to the original tailor, who must accept it before new measurements are taken.
+          const remeasurement: RemeasurementRequestDto = {
+            id: `rmr_${newUuid()}`,
+            kind: 'remeasurement',
+            tailorOrderId: order.id,
+            orderId: order.orderId,
+            orderNumber: order.orderNumber,
+            orderItemId: record.orderItemId,
+            articleName: record.articleName,
+            recordId: record.id,
+            recordVersion: record.version,
+            reasonCode: null,
+            reason: request.reason.trim(),
+            preferredVisitAt: request.preferredVisitAt ? new Date(request.preferredVisitAt).toISOString() : null,
+            customerId: ctx.session.user.id,
+            status: 'requested',
+            requestedAt: at,
+            acceptedAt: null,
+            completedAt: null,
+            createdAt: at,
+            updatedAt: at,
+          };
+          this.store.saveRemeasurement(remeasurement);
+          this.store.log(order.id, record.orderItemId, 'remeasurement_requested', actorOf(ctx.session, 'customer'), remeasurement.reason, at);
+          this.store.notify('remeasurement_requested', order, this.store.tailorRecipients(ctx.snap, order.tailorId), record.articleName, at);
+          return this.customerWorkflow(order, ctx.lookups, 'Re-measurement requested. Your tailor will review it and arrange new measurements.');
+        })
+      )
+    );
+  }
+
+  /**
+   * The measurement visit did not happen: the open visit is cancelled and the tailor gets a
+   * reschedule request to accept; then they (or the partner) schedule a new visit, with the
+   * same or another collector. Items already submitted keep their versions.
+   */
+  public requestReschedule(tailorOrderId: string, request: RequestRescheduleInput): Observable<OrderWorkflowDto> {
+    return this.mock.sendData(() =>
+      this.asCustomer((ctx) =>
+        this.withCustomerOrder(ctx, tailorOrderId, (order) => {
+          if (!MEASURING_ORDER_STATUSES.includes(order.status)) return this.mock.error(409, 'Measurements can no longer be changed for this order.');
+          const a = this.store.assignmentOf(ctx.snap, order.id);
+          if (!a || a.status === 'cancelled') return this.mock.error(409, 'No measurement visit has been arranged yet.');
+          const open = ctx.snap.remeasurements.find((r) => r.tailorOrderId === order.id && r.kind === 'reschedule' && (r.status === 'requested' || r.status === 'accepted'));
+          if (open) return this.mock.error(409, 'You already asked to reschedule this visit. Your tailor is arranging it.');
+          const waiting = order.items.filter((i) => {
+            const latest = versionsOf(ctx.snap.records, order.id, i.id).versions.at(-1);
+            return latest?.status !== 'approval_pending' && latest?.status !== 'approved';
+          });
+          if (!waiting.length) return this.mock.error(409, 'All measurements are already taken. Review them, or request re-measurement of an article.');
+          const visit = openVisit(a);
+          if (visit?.status === 'in_progress') return this.mock.error(409, 'The visit is in progress.');
+          const errors = rescheduleErrors(request, ctx.now);
+          if (errors.length) return this.mock.invalid(errors);
+          const at = ctx.now.toISOString();
+          const reasonLabel = RESCHEDULE_REASONS.find((r) => r.code === request.reasonCode)!.label;
+          const reason = request.reason.trim() || reasonLabel;
+          if (visit) {
+            this.store.saveAssignment({ ...a, visits: a.visits.map((v) => (v.id === visit.id ? { ...v, status: 'cancelled', note: `Reschedule: ${reason}` } : v)), updatedAt: at });
+          }
+          const rq: RemeasurementRequestDto = {
+            id: `rmr_${newUuid()}`,
+            kind: 'reschedule',
+            tailorOrderId: order.id,
+            orderId: order.orderId,
+            orderNumber: order.orderNumber,
+            orderItemId: null,
+            articleName: null,
+            recordId: null,
+            recordVersion: null,
+            reasonCode: request.reasonCode,
+            reason,
+            preferredVisitAt: request.preferredVisitAt ? new Date(request.preferredVisitAt).toISOString() : null,
+            customerId: ctx.session.user.id,
+            status: 'requested',
+            requestedAt: at,
+            acceptedAt: null,
+            completedAt: null,
+            createdAt: at,
+            updatedAt: at,
+          };
+          this.store.saveRemeasurement(rq);
+          this.store.log(order.id, null, 'reschedule_requested', actorOf(ctx.session, 'customer'), reason, at);
+          this.store.notify(
+            'reschedule_requested',
+            order,
+            [...this.store.tailorRecipients(ctx.snap, order.tailorId), ...this.store.collectorRecipients(a), ...this.store.partnerRecipients(ctx.snap, a)],
+            reasonLabel,
+            at
+          );
+          return this.customerWorkflow(order, ctx.lookups, 'Reschedule requested. Your tailor will arrange a new visit.');
         })
       )
     );
@@ -205,9 +310,12 @@ export class MockMeasurementApi implements MeasurementApi {
         this.withAssignment(ctx, id, (a, order) => {
           if (!MEASURING_ORDER_STATUSES.includes(order.status)) return this.mock.error(409, 'This order no longer needs measurements.');
           if (openVisit(a)?.status === 'in_progress') return this.mock.error(409, 'The visit has already started.');
+          if (this.store.unacceptedRemeasurement(ctx.snap, order.id)) return this.mock.error(409, 'The tailor has not accepted the re-measurement request yet.');
           const errors = visitErrors(request.scheduledAt, ctx.now, order.dueDate, request.note);
           if (errors.length) return this.mock.invalid(errors);
-          this.store.saveAssignment(withVisit(a, ctx.snap.records, request.scheduledAt, request.note, 'staff', ctx.now.toISOString()));
+          const at = ctx.now.toISOString();
+          const next = this.store.saveAssignment(withVisit(a, ctx.snap.records, request.scheduledAt, request.note, 'staff', at));
+          this.store.visitScheduled(ctx.snap, order, next, actorOf(ctx.session, 'staff'), at);
           return this.staffAfterWrite(id, ctx, 'Visit scheduled.');
         })
       )
@@ -237,6 +345,7 @@ export class MockMeasurementApi implements MeasurementApi {
           if (!visit || visit.status === 'in_progress') return this.mock.error(409, visit ? 'The visit has already started.' : 'Schedule the visit first.');
           const at = ctx.now.toISOString();
           this.store.saveAssignment(updateVisit(a, { ...visit, status: 'in_progress', startedAt: at, confirmedAt: visit.confirmedAt ?? at }, 'in_progress', at));
+          this.store.log(order.id, null, 'visit_started', actorOf(ctx.session, 'staff'), null, at);
           return this.staffAfterWrite(id, ctx, 'Visit started.');
         })
       )
@@ -253,7 +362,7 @@ export class MockMeasurementApi implements MeasurementApi {
 
   /* -------------------------------------------------------------- Helpers */
 
-  /** Saves the staff member's draft, or submits it as a new version for the customer. */
+  /** Saves the staff member's draft, or submits it as a new version for the customer (shared rules in the store). */
   private writeRecord(
     ctx: StaffCtx,
     a: MeasurementAssignmentDto,
@@ -262,60 +371,27 @@ export class MockMeasurementApi implements MeasurementApi {
     request: SaveMeasurementsRequest,
     submit: boolean
   ): Observable<ApiResponse<StaffAssignmentDto>> {
-    const item = order.items.find((i) => i.id === itemId);
-    if (!item) return this.mock.error(404, 'This item was not found.');
-    if (!MEASURING_ORDER_STATUSES.includes(order.status)) return this.mock.error(409, 'This order no longer needs measurements.');
-    const { versions, draft } = versionsOf(ctx.snap.records, order.id, item.id);
-    const latest = versions.at(-1) ?? null;
-    if (latest?.status === 'approval_pending') return this.mock.error(409, 'The last measurements are waiting for the customer’s approval.');
-    if (latest?.status === 'approved' && order.measurement.canStartStitching) return this.mock.error(409, 'All measurements are approved; stitching can start.');
-    const template = draft ? templateForRecord(ctx.snap.templates, draft) : currentTemplate(ctx.snap.templates, item.articleId);
-    if (!template) return this.mock.error(409, 'There is no measurement form for this article.');
-    const checked = submit ? template : { ...template, fields: template.fields.map((f) => ({ ...f, required: false })) };
-    const errors = recordInputErrors(checked, { ...request, notes: request.notes ?? '' });
-    if (Object.keys(errors).length) return this.mock.invalid(Object.entries(errors).map(([field, message]) => ({ field, message })));
-    const at = ctx.now.toISOString();
-    const version = versions.length + 1;
-    const record: OrderMeasurementRecordDto = {
-      id: draft?.id ?? `omsr_${shortId(order.id)}_${item.id}_v${version}`,
-      tailorOrderId: order.id,
-      orderId: order.orderId,
-      orderNumber: order.orderNumber,
-      orderItemId: item.id,
-      articleId: item.articleId,
-      articleName: item.articleName,
-      templateId: templateIdOf(template),
-      templateVersion: templateVersionOf(template),
-      version,
-      status: submit ? 'approval_pending' : 'draft',
-      source: 'staff_visit',
-      collectedBy: { staffId: ctx.staff.id, name: ctx.staff.name, role: 'staff' },
-      savedProfileId: null,
-      unit: request.unit,
-      values: cleanMeasurementValues(template, request.values),
-      choices: cleanChoices(template, request.choices),
-      notes: (request.notes ?? '').trim(),
-      submittedAt: submit ? at : null,
-      customerApproval: { status: 'pending', at: null, reason: null, requestedValues: null },
-      createdAt: draft?.createdAt ?? at,
-      updatedAt: at,
-    };
-    this.store.saveRecord(record);
-    if (submit) this.completeVisitIfDone(a, order, record, ctx);
-    return this.staffAfterWrite(a.id, ctx, submit ? `Version ${version} sent to the customer for approval.` : 'Draft saved.');
-  }
-
-  /** Once every item has a submitted version waiting for (or with) approval, the visit is complete. */
-  private completeVisitIfDone(a: MeasurementAssignmentDto, order: TailorOrderDto, submitted: OrderMeasurementRecordDto, ctx: StaffCtx): void {
-    const records = [...ctx.snap.records.filter((r) => r.id !== submitted.id), submitted];
-    const done = order.items.every((i) => {
-      const latest = versionsOf(records, order.id, i.id).versions.at(-1);
-      return latest?.status === 'approval_pending' || latest?.status === 'approved';
+    const result = this.store.writeRecord({
+      snap: ctx.snap,
+      order,
+      assignment: a,
+      itemId,
+      request,
+      submit,
+      collectedBy: {
+        staffId: ctx.staff.id,
+        userId: ctx.staff.userId,
+        name: ctx.staff.name,
+        role: 'staff',
+        employerType: ctx.staff.employerType,
+        employerId: ctx.staff.employerId,
+        partnerName: a.partnerName,
+      },
+      actor: actorOf(ctx.session, 'staff'),
+      now: ctx.now,
     });
-    const visit = openVisit(a);
-    if (!done) return;
-    const at = ctx.now.toISOString();
-    this.store.saveAssignment(visit ? updateVisit(a, { ...visit, status: 'completed', completedAt: at, startedAt: visit.startedAt ?? at }, 'completed', at) : { ...a, status: 'completed', updatedAt: at });
+    if (!result.ok) return result.fields ? this.mock.invalid(result.fields) : this.mock.error(result.status, result.message);
+    return this.staffAfterWrite(a.id, ctx, result.message);
   }
 
   private staffView(a: MeasurementAssignmentDto, ctx: StaffCtx, includeDrafts: boolean): StaffAssignmentDto | null {
@@ -325,6 +401,7 @@ export class MockMeasurementApi implements MeasurementApi {
     // Only what the visit needs: no prices, no other orders.
     return {
       assignment: a,
+      tailorName: this.store.tailorName(ctx.snap, order.tailorId),
       customer: { name: order.customer.name, phoneNumber: order.customer.phoneNumber },
       address: order.deliveryAddress,
       dueDate: order.dueDate,
@@ -411,7 +488,9 @@ function updateVisit(a: MeasurementAssignmentDto, visit: MeasurementAssignmentDt
   return { ...a, status, visits: a.visits.map((v) => (v.id === visit.id ? visit : v)), updatedAt: at };
 }
 
-const shortId = (tailorOrderId: string) => tailorOrderId.replace(/^tord_/, '');
+function actorOf(session: AuthSession, role: MeasurementActor['role']): MeasurementActor {
+  return { userId: session.user.id, role, name: session.user.name };
+}
 
 function savedProfiles(userId: string): MeasurementProfile[] {
   return (readStore<unknown[]>(SAVED_KEY, [], isArray) as MeasurementProfile[]).filter((m) => m?.userId === userId && !!m.values);

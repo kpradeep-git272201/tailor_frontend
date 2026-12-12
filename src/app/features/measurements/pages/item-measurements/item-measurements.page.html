@@ -27,7 +27,8 @@
           <img class="im-img" [src]="i.imageUrl ?? 'assets/images/articles/shirt_front.png'" alt="" (error)="onImageError($event)" />
           <div class="im-head-text">
             <h2 class="im-article">{{ i.articleName }} <span>× {{ i.quantity }}</span></h2>
-            <p class="im-order">Order {{ w.orderNumber }}</p>
+            <p class="im-order">Order {{ w.orderNumber }}@if (w.tailorName) { · {{ w.tailorName }} }</p>
+            @if (i.fabricName) { <p class="im-fabric">{{ i.fabricName }}{{ i.colorName ? ' · ' + i.colorName : '' }}</p> }
             <span class="status-pill tone-{{ statusInfo()!.tone }} im-status">{{ statusInfo()!.label }}</span>
           </div>
         </section>
@@ -43,12 +44,54 @@
           } @else if (w.assignment && i.method !== 'saved') {
             <section class="card im-section im-visit">
               <h3 class="section-title">Measurement visit</h3>
-              <p class="im-staff"><strong>{{ w.assignment.staffName }}</strong> · <a [href]="'tel:' + w.assignment.staffPhone">{{ w.assignment.staffPhone }}</a></p>
+              @if (w.assignment.method === 'tailor_self') {
+                <p class="im-staff"><strong>{{ w.tailorName || 'Your tailor' }}</strong> will take your measurements.</p>
+              } @else {
+                <p class="im-staff"><strong>{{ w.assignment.staffName }}</strong>{{ w.assignment.partnerName ? ' through ' + w.assignment.partnerName : '' }} · <a [href]="'tel:' + w.assignment.staffPhone">{{ w.assignment.staffPhone }}</a></p>
+              }
               @if (visit(); as v) {
                 <p class="im-visit-time"><app-icon name="calendar" [size]="16" /> {{ v.scheduledAt | date: 'EEEE d MMMM, h:mm a' }}{{ v.status === 'confirmed' ? ' · confirmed' : '' }}</p>
                 @if (v.note) { <p class="im-note">{{ v.note }}</p> }
               } @else {
-                <p class="im-note">The visit time will be shared soon.</p>
+                <p class="im-note">{{ reschedule() ? 'A new visit time will be shared soon.' : 'The visit time will be shared soon.' }}</p>
+              }
+              @if (reschedule(); as rs) {
+                <p class="notice warn im-reschedule-pending">
+                  You asked to reschedule the visit: “{{ rs.reason }}”.
+                  {{ rs.status === 'requested' ? 'Your tailor will review your request.' : 'Your tailor accepted it and is arranging a new visit.' }}
+                </p>
+              }
+              @if (canReschedule() && !rescheduling()) {
+                <button type="button" class="link-btn request-reschedule-btn" [disabled]="busy()" (click)="onStartReschedule()">Visit didn't happen? Request reschedule</button>
+              }
+              @if (rescheduling()) {
+                <form class="im-correction im-reschedule" novalidate (submit)="$event.preventDefault(); onSendReschedule()">
+                  <h4>Request a new visit</h4>
+                  <div class="im-reasons" role="radiogroup" aria-label="Reason">
+                    @for (r of rescheduleReasons; track r.code) {
+                      <button type="button" class="im-reason" role="radio" [class.active]="rescheduleCode() === r.code" [attr.aria-checked]="rescheduleCode() === r.code"
+                        [attr.data-reason]="r.code" (click)="rescheduleCode.set(r.code)">{{ r.label }}</button>
+                    }
+                  </div>
+                  @if (rescheduleError('reasonCode'); as e) { <span class="field-error">{{ e }}</span> }
+                  <label class="field">
+                    <span>Details {{ rescheduleCode() === 'other' ? '' : '(optional)' }}</span>
+                    <textarea rows="2" class="reschedule-reason" [maxLength]="noteMax" [value]="reason()" [attr.aria-invalid]="!!rescheduleError('reason')"
+                      (input)="reason.set($any($event.target).value)" placeholder="e.g. Nobody came at 11 am"></textarea>
+                    @if (rescheduleError('reason'); as e) { <span class="field-error">{{ e }}</span> }
+                  </label>
+                  <label class="field">
+                    <span>Preferred new time (optional)</span>
+                    <input type="datetime-local" class="reschedule-at" [value]="preferredAt()" [attr.aria-invalid]="!!rescheduleError('preferredVisitAt')"
+                      (input)="preferredAt.set($any($event.target).value)" />
+                    @if (rescheduleError('preferredVisitAt'); as e) { <span class="field-error">{{ e }}</span> }
+                  </label>
+                  <p class="im-correction-hint">Your tailor accepts the request and schedules a new visit, with the same or another staff member. Stitching waits for your approved measurements.</p>
+                  <div class="im-actions">
+                    <button type="button" class="btn-secondary" [disabled]="busy()" (click)="rescheduling.set(false)">Cancel</button>
+                    <button type="submit" class="btn-primary send-reschedule-btn" [disabled]="busy()">{{ busy() ? 'Please wait…' : 'Send request' }}</button>
+                  </div>
+                </form>
               }
             </section>
           } @else if (w.orderStatus === 'accepted' && i.method === 'visit') {
@@ -59,7 +102,9 @@
         <!-- Correction asked: waiting for a new version -->
         @if (latest()?.status === 'correction_requested') {
           <p class="notice warn im-correction-pending">
-            You asked for a correction of version {{ latest()!.version }}: “{{ latest()!.customerApproval.reason }}”. New measurements will need your approval again.
+            You asked for re-measurement of version {{ latest()!.version }}: “{{ latest()!.customerApproval.reason }}”.
+            {{ i.status === 'correction_requested' ? 'Your tailor will review your request.' : 'Your tailor accepted it and is arranging new measurements.' }}
+            New measurements will need your approval again.
           </p>
         }
 
@@ -110,12 +155,12 @@
               } @else if (l.status === 'approval_pending') {
                 <span class="status-pill tone-warning">Needs your approval</span>
               } @else {
-                <span class="status-pill tone-danger">Correction requested</span>
+                <span class="status-pill tone-danger">Re-measurement requested</span>
               }
             </div>
             <p class="im-meta">
-              {{ l.source === 'saved_profile' ? 'Copied from your saved measurements' : 'Taken by ' + l.collectedBy.name }} ·
-              {{ (l.submittedAt ?? l.createdAt) | date: 'd MMM y, h:mm a' }} · {{ l.unit === 'in' ? 'inches' : 'cm' }}
+              {{ l.source === 'saved_profile' ? 'Copied from your saved measurements' : 'Measurement collected by ' + collector(l) }} ·
+              submitted {{ (l.submittedAt ?? l.createdAt) | date: 'd MMM y, h:mm a' }} · {{ l.unit === 'in' ? 'inches' : 'centimetres' }}
             </p>
             @if (l.status === 'approved') {
               <p class="im-approved"><app-icon name="check" [size]="16" /> Approved on {{ l.customerApproval.at | date: 'd MMM y, h:mm a' }}</p>
@@ -127,39 +172,40 @@
 
             @if (canReview() && !correcting()) {
               <div class="im-actions">
-                <button type="button" class="btn-secondary request-correction-btn" [disabled]="busy()" (click)="onStartCorrection()">Request correction</button>
-                <button type="button" class="btn-primary approve-btn" [disabled]="busy()" (click)="dialog.set('approve')">Approve</button>
+                <button type="button" class="btn-secondary request-correction-btn" [disabled]="busy()" (click)="onStartCorrection()">Request Re-measurement</button>
+                <button type="button" class="btn-primary approve-btn" [disabled]="busy()" (click)="dialog.set('approve')">Approve Measurements</button>
               </div>
             }
 
             @if (correcting()) {
               <form class="im-correction" (submit)="$event.preventDefault(); onSendCorrection()">
-                <h4>What needs to change?</h4>
+                <h4>Why do you need re-measurement?</h4>
                 <label class="field">
                   <span>Reason</span>
                   <textarea rows="3" class="correction-reason" [maxLength]="noteMax" [value]="reason()" [attr.aria-invalid]="!!correctionError('reason')"
                     (input)="reason.set($any($event.target).value)" placeholder="e.g. Sleeve length is too short"></textarea>
                   @if (correctionError('reason'); as e) { <span class="field-error">{{ e }}</span> }
                 </label>
-                <details class="im-suggest">
-                  <summary>Suggest the correct values (optional, in {{ l.unit === 'in' ? 'inches' : 'cm' }})</summary>
-                  <div class="im-suggest-grid">
-                    @for (f of numberFields(); track f.id) {
-                      <label class="field">
-                        <span>{{ f.label }}</span>
-                        <input type="number" inputmode="decimal" step="0.1" [placeholder]="l.values[f.id] ?? ''" [value]="suggested()[f.id] ?? ''"
-                          [attr.aria-invalid]="!!correctionError('requestedValues.' + f.id)" (input)="onSuggest(f, $any($event.target).value)" />
-                        @if (correctionError('requestedValues.' + f.id); as e) { <span class="field-error">{{ e }}</span> }
-                      </label>
-                    }
-                  </div>
-                </details>
+                <label class="field">
+                  <span>Preferred visit time (optional)</span>
+                  <input type="datetime-local" class="correction-at" [value]="preferredAt()" [attr.aria-invalid]="!!correctionError('preferredVisitAt')"
+                    (input)="preferredAt.set($any($event.target).value)" />
+                  @if (correctionError('preferredVisitAt'); as e) { <span class="field-error">{{ e }}</span> }
+                </label>
+                <p class="im-correction-hint">Your tailor reviews the request and arranges new measurements. Stitching waits until you approve them.</p>
                 <div class="im-actions">
                   <button type="button" class="btn-secondary" [disabled]="busy()" (click)="correcting.set(false)">Cancel</button>
                   <button type="submit" class="btn-primary send-correction-btn" [disabled]="busy()">{{ busy() ? 'Please wait…' : 'Send request' }}</button>
                 </div>
               </form>
             }
+          </section>
+        }
+
+        @if (guideTemplate(); as gt) {
+          <section class="card im-section im-guide" aria-label="Measurement guide">
+            <p class="im-guide-intro">What each {{ i.articleName.toLowerCase() }} measurement means — the same guide your measurement staff follow.</p>
+            <app-measurement-guide [config]="guide()" [articleId]="i.articleId" [fields]="gt.fields" />
           </section>
         }
 

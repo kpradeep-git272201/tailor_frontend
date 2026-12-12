@@ -268,5 +268,16 @@ describe('OrderService', () => {
       orders.cancelOrder('ord_missing').subscribe({ error: (e) => (error = e) });
       expect((error as Error).message).toBe('This order was not found.');
     });
+
+    it('should record the tailor stages, allow a new trial after an alteration and never move back otherwise', () => {
+      const order = placeShirt();
+      for (const s of ['processing', 'stitching', 'stitched', 'trial', 'alteration'] as const) expect(orders.recordFulfilmentStatus(order.id, s)?.status).toBe(s);
+      expect(orders.recordFulfilmentStatus(order.id, 'trial')?.status).toBe('trial');
+      expect(orders.recordFulfilmentStatus(order.id, 'stitching')).toBeNull();
+      for (const s of ['trial_completed', 'ready', 'delivered'] as const) orders.recordFulfilmentStatus(order.id, s);
+      const done = orders.orders().find((o) => o.id === order.id)!;
+      expect(done.statusHistory.map((e) => e.status)).toEqual(['confirmed', 'processing', 'stitching', 'stitched', 'trial', 'alteration', 'trial', 'trial_completed', 'ready', 'delivered']);
+      expect(done.deliveredAt).toBeTruthy();
+    });
   });
 });

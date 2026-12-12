@@ -5,7 +5,7 @@ import { ActivatedRoute } from '@angular/router';
 import { IonContent, IonRouterOutlet, NavController } from '@ionic/angular';
 import { Observable, Subject, catchError, combineLatest, merge, of, startWith } from 'rxjs';
 import { ApiError, errorMessage } from '../../../../core/api/api.models';
-import { MeasurementField, MeasurementProfile } from '../../../customer/models/account.models';
+import { MeasurementProfile } from '../../../customer/models/account.models';
 import { MeasurementService } from '../../../customer/services/measurement.service';
 import { MEASUREMENT_UNIT_LABEL } from '../../../customer/utils/account.utils';
 import { LOADING, dataOf, loadOnEach } from '../../../../shared/utils/load-state.utils';
@@ -14,15 +14,21 @@ import { ConfirmDialogComponent } from '../../../../shared/components/confirm-di
 import { MeasurementWorkflowService } from '../../services/measurement-workflow.service';
 import { MeasurementRecordComponent } from '../../components/measurement-record/measurement-record.component';
 import { MeasurementHistoryComponent } from '../../components/measurement-history/measurement-history.component';
+import { MeasurementGuideComponent } from '../../components/measurement-guide/measurement-guide.component';
+import { MeasurementGuideService } from '../../services/measurement-guide.service';
+import { RescheduleReasonCode } from '../../models/measurement-workflow.models';
 import {
-  MEASUREMENT_STATUS_INFO,
   METHOD_ORDER_STATUSES,
   NOTE_MAX,
+  collectorText,
   compatibleProfiles,
   correctionErrors,
   currentTemplate,
-  isChoiceField,
+  customerMeasurementStatus,
   openVisit,
+  preferredVisitErrors,
+  RESCHEDULE_REASONS,
+  rescheduleErrors,
   templateForRecord,
 } from '../../utils/measurement-workflow.utils';
 
@@ -32,16 +38,21 @@ import {
  * - Before measurements exist: choose Option 1 "Use saved measurements" (only sets that fit
  *   the article's current form; the saved set is copied, never changed) or Option 2
  *   "Schedule a new visit".
- * - Submitted: the values (changes from the previous version highlighted), Approve or
- *   Request correction (reason + optional correct values).
+ * - Submitted (read-only): who collected them, when, unit, version and the values (changes
+ *   from the previous version highlighted); Approve Measurements, or Request Re-measurement
+ *   with a reason. The customer never edits measurement values.
  * - Approved: approval date, version and the full history.
+ * - Visit did not happen: Request reschedule (reason + preferred time); the tailor accepts
+ *   and arranges a new visit. Re-measurement can carry a preferred time too.
+ * - The article's measurement guide (the same figures and instructions the staff use) shows
+ *   where each value was measured.
  */
 @Component({
   selector: 'app-item-measurements',
   templateUrl: './item-measurements.page.html',
   styleUrls: ['./item-measurements.page.scss'],
   standalone: true,
-  imports: [IonContent, DatePipe, AppIconComponent, ConfirmDialogComponent, MeasurementRecordComponent, MeasurementHistoryComponent],
+  imports: [IonContent, DatePipe, AppIconComponent, ConfirmDialogComponent, MeasurementRecordComponent, MeasurementHistoryComponent, MeasurementGuideComponent],
 })
 export class ItemMeasurementsPage {
   private readonly service = inject(MeasurementWorkflowService);
@@ -72,7 +83,23 @@ export class ItemMeasurementsPage {
   });
   public readonly latestTemplate = computed(() => (this.latest() ? templateForRecord(this.templates(), this.latest()!) : null));
   public readonly currentTemplate = computed(() => (this.item() ? currentTemplate(this.templates(), this.item()!.articleId) : null));
-  public readonly statusInfo = computed(() => (this.item() ? MEASUREMENT_STATUS_INFO[this.item()!.status] : null));
+  /** The customer-facing stage (Measurement Pending / Staff Assigned / Submitted / Approved …). */
+  public readonly statusInfo = computed(() => (this.item() ? customerMeasurementStatus(this.item()!.status, this.workflow()?.assignment?.method ?? null) : null));
+  /** The measurement guide shared with the staff screen (optional). */
+  public readonly guide = toSignal(inject(MeasurementGuideService).getGuide().pipe(catchError(() => of(null))), { initialValue: null });
+  /** The guide follows the form of the version shown (or the current form before anything is taken). */
+  public readonly guideTemplate = computed(() => this.latestTemplate() ?? this.currentTemplate());
+  /** The customer's open reschedule request of this order's visit. */
+  public readonly reschedule = computed(() => this.workflow()?.remeasurements.find((r) => r.kind === 'reschedule') ?? null);
+  /** The visit can be rescheduled while this article still waits for measurements. */
+  public readonly canReschedule = computed(() => {
+    const w = this.workflow();
+    const i = this.item();
+    if (!w || !i || w.orderStatus !== 'accepted' || !w.assignment || w.assignment.status === 'cancelled' || this.reschedule()) return false;
+    if (this.visit()?.status === 'in_progress') return false;
+    return !i.latest || i.latest.status === 'correction_requested';
+  });
+  public readonly rescheduleReasons = RESCHEDULE_REASONS;
   public readonly visit = computed(() => openVisit(this.workflow()?.assignment ?? null));
   public readonly unitLabel = MEASUREMENT_UNIT_LABEL;
   public readonly noteMax = NOTE_MAX;
@@ -95,19 +122,24 @@ export class ItemMeasurementsPage {
   public readonly dialog = signal<'approve' | 'use-saved' | 'visit' | null>(null);
   public readonly correcting = signal(false);
   public readonly reason = signal('');
-  public readonly suggested = signal<Record<string, number | null>>({});
+  /** Preferred time of the new visit (datetime-local value, optional). */
+  public readonly preferredAt = signal('');
+  public readonly rescheduling = signal(false);
+  public readonly rescheduleCode = signal<RescheduleReasonCode | null>(null);
+  private readonly triedReschedule = signal(false);
   private readonly triedCorrection = signal(false);
   public readonly correctionServerErrors = signal<Record<string, string>>({});
 
-  public readonly numberFields = computed(() => (this.latestTemplate()?.fields ?? []).filter((f) => !isChoiceField(f)));
-  private readonly correctionRequest = computed(() => {
-    const values: Record<string, number> = {};
-    for (const [k, v] of Object.entries(this.suggested())) if (typeof v === 'number' && Number.isFinite(v)) values[k] = v;
-    return { reason: this.reason().trim(), requestedValues: Object.keys(values).length ? values : null };
+  private readonly preferredIso = computed(() => {
+    const t = this.preferredAt() ? new Date(this.preferredAt()) : null;
+    return t && !Number.isNaN(t.getTime()) ? t.toISOString() : null;
   });
+  private readonly correctionRequest = computed(() => ({ reason: this.reason().trim(), requestedValues: null, preferredVisitAt: this.preferredIso() }));
   private readonly correctionErrorList = computed(() =>
-    this.latest() ? correctionErrors(this.correctionRequest(), this.latestTemplate(), this.latest()!.unit) : []
+    this.latest() ? [...correctionErrors(this.correctionRequest(), this.latestTemplate(), this.latest()!.unit), ...preferredVisitErrors(this.preferredIso(), new Date())] : []
   );
+  private readonly rescheduleRequest = computed(() => ({ reasonCode: this.rescheduleCode() as RescheduleReasonCode, reason: this.reason().trim(), preferredVisitAt: this.preferredIso() }));
+  private readonly rescheduleErrorList = computed(() => rescheduleErrors(this.rescheduleRequest(), new Date()));
 
   public selectedName(): string {
     return this.compatible().find((p) => p.id === this.selectedProfile())?.name ?? '';
@@ -117,9 +149,27 @@ export class ItemMeasurementsPage {
     return (this.triedCorrection() ? this.correctionErrorList().find((e) => e.field === field)?.message : null) ?? this.correctionServerErrors()[field] ?? null;
   }
 
-  public onSuggest(f: MeasurementField, raw: string): void {
-    const n = raw.trim() === '' ? null : Number(raw);
-    this.suggested.update((s) => ({ ...s, [f.id]: n === null || Number.isNaN(n) ? null : n }));
+  public rescheduleError(field: string): string | null {
+    return (this.triedReschedule() ? this.rescheduleErrorList().find((e) => e.field === field)?.message : null) ?? this.correctionServerErrors()[field] ?? null;
+  }
+
+  public onStartReschedule(): void {
+    this.rescheduling.set(true);
+    this.triedReschedule.set(false);
+    this.rescheduleCode.set(null);
+    this.reason.set('');
+    this.preferredAt.set('');
+    this.correctionServerErrors.set({});
+  }
+
+  public onSendReschedule(): void {
+    this.triedReschedule.set(true);
+    if (this.rescheduleErrorList().length || this.busy()) return;
+    this.run(this.service.requestReschedule(this.tailorOrderId, this.rescheduleRequest()), 'Reschedule requested. Your tailor will arrange a new visit and share the time.', true);
+  }
+
+  public collector(record: Parameters<typeof collectorText>[0]): string {
+    return collectorText(record);
   }
 
   public onBack(): void {
@@ -139,6 +189,7 @@ export class ItemMeasurementsPage {
 
   public onStartCorrection(): void {
     this.correcting.set(true);
+    this.preferredAt.set('');
     this.triedCorrection.set(false);
     this.correctionServerErrors.set({});
   }
@@ -147,7 +198,7 @@ export class ItemMeasurementsPage {
     const r = this.latest();
     this.triedCorrection.set(true);
     if (!r || this.correctionErrorList().length || this.busy()) return;
-    this.run(this.service.requestCorrection(r.id, this.correctionRequest()), 'Correction requested. Your tailor will arrange new measurements.', true);
+    this.run(this.service.requestCorrection(r.id, this.correctionRequest()), 'Re-measurement requested. Your tailor will review it and arrange new measurements.', true);
   }
 
   public onConfirmUseSaved(): void {
@@ -179,8 +230,9 @@ export class ItemMeasurementsPage {
       next: () => {
         this.busy.set(false);
         this.correcting.set(false);
+        this.rescheduling.set(false);
         this.reason.set('');
-        this.suggested.set({});
+        this.preferredAt.set('');
         this.message.set({ text: success, error: false });
       },
       error: (err) => {

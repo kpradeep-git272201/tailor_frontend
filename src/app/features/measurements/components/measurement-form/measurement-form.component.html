@@ -24,7 +24,7 @@
             @if (error(f.id); as e) { <span class="field-error" role="alert">{{ e }}</span> }
           </div>
         } @else {
-          <label class="mf-field" [attr.data-field]="f.id">
+          <label class="mf-field" [attr.data-field]="f.id" (focusin)="fieldFocused.emit(f.id)">
             <span class="mf-label">{{ f.label }}@if (f.required) {<span class="req">*</span>} @else {<em> optional</em>}</span>
             <span class="mf-input">
               <input type="number" inputmode="decimal" step="0.1" [attr.aria-invalid]="!!error(f.id)" [placeholder]="placeholder(f)"

@@ -1,0 +1,43 @@
+{
+  "success": true,
+  "status": 200,
+  "message": null,
+  "data": [
+    {
+      "id": "partner_measureright",
+      "name": "MeasureRight Services",
+      "adminUserId": "usr_partner_44444",
+      "contactName": "Arjun Mehta",
+      "phoneNumber": "+919444444444",
+      "email": "ops@measureright.example",
+      "city": "Agra",
+      "serviceAreas": [
+        "Agra",
+        "Mathura",
+        "Firozabad"
+      ],
+      "isActive": true,
+      "createdAt": "2026-11-01T08:00:00Z",
+      "updatedAt": "2026-11-01T08:00:00Z"
+    },
+    {
+      "id": "partner_fitpro",
+      "name": "FitPro Measurements",
+      "adminUserId": "usr_partner_45454",
+      "contactName": "Sana Kapoor",
+      "phoneNumber": "+919454545454",
+      "email": null,
+      "city": "Agra",
+      "serviceAreas": [
+        "Agra"
+      ],
+      "isActive": true,
+      "createdAt": "2026-11-03T08:00:00Z",
+      "updatedAt": "2026-11-03T08:00:00Z"
+    }
+  ],
+  "meta": {
+    "requestId": "req_fixture_partner_companies",
+    "timestamp": "2026-12-05T08:00:00Z"
+  }
+}

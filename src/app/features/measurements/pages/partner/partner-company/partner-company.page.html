@@ -1,0 +1,38 @@
+<ion-content [fullscreen]="true" class="page-ion-content">
+  <div class="page-viewport">
+    <header class="page-topbar">
+      <button type="button" class="back-btn" (click)="onBack()" aria-label="Go back"><app-icon name="back" [size]="22" /></button>
+      <h1 class="topbar-title">Company Profile</h1>
+    </header>
+
+    @switch (state().status) {
+      @case ('loading') {
+        <p class="loading" role="status"><span class="spinner" aria-hidden="true"></span> Loading…</p>
+      }
+      @case ('error') {
+        <section class="state-block" role="alert">
+          <span class="state-icon"><app-icon name="alert" [size]="26" /></span>
+          <h2>Couldn't load your company</h2>
+          <p>{{ $any(state()).message }}</p>
+          <button type="button" class="btn-primary retry-btn" (click)="onRetry()">Try again</button>
+        </section>
+      }
+    }
+
+    @if (company(); as c) {
+      <section class="card pc-card">
+        <h2 class="pc-name">{{ c.name }}</h2>
+        <span class="status-pill pc-status" [class.tone-success]="c.isActive" [class.tone-danger]="!c.isActive">{{ c.isActive ? 'Verified partner' : 'Inactive' }}</span>
+        <dl class="pc-list">
+          <div><dt>Contact</dt><dd>{{ c.contactName }}</dd></div>
+          <div><dt>Phone</dt><dd><a [href]="'tel:' + c.phoneNumber">{{ c.phoneNumber }}</a></dd></div>
+          @if (c.email) { <div><dt>Email</dt><dd>{{ c.email }}</dd></div> }
+          <div><dt>City</dt><dd>{{ c.city }}</dd></div>
+          <div><dt>Service areas</dt><dd>{{ c.serviceAreas.join(', ') }}</dd></div>
+          <div><dt>Partner since</dt><dd>{{ c.createdAt | date: 'd MMM y' }}</dd></div>
+        </dl>
+        <p class="pc-hint">To change these details, contact Tailor App support.</p>
+      </section>
+    }
+  </div>
+</ion-content>
