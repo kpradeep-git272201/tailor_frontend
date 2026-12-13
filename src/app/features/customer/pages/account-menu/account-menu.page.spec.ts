@@ -4,6 +4,7 @@ import { signal } from '@angular/core';
 import { of, throwError } from 'rxjs';
 import { ApiError } from '../../../../core/api/api.models';
 import { NavController } from '@ionic/angular';
+import { TailorProfileService } from '../../../tailor/services/tailor-profile.service';
 import { AccountMenuPage } from './account-menu.page';
 import { AccountService } from '../../services/account.service';
 import { AddressService } from '../../services/address.service';
@@ -20,19 +21,25 @@ describe('AccountMenuPage', () => {
   let navCtrl: Record<'navigateForward' | 'navigateRoot' | 'navigateBack', ReturnType<typeof vi.fn>>;
   let logout: ReturnType<typeof vi.fn>;
   let selectRole: ReturnType<typeof vi.fn>;
+  let registerRole: ReturnType<typeof vi.fn>;
   const testUser = { id: 'usr_1', name: 'Test Customer', mobileNumber: '9999999999', countryCode: '+91', email: 'test@example.com' } as UserProfile;
 
-  async function open(user: UserProfile | null = testUser, roles: string[] = ['customer']) {
+  async function open(user: UserProfile | null = testUser, roles: string[] = ['customer'], tailorProfileComplete = true) {
     TestBed.resetTestingModule();
     navCtrl = { navigateForward: vi.fn(), navigateRoot: vi.fn(), navigateBack: vi.fn() };
     logout = vi.fn();
     selectRole = vi.fn((role: string) => of(role));
+    registerRole = vi.fn((role: string) => {
+      roles.push(role);
+      return of({ roles });
+    });
     const address = makeAddress();
     await TestBed.configureTestingModule({
       imports: [AccountMenuPage],
       providers: [
         { provide: NavController, useValue: navCtrl },
-        { provide: AuthService, useValue: { currentUser: signal(user), hasRole: (r: string) => !!user && roles.includes(r), selectRole } },
+        { provide: AuthService, useValue: { currentUser: signal(user), hasRole: (r: string) => !!user && roles.includes(r), selectRole, registerRole } },
+        { provide: TailorProfileService, useValue: { isComplete: () => of(tailorProfileComplete) } },
         { provide: AccountService, useValue: { logout } },
         { provide: AddressService, useValue: { addresses$: of([address]), selectedAddress$: of(address) } },
         {
@@ -103,8 +110,12 @@ describe('AccountMenuPage', () => {
   it('should switch to the tailor dashboard for accounts that are also tailors', async () => {
     await open();
     expect(rows()).not.toContain('switch-tailor');
+    await open(testUser, ['customer'], false);
     click('[data-menu="register-tailor"]');
-    expect(navCtrl.navigateForward).toHaveBeenCalledWith(['/tailor/register'], undefined);
+    // Registers the TAILOR role on the same account, switches to it and opens the profile setup.
+    expect(registerRole).toHaveBeenCalledWith('tailor');
+    expect(selectRole).toHaveBeenCalledWith('tailor');
+    expect(navCtrl.navigateRoot).toHaveBeenCalledWith('/tailor/register', { replaceUrl: true });
     await open(testUser, ['customer', 'tailor']);
     expect(rows()).not.toContain('register-tailor');
     expect(rows()).toEqual(['profile', 'addresses', 'orders', 'measurements', 'switch-tailor', 'payments', 'notifications', 'help', 'settings', 'privacy']);

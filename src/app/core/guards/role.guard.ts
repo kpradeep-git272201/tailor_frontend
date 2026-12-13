@@ -43,6 +43,15 @@ export const customerAreaGuard: CanActivateFn = (): boolean | UrlTree => {
   return role === 'customer' ? true : inject(Router).createUrlTree([roleHome(auth)]);
 };
 
+/**
+ * Login / OTP: a signed-in user (refresh, app restart, back navigation) goes to where they belong —
+ * their active role's home, or Role selection — instead of the login form.
+ */
+export const guestOnlyGuard: CanActivateFn = (): boolean | UrlTree => {
+  const auth = inject(AuthService);
+  return auth.isAuthenticated() ? inject(Router).createUrlTree([roleHome(auth)]) : true;
+};
+
 /** Role selection: signed-in users only. */
 export const roleSelectGuard: CanActivateFn = (): boolean | UrlTree => {
   const auth = inject(AuthService);

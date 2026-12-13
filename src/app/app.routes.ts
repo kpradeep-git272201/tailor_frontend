@@ -3,7 +3,7 @@ import { Routes } from '@angular/router';
 import { API_CONFIG } from './core/api/api.config';
 import { devResetAvailable } from './core/dev/dev-data-reset.service';
 import { authGuard } from './core/guards/auth.guard';
-import { customerAreaGuard, partnerGuard, roleSelectGuard, staffGuard, tailorGuard } from './core/guards/role.guard';
+import { customerAreaGuard, guestOnlyGuard, partnerGuard, roleSelectGuard, staffGuard, tailorGuard } from './core/guards/role.guard';
 import { tailorProfileCompleteGuard, tailorRegisterGuard } from './features/tailor/guards/tailor-profile.guard';
 
 const staffList = () => import('./features/measurements/pages/staff-management/staff-list/staff-list.page').then((m) => m.StaffListPage);
@@ -18,6 +18,7 @@ export const routes: Routes = [
   },
   {
     path: 'login',
+    canActivate: [guestOnlyGuard],
     loadComponent: () =>
       import('./features/auth/pages/login/login.page').then((m) => m.LoginPage),
   },
@@ -199,7 +200,7 @@ export const routes: Routes = [
     pathMatch: 'full',
   },
   {
-    // Tailor registration: profile setup (signed in; the TAILOR role is granted on completion).
+    // Tailor profile setup: after "Continue as Tailor" (TAILOR role, acting as tailor); resumes a saved draft.
     path: 'tailor/register',
     canActivate: [tailorRegisterGuard],
     loadComponent: () =>

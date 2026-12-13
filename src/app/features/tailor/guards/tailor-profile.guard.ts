@@ -2,7 +2,7 @@ import { inject } from '@angular/core';
 import { CanActivateFn, Router, UrlTree } from '@angular/router';
 import { Observable, catchError, map, of } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
-import { ROLE_SELECT_URL } from '../../../core/guards/role.guard';
+import { roleHome } from '../../../core/guards/role.guard';
 import { TailorProfileService } from '../services/tailor-profile.service';
 
 export const TAILOR_REGISTER_URL = '/tailor/register';
@@ -23,20 +23,19 @@ export const tailorProfileCompleteGuard: CanActivateFn = (): Observable<boolean 
 };
 
 /**
- * Tailor registration (/tailor/register): any signed-in user (the TAILOR role is granted when the
- * profile is completed). Guests → /login; a completed profile → the tailor dashboard (or Role
- * selection when not acting as tailor).
+ * Tailor profile setup (/tailor/register): only after the user chose "Continue as Tailor" (holds
+ * the TAILOR role and acts as tailor). Guests → /login; anyone else → their home / Role selection
+ * (never straight into the setup); a completed profile → the tailor dashboard.
  */
 export const tailorRegisterGuard: CanActivateFn = (): Observable<boolean | UrlTree> | UrlTree => {
   const auth = inject(AuthService);
   const router = inject(Router);
   if (!auth.isAuthenticated()) return router.createUrlTree(['/login']);
+  if (auth.activeRole() !== 'tailor') return router.createUrlTree([roleHome(auth)]);
   return inject(TailorProfileService)
     .getMine()
     .pipe(
-      map((s) =>
-        s.status !== 'COMPLETED' ? true : router.createUrlTree([auth.activeRole() === 'tailor' ? '/tailor/dashboard' : ROLE_SELECT_URL])
-      ),
+      map((s) => (s.status !== 'COMPLETED' ? true : router.createUrlTree(['/tailor/dashboard']))),
       catchError(() => of(true))
     );
 };

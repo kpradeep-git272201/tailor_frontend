@@ -4,7 +4,7 @@ import { signal } from '@angular/core';
 import { ActivatedRouteSnapshot, Router, RouterStateSnapshot, UrlTree, provideRouter } from '@angular/router';
 import { UserRole } from '../auth/auth.models';
 import { AuthService } from '../auth/auth.service';
-import { customerAreaGuard, roleHome, roleSelectGuard, tailorGuard } from './role.guard';
+import { customerAreaGuard, guestOnlyGuard, roleHome, roleSelectGuard, tailorGuard } from './role.guard';
 
 describe('role guards', () => {
   const state = { signedIn: false, role: null as UserRole | null };
@@ -45,6 +45,17 @@ describe('role guards', () => {
     expect(run(customerAreaGuard)).toBe('/tailor/dashboard');
     as(true, null);
     expect(run(customerAreaGuard)).toBe('/select-role');
+  });
+
+  it('should keep signed-in users off the login page (refresh / restart / back)', () => {
+    as(false, null);
+    expect(run(guestOnlyGuard)).toBe(true);
+    as(true, null);
+    expect(run(guestOnlyGuard)).toBe('/select-role');
+    as(true, 'customer');
+    expect(run(guestOnlyGuard)).toBe('/home');
+    as(true, 'tailor');
+    expect(run(guestOnlyGuard)).toBe('/tailor/dashboard');
   });
 
   it('should open Role selection only when signed in', () => {

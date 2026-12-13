@@ -140,7 +140,7 @@ export class AuthService {
     this.saveSession({ ...session, user: { ...session.user, ...user, roles: rolesOf(user) } });
   }
 
-  /** POST /auth/roles — registers the customer role on a new account, then the session holds it. */
+  /** POST /auth/roles — registers a self-service role (customer, tailor) chosen by the user; then the session holds it. */
   public registerRole(role: UserRole): Observable<UserProfile> {
     if (!this.isAuthenticated()) return throwError(() => new ApiError(401, 'UNAUTHORIZED', 'Your session has expired. Please log in again.'));
     return this.api.registerRole(role).pipe(

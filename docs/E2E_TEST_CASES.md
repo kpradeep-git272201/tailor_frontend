@@ -44,7 +44,7 @@ Pass / Fail: ____
 | 2 | Enter `9123456780`, tap **Continue**, OTP `123456` | **Select role** with **Customer** and **Tailor**; Tailor reads "New tailor? Set up your profile and shop…" (no other roles) |
 | 3 | Open `/tailor/dashboard` in the address bar | Sent back to **Select role** (not a tailor yet) |
 
-Full tailor registration: TC-27 – TC-32.
+Full tailor registration and role selection: TC-27 – TC-33.
 
 Pass / Fail: ____
 
@@ -364,8 +364,9 @@ Pass / Fail: ____
 | # | Step | Expected result |
 |---|---|---|
 | 1 | Log in with `9123456781`, choose **Tailor**, name `Ravi Darzi`, **Next** | Step 2 |
-| 2 | Shop name `Ravi Tailors`, tap **Save draft and finish later** | Select role screen |
-| 3 | Log out, log in again with `9123456781`, choose **Tailor** | Registration opens at **Step 2 of 5** with `Ravi Tailors` filled |
+| 2 | Shop name `Ravi Tailors`, tap **Save draft and finish later** | Select role screen; Tailor reads "Finish your tailor profile and shop setup…" |
+| 3 | Log out, log in again with `9123456781` | Registration opens directly at **Step 2 of 5** with `Ravi Tailors` filled (no role selection, no dashboard) |
+| 3a | Refresh the page; then open `/login` | Still step 2; `/login` returns to the registration |
 | 4 | Open `/dev/reset-data` (do not clear) | "Tailor profiles registered on this device" counts 1 for this number's attempts (no duplicates) |
 
 Pass / Fail: ____
@@ -382,9 +383,20 @@ Pass / Fail: ____
 | # | Step | Expected result |
 |---|---|---|
 | 1 | Log in with `8888888888` → Menu | **Register as Tailor** row (no "Switch to Tailor") |
-| 2 | Tap it and complete the 5 steps (as TC-27) | Tailor Dashboard |
+| 2 | Tap it, fill step 1, **Save draft and finish later** | Select role offers Customer and Tailor ("Finish your tailor profile…") |
+| 2a | **Customer** → Menu → **Switch to Tailor** | Registration resumes at the saved step; complete it (as TC-27) → Tailor Dashboard |
 | 3 | Log out, log in with `8888888888` | **Select role** now offers Customer and Tailor |
 | 4 | **Customer** → Menu → **Switch to Tailor** | Tailor Dashboard of the same account, no OTP |
+
+Pass / Fail: ____
+
+### TC-33 New number always reaches Role selection
+| # | Step | Expected result |
+|---|---|---|
+| 1 | Log in with `9123456782`, OTP `123456` | **How would you like to continue?** with exactly Continue as Customer / Continue as Tailor; no profile setup |
+| 2 | Open `/tailor/register`, then `/` | Back on Select role both times |
+| 3 | **Continue as Customer** | Home; Menu shows **Register as Tailor**; `/tailor/register` → Home |
+| 4 | Log out, log in with `9123456782` | Home directly; no tailor profile was created |
 
 Pass / Fail: ____
 
@@ -421,6 +433,6 @@ Pass / Fail: ____
 | F. Customer review | TC-18 – TC-19 | | | |
 | G. Stitching → delivery | TC-20 – TC-23 | | | |
 | H. Multiple articles and rules | TC-24 – TC-26 | | | |
-| I. Tailor registration | TC-27 – TC-32 | | | |
+| I. Tailor registration and role selection | TC-27 – TC-33 | | | |
 
 Tester: ____________ Date: ____________ Build: ____________

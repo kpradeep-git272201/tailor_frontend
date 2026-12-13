@@ -1,7 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { IonContent, NavController } from '@ionic/angular';
-import { combineLatest, map } from 'rxjs';
+import { Observable, catchError, combineLatest, map, of, switchMap } from 'rxjs';
 import { errorMessage } from '../../../../core/api/api.models';
 import { ROLE_HOME } from '../../../../core/guards/role.guard';
 import { AccountService } from '../../services/account.service';
@@ -16,6 +16,8 @@ import { formatAddressInline } from '../../utils/address.utils';
 import { countByCategory } from '../../../orders/utils/order-tracking.utils';
 import { AppIconComponent, AppIconName } from '../../../../shared/components/app-icon/app-icon.component';
 import { ConfirmDialogComponent } from '../../../../shared/components/confirm-dialog/confirm-dialog.component';
+import { TailorProfileService } from '../../../tailor/services/tailor-profile.service';
+import { TAILOR_REGISTER_URL } from '../../../tailor/guards/tailor-profile.guard';
 
 interface MenuRow {
   id: string;
@@ -50,6 +52,7 @@ interface MenuGroup {
 })
 export class AccountMenuPage {
   private readonly auth = inject(AuthService);
+  private readonly tailorProfile = inject(TailorProfileService);
   private readonly account = inject(AccountService);
   private readonly navCtrl = inject(NavController);
   private readonly addressService = inject(AddressService);
@@ -117,8 +120,8 @@ export class AccountMenuPage {
     if (signedIn && this.auth.hasRole('tailor')) {
       account.push({ id: 'switch-tailor', label: 'Switch to Tailor', sub: 'Your tailor dashboard, orders and earnings', icon: 'scissors', route: ROLE_HOME.tailor, switchTo: 'tailor' });
     } else if (signedIn) {
-      // Same account (one per mobile number): the TAILOR role is added when the tailor profile is completed.
-      account.push({ id: 'register-tailor', label: 'Register as Tailor', sub: 'Set up your tailor profile and shop', icon: 'scissors', route: '/tailor/register' });
+      // Same account (one per mobile number): registers the TAILOR role, then the tailor profile setup.
+      account.push({ id: 'register-tailor', label: 'Register as Tailor', sub: 'Set up your tailor profile and shop', icon: 'scissors', route: TAILOR_REGISTER_URL, switchTo: 'tailor' });
     }
     return [
       { title: 'My Account', rows: account },
@@ -181,16 +184,24 @@ export class AccountMenuPage {
     if (this.switching) return;
     this.switching = true;
     this.switchError.set(null);
-    this.auth.selectRole(role).subscribe({
-      next: () => {
-        this.switching = false;
-        this.navCtrl.navigateRoot(ROLE_HOME[role], { replaceUrl: true });
-      },
-      error: (err) => {
-        this.switching = false;
-        this.switchError.set(errorMessage(err));
-      },
-    });
+    // Not a tailor yet → register the role first (POST /auth/roles). Then the dashboard, or the
+    // profile setup while the tailor profile is not complete.
+    const register$: Observable<unknown> = this.auth.hasRole(role) ? of(null) : this.auth.registerRole(role);
+    register$
+      .pipe(
+        switchMap(() => this.auth.selectRole(role)),
+        switchMap(() => this.tailorProfile.isComplete().pipe(catchError(() => of(true))))
+      )
+      .subscribe({
+        next: (complete) => {
+          this.switching = false;
+          this.navCtrl.navigateRoot(complete ? ROLE_HOME[role] : TAILOR_REGISTER_URL, { replaceUrl: true });
+        },
+        error: (err) => {
+          this.switching = false;
+          this.switchError.set(errorMessage(err));
+        },
+      });
   }
 
   public onBack(): void {

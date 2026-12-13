@@ -7,7 +7,7 @@ How a new user becomes a tailor: login with a new number → choose **Tailor** �
 | Area | Before | Now |
 |---|---|---|
 | Login with a new number | Refused: only the test numbers in `auth/login.json` could log in (422) | Any valid Indian mobile (10 digits, 6–9) signs up after OTP. The account starts **without roles**. Development only (`testLogin`) |
-| Role selection | Tailor was greyed out unless the account held the role | Tailor is always offered. Without the role it opens the profile setup. Customer is registered on a new account in one tap (`POST /auth/roles`) |
+| Role selection | Tailor was greyed out unless the account held the role | Customer and Tailor are always offered. Selecting one the account does not hold registers it on the server (`POST /auth/roles`), then: Customer → Home; Tailor → profile setup (or the dashboard when the profile is complete) |
 | Tailor profile / shop records | None. The tailor's public data was the static directory row (`tailors/tailors.json`), the account was `tailor/me.json` (one seed tailor) | `tailor/profiles.json`, `tailor/shops.json`, `tailor/accounts.json` (mock tables), with statuses |
 | Image upload | Only the customer profile photo (`ProfileService.preparePhoto`): cropped to a data URL in the session. Not reused, because it stores Base64 | New `MediaApi` (multipart upload contract). The mock keeps files in IndexedDB and returns `mock-media://<id>`. Records hold `{ id, url }` only |
 | Current location | `AddressService.detectCurrentLocation()` (device position + reverse geocoding) | **Reused** by the address step |
@@ -23,26 +23,30 @@ No package was added. Camera capture uses the HTML `capture` attribute on file i
 Login (mobile) → OTP
   ├─ number unknown           → account created, roles [] → Select role
   │     ├─ Customer           → POST /auth/roles {customer} → Home
-  │     └─ Tailor             → /tailor/register (profile setup)
-  ├─ one role                 → that role's home (tailor: dashboard, guard checks the profile)
-  └─ several roles            → Select role
+  │     └─ Tailor             → POST /auth/roles {tailor} → /tailor/register (profile setup)
+  ├─ one role                 → that role's home
+  │     └─ tailor             → dashboard if COMPLETED, else /tailor/register at the saved step
+  └─ several roles            → Select role (Tailor shows "Finish your tailor profile…" while incomplete)
 
-/tailor/register  (signed in; no TAILOR role needed)
+Never: OTP → /tailor/register without an explicit "Continue as Tailor".
+/login while signed in → back to the user's home (refresh / restart keep the state).
+
+/tailor/register  (signed in, acting as tailor, profile not COMPLETED)
   1 Personal → 2 Shop → 3 Address & location → 4 Photos → 5 Review
   Next       = validate this step + PUT draft (IN_PROGRESS, currentStep)
-  Save draft and finish later = PUT draft → leave
+  Save draft and finish later = PUT draft → Select role
   Submit     = POST submit → COMPLETED, TAILOR role, tailor account, directory row
              → session updated → active role tailor → /tailor/dashboard
 ```
 
-Resume: the next visit to `/tailor/register` (from Select role or the customer menu) loads the draft and opens its saved step.
+Resume: the next login of a tailor with an incomplete profile, or **Continue as Tailor** / **Switch to Tailor**, opens `/tailor/register` with the draft at its saved step.
 
 ## 3. Roles and authentication
 
 - **One identity per mobile number.** The mock server finds the account by number (`resolveAccount`). A new number gets the id `usr_<mobile>` once (`auth/users.json`). Later logins resolve to the same row, and the same applies to staff-invited numbers.
 - **Roles come from the server.** The client never adds a role itself:
   - **CUSTOMER:** `POST /auth/roles {role: customer}`.
-  - **TAILOR:** only from `POST /tailor-profile/me/submit` after full validation. `POST /auth/roles {tailor}` answers 403 "Complete your tailor profile to register as a tailor."
+  - **TAILOR:** `POST /auth/roles {tailor}` when the user chooses **Continue as Tailor** (or **Register as Tailor** in the customer menu). This starts onboarding only: the profile stays NOT_STARTED / IN_PROGRESS, and the tailor portal API stays closed ("No tailor account is linked to this user.") until `POST /tailor-profile/me/submit` passes full validation and creates the tailor account. Staff / partner via `POST /auth/roles` → 403. Idempotent: no duplicate user or role.
   - **Staff / company:** from employers, as before.
 - **Customer + Tailor:** a customer who submits a tailor profile keeps the same user id and gains `tailor`. Select role then offers both. The customer menu's **Register as Tailor** row becomes **Switch to Tailor**.
 - **Own profile only.** The profile endpoints have no id in the path: the server uses the token's user. Uploaded images are owned by the uploader. A profile can only reference images its user uploaded for that purpose, or images already on the record. Any other id → 422.
@@ -50,7 +54,8 @@ Resume: the next visit to `/tailor/register` (from Select role or the customer m
 
 | Guard | Route(s) | Rule |
 |---|---|---|
-| `tailorRegisterGuard` | `/tailor/register` | Guests → `/login`. A completed profile → `/tailor/dashboard`, or `/select-role` when not acting as tailor |
+| `tailorRegisterGuard` | `/tailor/register` | Guests → `/login`. Not acting as tailor → the user's home (`/select-role` with no role chosen, `/home` for a customer). A completed profile → `/tailor/dashboard` |
+| `guestOnlyGuard` (new) | `/login` | Signed in → the user's home (role selection when no role is active) |
 | `tailorGuard` (existing) + `tailorProfileCompleteGuard` (new) | all `/tailor/*` pages incl. staff | Must act as tailor. A profile that is not COMPLETED → `/tailor/register` (never the dashboard). If the profile cannot be loaded, the page opens and shows its own error |
 | `tailorGuard` | `/tailor/profile` (edit) | Acting as tailor |
 
@@ -210,7 +215,7 @@ Pages never read JSON directly. They call `TailorProfileService` and `AuthServic
 | Method + path | Body → response | Rules |
 |---|---|---|
 | `POST /auth/otp`, `POST /auth/otp/verify` | existing | Verify must create the user for an unknown number (no roles) and return it. Keep one user per number |
-| `POST /auth/roles` | `{ role }` → `UserProfile` | Self-service `customer` only. `tailor` → 403. Idempotent |
+| `POST /auth/roles` | `{ role }` → `UserProfile` | Self-service `customer` and `tailor` (tailor = onboarding only, no portal access until submit). Other roles → 403. Idempotent |
 | `GET /tailor-profile/me` | → `{ status, profile, shop }` | Token user only |
 | `PUT /tailor-profile/me/draft` | `{ input, currentStep }` → state | 409 when COMPLETED. 422 field errors for filled fields |
 | `POST /tailor-profile/me/submit` | `TailorProfileInput` → state + `user` | One transaction: validate all fields, then save the profile and shop, create the tailor account, add the TAILOR role and publish the public tailor. 409 if already completed |
@@ -228,7 +233,7 @@ Backend work also needed:
 
 ## 13. Tests and results (13 Dec 2026)
 
-- **Unit / integration (`ng test`): 582 / 582 passed (67 files).** New or extended:
+- **Unit / integration (`ng test`): 585 / 585 passed (67 files).** New or extended:
   - `tailor-registration.spec.ts`, end to end on the mock servers:
     - fresh number → sign-up → submit → tailor app;
     - draft resume without duplicates;
@@ -242,7 +247,7 @@ Backend work also needed:
   - `tailor-profile-setup.page.spec.ts` (step validation, drafts, resume, upload errors, location refusal, edit mode);
   - `role-select.page.spec.ts`, `account-menu.page.spec.ts`, `auth.service.spec.ts` (sign-up).
 - **Lint:** all files pass. **Types:** the app build and `tsc -p tsconfig.spec.json` report no errors. **Mock data validator:** OK for both the app data and the test fixtures.
-- **Browser e2e (headless Chrome via CDP, 390 × 844, development build, real PNG files): 41 / 41 checks passed.** No console errors and no off-site requests (the geocoder is answered locally).
+- **Browser e2e (headless Chrome via CDP, 390 × 844, development build, real PNG files): 57 / 57 checks passed.** No console errors and no off-site requests (the geocoder is answered locally).
   - **S1 fresh number:**
     - no roles → Select role; the dashboard is guarded;
     - setup at step 1 with the read-only number; required, email and description validation;
@@ -253,19 +258,22 @@ Backend work also needed:
     - the dashboard shows the name, shop, photo, logo and Edit;
     - the customer list shows the new tailor with photo, shop, logo, New rating, location and experience, and no private data;
     - View shop shows the description, hours and 2 photos; existing tailors are unchanged.
-  - **S2:** a draft is saved, the user exits and logs in again → resumed at step 2 with the data; 1 profile, 1 user.
+  - **S1 role selection:** no setup before "Continue as Tailor"; app restart → Select role; exactly Customer / Tailor offered; Continue as Tailor → TAILOR role, profile not completed, dashboard → setup.
+  - **S0 new customer:** Continue as Customer → Home, no tailor profile, `/tailor/register` → Home; existing customer → Home directly; shopping pages open.
+  - **S2:** back from the setup → Select role ("Finish your tailor profile"); re-login → setup resumed at step 2 directly with the data; refresh keeps the step; `/login` while signed in → setup; 1 profile, 1 user, no tailor account yet.
   - **S3:** Rajesh → dashboard directly; `/tailor/register` redirects to the dashboard.
   - **S4:**
     - Priya: Register as Tailor from the menu → completes setup;
     - she keeps the same user id with roles customer + tailor;
     - Customer → Home; Switch to Tailor → dashboard;
-    - an incomplete tailor profile → setup.
+    - customer + incomplete tailor: both roles offered, Switch to Tailor resumes at step 2;
+    - an incomplete tailor profile → setup; duplicates 1 profile / 1 tailor account / 1 user.
   - **S5:**
     - a single-role tailor logs straight into the dashboard;
     - Edit profile: shop name changed, profile picture and logo replaced, one photo removed, one added;
     - the same profile, shop, account and directory row are updated (no duplicates); the menu shows the new name.
   - **Existing pages:** pricing and availability open for the new tailor.
-  - **Responsive:** `/tailor/register`, `/tailor/profile`, `/tailor/dashboard` fit a 320 px screen.
+  - **Responsive:** `/tailor/register`, `/tailor/profile`, `/tailor/dashboard`, `/select-role` fit a 320 px screen.
 - **Manual cases:** `docs/E2E_TEST_CASES.md` TC-02 (updated) and TC-27 – TC-32.
 
 **Limits of the mock:**

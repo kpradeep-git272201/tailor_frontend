@@ -4,7 +4,7 @@ import { ActivatedRoute } from '@angular/router';
 import { IonContent, IonRouterOutlet, NavController } from '@ionic/angular';
 import { ApiError, ApiFieldError, errorMessage } from '../../../../core/api/api.models';
 import { AuthService } from '../../../../core/auth/auth.service';
-import { roleHome } from '../../../../core/guards/role.guard';
+import { ROLE_SELECT_URL } from '../../../../core/guards/role.guard';
 import { MediaPurpose } from '../../../../core/media/media.models';
 import { MediaUrlPipe } from '../../../../core/media/media-url.pipe';
 import { AddressService } from '../../../customer/services/address.service';
@@ -167,14 +167,17 @@ export class TailorProfileSetupPage {
     this.saveDraft(this.steps[next].id, () => this.stepIndex.set(next));
   }
 
-  /** Saves the draft and leaves; the next visit resumes at this step. */
+  /**
+   * Saves the draft and leaves to Role selection (switch to customer, or log out); the next login
+   * as tailor resumes at this step. Not the tailor home: it would lead straight back here.
+   */
   public onSaveAndExit(): void {
-    this.saveDraft(this.step(), () => this.navCtrl.navigateRoot(roleHome(this.auth), { replaceUrl: true }));
+    this.saveDraft(this.step(), () => this.navCtrl.navigateRoot(ROLE_SELECT_URL, { replaceUrl: true }));
   }
 
   public onBack(): void {
     if (this.outlet?.canGoBack()) this.navCtrl.back();
-    else this.navCtrl.navigateBack(this.editMode ? '/tailor/menu' : roleHome(this.auth));
+    else this.navCtrl.navigateBack(this.editMode ? '/tailor/menu' : ROLE_SELECT_URL);
   }
 
   /** Review → Submit (registration) or Save changes (edit). */

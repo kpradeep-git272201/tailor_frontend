@@ -43,14 +43,19 @@ describe('tailor profile guards', () => {
     expect(await run(tailorProfileCompleteGuard)).toBe(true);
   });
 
-  it('should open the registration for signed-in users without a completed profile only', async () => {
+  it('should open the setup only after "Continue as Tailor", and only while the profile is incomplete', async () => {
     setup({ signedIn: false });
     expect(await run(tailorRegisterGuard)).toBe('/login');
-    setup({ status: 'IN_PROGRESS' });
-    expect(await run(tailorRegisterGuard)).toBe(true);
+    // No role chosen yet (new account) → Role selection, never straight into the setup.
+    setup({ status: 'NOT_STARTED', active: null });
+    expect(await run(tailorRegisterGuard)).toBe('/select-role');
+    setup({ status: 'NOT_STARTED', active: 'customer' });
+    expect(await run(tailorRegisterGuard)).toBe('/home');
+    for (const status of ['NOT_STARTED', 'IN_PROGRESS'] as const) {
+      setup({ status, active: 'tailor' });
+      expect(await run(tailorRegisterGuard)).toBe(true);
+    }
     setup({ status: 'COMPLETED', active: 'tailor' });
     expect(await run(tailorRegisterGuard)).toBe('/tailor/dashboard');
-    setup({ status: 'COMPLETED', active: 'customer' });
-    expect(await run(tailorRegisterGuard)).toBe('/select-role');
   });
 });

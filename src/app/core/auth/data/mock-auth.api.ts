@@ -103,22 +103,23 @@ export class MockAuthApi implements AuthApi {
   }
 
   /**
-   * POST /auth/roles — registers a self-service role on the signed-in account. Only CUSTOMER:
-   * TAILOR is granted when the tailor profile is completed (tailor-profile submit); staff and
-   * measurement company roles only come from an employer / the platform.
+   * POST /auth/roles — registers a self-service role on the signed-in account: CUSTOMER or TAILOR
+   * (the user chose it on Role selection). TAILOR starts the tailor onboarding only: the profile
+   * stays incomplete and the tailor portal stays closed (no tailor account) until the tailor
+   * profile is submitted. Staff and measurement company roles only come from an employer / the platform.
    */
   public registerRole(role: UserRole): Observable<UserProfile> {
     const session = readSession();
     if (!session) return throwError(() => new ApiError(401, 'UNAUTHORIZED', 'Your session has expired. Please log in again.'));
     return this.mock.sendData(() =>
       this.mock.with(this.directoryTables(), ({ tables }) => {
-        if (role !== 'customer') return this.mock.error(403, role === 'tailor' ? 'Complete your tailor profile to register as a tailor.' : ROLE_MISSING_MESSAGE[role]);
+        if (role !== 'customer' && role !== 'tailor') return this.mock.error(403, ROLE_MISSING_MESSAGE[role]);
         const current = resolveAccount(tables, session.user.countryCode, session.user.mobileNumber);
         if (!current) return this.mock.error(401);
         if (current.roles?.includes(role)) return this.mock.ok(current);
         const granted = grantRole(tables, session.user.countryCode, session.user.mobileNumber, role)!;
         this.mock.upsert<UserProfile>(USERS_TABLE_PATH, granted.record);
-        return this.mock.ok<UserProfile>(granted.user, 'You are registered as a customer.');
+        return this.mock.ok<UserProfile>(granted.user, role === 'tailor' ? 'Registered as tailor. Complete your profile to start receiving orders.' : 'You are registered as a customer.');
       })
     );
   }

@@ -92,8 +92,15 @@ describe('Tailor registration (mock backend)', () => {
     expect(auth.isNewAccount()).toBe(true);
     expect(auth.currentUser()?.id).toBe(`usr_${FRESH}`);
     expect((await firstValueFrom(profiles.getMine())).status).toBe('NOT_STARTED');
-    // Not a tailor before the profile is complete: no self-granted role, no tailor app.
-    expect((await fail(firstValueFrom(TestBed.inject(MockAuthApi).registerRole('tailor')))).status).toBe(403);
+    // "Continue as Tailor": the TAILOR role is registered, but the profile stays incomplete and the
+    // tailor portal stays closed (no tailor account) until the profile is submitted.
+    const registered = await firstValueFrom(auth.registerRole('tailor'));
+    expect(registered.roles).toEqual(['tailor']);
+    await firstValueFrom(auth.selectRole('tailor'));
+    expect((await firstValueFrom(profiles.getMine())).status).toBe('NOT_STARTED');
+    expect((await fail(firstValueFrom(TestBed.inject(MockTailorApi).getAccount()))).message).toBe('No tailor account is linked to this user.');
+    // Staff / measurement company roles are never self-service.
+    expect((await fail(firstValueFrom(TestBed.inject(MockAuthApi).registerRole('staff')))).status).toBe(403);
 
     const input = await fullInput();
     const result = await firstValueFrom(profiles.submit(input));
@@ -122,14 +129,19 @@ describe('Tailor registration (mock backend)', () => {
 
   it('Scenario 2: a draft is kept and resumed after logging in again, without a second profile', async () => {
     await login(FRESH);
+    await firstValueFrom(auth.registerRole('tailor'));
     const draft = await firstValueFrom(profiles.saveDraft({ input: { ...emptyProfileInput(), fullName: 'Meena Devi', shopName: 'Meena' }, currentStep: 'address' }));
     expect(draft.status).toBe('IN_PROGRESS');
-    expect(auth.roles()).toEqual([]);
+    expect(auth.roles()).toEqual(['tailor']);
 
     auth.logout();
     setup();
     await login(FRESH);
     expect(auth.currentUser()?.id).toBe(`usr_${FRESH}`); // same account
+    expect(auth.roles()).toEqual(['tailor']); // single role → the OTP page opens the tailor app → setup guard
+    // Registering again changes nothing (idempotent, no duplicate user).
+    await firstValueFrom(auth.registerRole('tailor'));
+    expect(Object.keys(JSON.parse(localStorage.getItem(MockDb.STORAGE_KEY)!)['api/auth/users.json'])).toEqual([`usr_${FRESH}`]);
     const resumed = await firstValueFrom(profiles.getMine());
     expect(resumed.status).toBe('IN_PROGRESS');
     expect(resumed.profile?.currentStep).toBe('address');
@@ -238,6 +250,9 @@ describe('Tailor registration (mock backend)', () => {
     expect(auth.roles()).toEqual(['customer']);
     await firstValueFrom(auth.selectRole('customer'));
     expect(auth.activeRole()).toBe('customer');
+    // Choosing Customer creates no tailor profile.
+    expect((await firstValueFrom(profiles.getMine())).status).toBe('NOT_STARTED');
+    expect(JSON.parse(localStorage.getItem(MockDb.STORAGE_KEY)!)['api/tailor/profiles.json']).toBeUndefined();
   });
 
   it('should be cleared by the dev reset, keeping the seed tailor', async () => {

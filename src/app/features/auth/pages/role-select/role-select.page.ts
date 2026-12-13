@@ -1,5 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { Observable, switchMap } from 'rxjs';
+import { Observable, catchError, map, of, switchMap } from 'rxjs';
 import { IonContent, NavController } from '@ionic/angular';
 import { errorMessage } from '../../../../core/api/api.models';
 import { ROLE_HOME } from '../../../../core/guards/role.guard';
@@ -9,6 +9,7 @@ import { AuthService } from '../../../../core/auth/auth.service';
 import { PendingBagActionService } from '../../../shopping-bag/services/pending-bag-action.service';
 import { AppIconComponent, AppIconName } from '../../../../shared/components/app-icon/app-icon.component';
 import { TAILOR_REGISTER_URL } from '../../../tailor/guards/tailor-profile.guard';
+import { TailorProfileService } from '../../../tailor/services/tailor-profile.service';
 
 interface RoleOption {
   role: UserRole;
@@ -24,10 +25,13 @@ const SELF_SERVICE: readonly UserRole[] = ['customer', 'tailor'];
 
 /**
  * Role selection — /select-role (after OTP login, or to switch roles).
- * Customer → Home; Tailor → Tailor dashboard. An account without the role registers it:
- * Customer is added at once (POST /auth/roles); Tailor opens the tailor profile setup — the
- * TAILOR role is granted when that profile is completed. One account per mobile number:
- * a customer who registers as tailor keeps the same account and can switch between both.
+ * Every new account lands here after OTP. Selecting a role the account does not hold registers
+ * it on the server first (POST /auth/roles), then activates it:
+ * - Customer → Home (no tailor profile is created);
+ * - Tailor → the tailor profile setup while the profile is not complete (resumes the saved step),
+ *   else the Tailor dashboard. Registering as tailor does not complete the profile; the tailor
+ *   portal opens only after the profile is submitted.
+ * One account per mobile number: a customer who registers as tailor keeps the same account.
  */
 @Component({
   selector: 'app-role-select',
@@ -41,11 +45,23 @@ export class RoleSelectPage {
   private readonly account = inject(AccountService);
   private readonly navCtrl = inject(NavController);
   private readonly pendingBag = inject(PendingBagActionService);
+  private readonly tailorProfile = inject(TailorProfileService);
 
   public readonly user = this.auth.currentUser;
   public readonly firstName = computed(() => this.user()?.name.split(' ')[0] ?? '');
   public readonly busyRole = signal<UserRole | null>(null);
   public readonly error = signal<string | null>(null);
+  /** The account is a tailor whose profile setup is not finished. */
+  public readonly tailorSetupPending = signal(false);
+
+  constructor() {
+    if (this.auth.hasRole('tailor')) {
+      this.tailorProfile
+        .isComplete()
+        .pipe(catchError(() => of(true)))
+        .subscribe((done) => this.tailorSetupPending.set(!done));
+    }
+  }
 
   public readonly options: RoleOption[] = [
     {
@@ -76,6 +92,7 @@ export class RoleSelectPage {
   );
 
   public descriptionOf(o: RoleOption): string {
+    if (o.role === 'tailor' && this.tailorSetupPending()) return 'Finish your tailor profile and shop setup to start receiving orders.';
     if (this.auth.hasRole(o.role)) return o.description;
     return o.registerText ?? ROLE_MISSING_MESSAGE[o.role];
   }
@@ -97,28 +114,38 @@ export class RoleSelectPage {
   public onSelect(role: UserRole): void {
     if (this.busyRole() || !this.isAvailable(role)) return;
     this.error.set(null);
-    if (role === 'tailor' && !this.auth.hasRole('tailor')) {
-      // Not a tailor yet: the profile setup (resumes a saved draft). The role is granted on completion.
-      this.pendingBag.clear();
-      this.navCtrl.navigateForward(TAILOR_REGISTER_URL);
-      return;
-    }
     this.busyRole.set(role);
-    const register$: Observable<unknown> | null = this.auth.hasRole(role) ? null : this.auth.registerRole(role);
-    (register$ ? register$.pipe(switchMap(() => this.auth.selectRole(role))) : this.auth.selectRole(role)).subscribe({
-      next: (active) => {
-        this.busyRole.set(null);
-        // A guest's Add to Bag continues as customer; choosing Tailor drops it.
-        let next: string | null = null;
-        if (active === 'customer') next = this.pendingBag.resume();
-        else this.pendingBag.clear();
-        this.navCtrl.navigateRoot(next ?? ROLE_HOME[active], { replaceUrl: true });
-      },
-      error: (err) => {
-        this.busyRole.set(null);
-        this.error.set(errorMessage(err));
-      },
-    });
+    const register$: Observable<unknown> = this.auth.hasRole(role) ? of(null) : this.auth.registerRole(role);
+    register$
+      .pipe(
+        switchMap(() => this.auth.selectRole(role)),
+        switchMap((active) => this.destination(active))
+      )
+      .subscribe({
+        next: (url) => {
+          this.busyRole.set(null);
+          this.navCtrl.navigateRoot(url, { replaceUrl: true });
+        },
+        error: (err) => {
+          this.busyRole.set(null);
+          this.error.set(errorMessage(err));
+        },
+      });
+  }
+
+  /**
+   * Where the chosen role continues. Customer: a guest's pending Add to Bag (once), else Home.
+   * Tailor: the dashboard only with a completed profile, else the setup at its saved step.
+   * Other roles drop a pending bag action.
+   */
+  private destination(active: UserRole): Observable<string> {
+    if (active === 'customer') return of(this.pendingBag.resume() ?? ROLE_HOME.customer);
+    this.pendingBag.clear();
+    if (active !== 'tailor') return of(ROLE_HOME[active]);
+    return this.tailorProfile.isComplete().pipe(
+      map((done) => (done ? ROLE_HOME.tailor : TAILOR_REGISTER_URL)),
+      catchError(() => of(ROLE_HOME.tailor)) // the dashboard guard decides again
+    );
   }
 
   public onUseAnotherNumber(): void {

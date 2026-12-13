@@ -9,6 +9,7 @@ import { UserRole } from '../../../../core/auth/auth.models';
 import { AccountService } from '../../../customer/services/account.service';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { PendingBagActionService } from '../../../shopping-bag/services/pending-bag-action.service';
+import { TailorProfileService } from '../../../tailor/services/tailor-profile.service';
 
 describe('RoleSelectPage', () => {
   let fixture: ComponentFixture<RoleSelectPage>;
@@ -18,7 +19,7 @@ describe('RoleSelectPage', () => {
   let logout: ReturnType<typeof vi.fn>;
   let pendingBag: { resume: ReturnType<typeof vi.fn>; clear: ReturnType<typeof vi.fn> };
 
-  async function open(roles: UserRole[], active: UserRole | null = null) {
+  async function open(roles: UserRole[], active: UserRole | null = null, tailorProfileComplete = true) {
     TestBed.resetTestingModule();
     navCtrl = { navigateRoot: vi.fn(), navigateForward: vi.fn() };
     selectRole = vi.fn((role: UserRole) => of(role));
@@ -44,6 +45,7 @@ describe('RoleSelectPage', () => {
         },
         { provide: AccountService, useValue: { logout } },
         { provide: PendingBagActionService, useValue: pendingBag },
+        { provide: TailorProfileService, useValue: { isComplete: vi.fn(() => of(tailorProfileComplete)) } },
       ],
     }).compileComponents();
     fixture = TestBed.createComponent(RoleSelectPage);
@@ -85,15 +87,32 @@ describe('RoleSelectPage', () => {
     expect(navCtrl.navigateRoot).toHaveBeenLastCalledWith('/tailor/dashboard', { replaceUrl: true });
   });
 
-  it('should send a customer who is not a tailor yet to the tailor profile setup (no role switch)', async () => {
-    await open(['customer']);
-    expect(card('tailor').classList.contains('unavailable')).toBe(false);
+  it('should show both options to a new account (no roles yet)', async () => {
+    await open([]);
+    expect(el().querySelectorAll('.role-card').length).toBe(2);
+    expect(card('customer').textContent).toContain('Continue as Customer');
+    expect(card('tailor').textContent).toContain('Continue as Tailor');
+    expect(card('tailor').textContent).toContain('New tailor? Set up your profile and shop');
+    expect(navCtrl.navigateRoot).not.toHaveBeenCalled();
+    expect(navCtrl.navigateForward).not.toHaveBeenCalled();
+  });
+
+  it('should register the tailor role on "Continue as Tailor", then open the profile setup', async () => {
+    await open([], null, false);
     expect(card('tailor').classList.contains('register')).toBe(true);
-    expect(card('tailor').textContent).toContain('Set up your profile and shop');
     click(card('tailor'));
-    expect(selectRole).not.toHaveBeenCalled();
+    expect(registerRole).toHaveBeenCalledWith('tailor');
+    expect(selectRole).toHaveBeenCalledWith('tailor');
+    expect(navCtrl.navigateRoot).toHaveBeenLastCalledWith('/tailor/register', { replaceUrl: true });
+  });
+
+  it('should resume the setup of a tailor whose profile is incomplete, and say so', async () => {
+    await open(['customer', 'tailor'], null, false);
+    fixture.detectChanges();
+    expect(card('tailor').textContent).toContain('Finish your tailor profile');
+    click(card('tailor'));
     expect(registerRole).not.toHaveBeenCalled();
-    expect(navCtrl.navigateForward).toHaveBeenCalledWith('/tailor/register');
+    expect(navCtrl.navigateRoot).toHaveBeenLastCalledWith('/tailor/register', { replaceUrl: true });
   });
 
   it('should register the customer role on a new account, then continue as customer', async () => {
