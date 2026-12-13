@@ -1,0 +1,17 @@
+{
+  "success": true,
+  "status": 200,
+  "message": null,
+  "data": [],
+  "pagination": {
+    "page": 1,
+    "pageSize": 20,
+    "totalItems": 0,
+    "totalPages": 1,
+    "hasNext": false
+  },
+  "meta": {
+    "requestId": "req_fixture_tailor_accounts",
+    "timestamp": "2026-12-05T08:00:00Z"
+  }
+}

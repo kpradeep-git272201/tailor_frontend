@@ -1,0 +1,87 @@
+@use '../../../../shared/styles/page';
+@use '../../../../shared/styles/tailor';
+
+.rd-dev {
+  margin: 0 16px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--app-color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.rd-card {
+  margin: 0 16px 14px;
+  padding: 16px;
+
+  h2 {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    margin: 0 0 6px;
+    font-family: var(--font-heading);
+    font-size: 17px;
+    color: var(--app-color-primary);
+  }
+}
+
+.rd-total {
+  font-family: var(--font-body);
+  font-size: 13px;
+  color: var(--app-color-teal);
+}
+
+.rd-note {
+  margin: 0 0 10px;
+  font-size: 12.5px;
+  color: var(--app-color-text-muted);
+}
+
+.rd-done {
+  border: 1px solid var(--app-color-teal);
+}
+
+.rd-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+
+  td {
+    padding: 7px 0;
+    border-bottom: 1px solid var(--app-color-border-subtle);
+    color: var(--app-color-text-body);
+    vertical-align: top;
+  }
+
+  small {
+    color: var(--app-color-text-muted);
+    word-break: break-all;
+  }
+
+  .num {
+    padding-left: 12px;
+    font-weight: 700;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  tr.empty td {
+    color: var(--app-color-text-muted);
+  }
+}
+
+.rd-start {
+  width: 100%;
+  margin-top: 14px;
+}
+
+.rd-actions {
+  display: flex;
+  gap: 10px;
+  margin: 0 16px 32px;
+
+  button {
+    flex: 1;
+  }
+}

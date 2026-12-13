@@ -52,6 +52,8 @@ export interface UserProfile {
   /** MEASUREMENT_STAFF only: the employer that invited the user (resolved by the server). */
   employment?: StaffEmployment | null;
   isProfileComplete: boolean;
+  /** Mock only: an account created or changed on this device (new number, self-registered role); the dev reset removes it. */
+  selfRegistered?: boolean;
   createdAt: string;
 }
 

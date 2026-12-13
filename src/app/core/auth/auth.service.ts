@@ -130,6 +130,32 @@ export class AuthService {
     this.saveSession({ ...session, user: { ...user, roles: session.user.roles } });
   }
 
+  /**
+   * Stores the user as the server returned it after a registration (roles included):
+   * registering as customer, or completing the tailor profile.
+   */
+  public applyServerUser(user: UserProfile): void {
+    const session = this.getStoredSession();
+    if (!session || session.user.id !== user.id) throw new Error('No signed-in user to update.');
+    this.saveSession({ ...session, user: { ...session.user, ...user, roles: rolesOf(user) } });
+  }
+
+  /** POST /auth/roles — registers the customer role on a new account, then the session holds it. */
+  public registerRole(role: UserRole): Observable<UserProfile> {
+    if (!this.isAuthenticated()) return throwError(() => new ApiError(401, 'UNAUTHORIZED', 'Your session has expired. Please log in again.'));
+    return this.api.registerRole(role).pipe(
+      map((user) => {
+        this.applyServerUser(user);
+        return user;
+      })
+    );
+  }
+
+  /** A signed-in account that has not registered any role yet (sign-up with a new number). */
+  public isNewAccount(): boolean {
+    return this.isAuthenticated() && this.roles().length === 0;
+  }
+
   /** Clear current user session and state. */
   public logout(): void {
     try {
@@ -181,9 +207,10 @@ export class AuthService {
   }
 }
 
+/** Sessions saved before roles existed (no `roles`) are customer sessions; an empty list is a new account that has not registered a role yet. */
 function rolesOf(user: UserProfile): UserRole[] {
-  const roles = (user.roles ?? []).filter((r): r is UserRole => USER_ROLES.includes(r));
-  return roles.length ? [...new Set(roles)] : ['customer'];
+  if (user.roles === undefined) return ['customer'];
+  return [...new Set(user.roles.filter((r): r is UserRole => USER_ROLES.includes(r)))];
 }
 
 /** Pages show `error.message`: keep the API's message (e.g. "Invalid OTP…"). */

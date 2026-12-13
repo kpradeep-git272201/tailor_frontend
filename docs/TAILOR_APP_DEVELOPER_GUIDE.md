@@ -185,7 +185,8 @@ The login page has a "use test number" shortcut, and the mock OTP response inclu
 | `ng`/`npm` refuses to run, or "Unsupported engine" | Node version outside the supported range | Install Node 22.22+ or 24.15+ |
 | On Windows, Vitest says "failed to find the runner" | The terminal's current folder uses a lowercase drive letter (`d:\…`) | Run tests from a path with an uppercase drive letter (`D:\Project\tailor_forntend`) |
 | Pages show empty or error states in mock mode | A mock scenario is set in `localStorage` | Remove `tailor_app_mock_api_scenario` from `localStorage` |
-| Old data appears after changing seed JSON | Mock writes in `localStorage` (`tailor_app_mock_db`, `tailor_app_orders`, …) are laid over the seed files | Clear the site's `localStorage` (DevTools → Application) |
+| Old data appears after changing seed JSON | Mock writes in `localStorage` (`tailor_app_mock_db`, `tailor_app_orders`, …) are laid over the seed files | Open `/dev/reset-data` (development only) to clear the test data and keep master data; see `docs/FRESH_TESTING_DATA_CLEANUP_REPORT.md` |
+| A registered tailor's photos are broken in another browser | Mock uploads are kept in the browser's IndexedDB (`tailor_app_media`), not on a server | Expected with mock data; register again in that browser. See `docs/TAILOR_REGISTRATION_AND_PROFILE_WORKFLOW.md` |
 | `ionic` command not found | The Ionic CLI is not a project dependency | Use the `npm` scripts, or install the Ionic CLI globally |
 
 ---

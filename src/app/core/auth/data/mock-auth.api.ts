@@ -13,10 +13,11 @@ import {
   OtpRequestPayload,
   OtpVerifyPayload,
   ROLE_MISSING_MESSAGE,
+  UserProfile,
   UserRole,
 } from '../auth.models';
 import type { AuthApi } from './auth.api';
-import { DirectoryTables, MockUserDirectory, isWithdrawn, resolveAccount } from './mock-user-directory';
+import { DirectoryTables, MockUserDirectory, USERS_TABLE_PATH, grantRole, isWithdrawn, resolveAccount, userIdForMobile } from './mock-user-directory';
 import { API_CONFIG } from '../../api/api.config';
 
 /** Where AuthService keeps the session; the mock server reads it as "the token's user". */
@@ -63,8 +64,9 @@ export class MockAuthApi implements AuthApi {
         if (isWithdrawn(tables, payload.countryCode, payload.mobileNumber)) {
           return this.mock.error(403, 'Your staff account is deactivated. Please contact your employer.');
         }
-        if (!resolveAccount(tables, payload.countryCode, payload.mobileNumber)) {
-          return this.mock.invalid([{ field: 'mobileNumber', message: notRegistered(config) }]);
+        // A number without an account may sign up (the account is created when the OTP is verified).
+        if (!resolveAccount(tables, payload.countryCode, payload.mobileNumber) && !MOBILE.test(payload.mobileNumber)) {
+          return this.mock.invalid([{ field: 'mobileNumber', message: 'Enter a valid 10-digit mobile number starting with 6–9.' }]);
         }
         return this.mock.ok<OtpChallengeDto>(
           { cooldownSeconds: config.otpResendCooldownSeconds, expiresInSeconds: config.otpExpiresInSeconds, devHintOtp: config.testOtp },
@@ -78,11 +80,15 @@ export class MockAuthApi implements AuthApi {
     if (!this.testLogin) return this.mock.sendData(() => this.mock.error(403, TEST_LOGIN_DISABLED));
     return this.mock.sendData(() =>
       this.mock.with(this.directoryTables(), ({ config, tables }) => {
-        const user = resolveAccount(tables, payload.countryCode, payload.mobileNumber);
-        if (!user) return this.mock.invalid([{ field: 'mobileNumber', message: notRegistered(config) }]);
         if (payload.otp !== config.testOtp) {
           return this.mock.invalid([{ field: 'otp', message: `Invalid OTP. Please enter the test OTP: ${config.testOtp}` }]);
         }
+        if (isWithdrawn(tables, payload.countryCode, payload.mobileNumber)) {
+          return this.mock.error(403, 'Your staff account is deactivated. Please contact your employer.');
+        }
+        // One account per mobile number: an existing one, else a new account without roles (sign-up).
+        const user = resolveAccount(tables, payload.countryCode, payload.mobileNumber) ?? this.signUp(tables, payload.countryCode, payload.mobileNumber);
+        if (!user) return this.mock.invalid([{ field: 'mobileNumber', message: 'Enter a valid 10-digit mobile number starting with 6–9.' }]);
         return this.mock.ok<AuthTokensDto>(
           {
             accessToken: `mock.${user.id}.${newUuid()}`,
@@ -94,6 +100,35 @@ export class MockAuthApi implements AuthApi {
         );
       })
     );
+  }
+
+  /**
+   * POST /auth/roles — registers a self-service role on the signed-in account. Only CUSTOMER:
+   * TAILOR is granted when the tailor profile is completed (tailor-profile submit); staff and
+   * measurement company roles only come from an employer / the platform.
+   */
+  public registerRole(role: UserRole): Observable<UserProfile> {
+    const session = readSession();
+    if (!session) return throwError(() => new ApiError(401, 'UNAUTHORIZED', 'Your session has expired. Please log in again.'));
+    return this.mock.sendData(() =>
+      this.mock.with(this.directoryTables(), ({ tables }) => {
+        if (role !== 'customer') return this.mock.error(403, role === 'tailor' ? 'Complete your tailor profile to register as a tailor.' : ROLE_MISSING_MESSAGE[role]);
+        const current = resolveAccount(tables, session.user.countryCode, session.user.mobileNumber);
+        if (!current) return this.mock.error(401);
+        if (current.roles?.includes(role)) return this.mock.ok(current);
+        const granted = grantRole(tables, session.user.countryCode, session.user.mobileNumber, role)!;
+        this.mock.upsert<UserProfile>(USERS_TABLE_PATH, granted.record);
+        return this.mock.ok<UserProfile>(granted.user, 'You are registered as a customer.');
+      })
+    );
+  }
+
+  /** Creates the account of a new number (no roles yet; the user registers one next). */
+  private signUp(tables: DirectoryTables, countryCode: string, mobileNumber: string): UserProfile | null {
+    if (!MOBILE.test(mobileNumber)) return null;
+    const id = userIdForMobile(tables, countryCode, mobileNumber).replace(/^usr_staff_/, 'usr_');
+    const user: UserProfile = { id, mobileNumber, countryCode, name: '', email: '', photoUrl: null, roles: [], isProfileComplete: false, createdAt: new Date().toISOString(), selfRegistered: true };
+    return this.mock.upsert<UserProfile>(USERS_TABLE_PATH, user);
   }
 
   public setActiveRole(role: UserRole): Observable<ActiveRoleDto> {
@@ -112,9 +147,8 @@ export class MockAuthApi implements AuthApi {
   }
 }
 
-function notRegistered(config: AuthMockData): string {
-  return `Only the test mobile numbers ${config.accounts.map((a) => a.mobileNumber).join(', ')} (and staff invited by a tailor or a measurement company) can log in during this mock trial.`;
-}
+/** A valid Indian mobile number (10 digits, starting with 6–9). */
+const MOBILE = /^[6-9]\d{9}$/;
 
 function readSession(): AuthSession | null {
   try {

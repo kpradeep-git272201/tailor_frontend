@@ -46,6 +46,7 @@ import {
 import { NOTE_MAX, openVisit, versionsOf, visitErrors, withVisit } from '../../measurements/utils/measurement-workflow.utils';
 import { noteErrors, staffAvailability } from '../../measurements/utils/staff-management.utils';
 import { newUuid } from '../../../shared/utils/id.utils';
+import { mockTailorAccounts } from './mock-tailor-accounts';
 import {
   CUSTOMER_STATUS_FOR,
   acceptanceIssue,
@@ -643,9 +644,11 @@ export class MockTailorApi implements TailorApi {
     if (!session || !Number.isFinite(expires) || expires < Date.now()) return this.mock.error(401);
     if (!(session.user.roles ?? ['customer']).includes('tailor')) return this.mock.error(403, 'This account is not registered as a tailor.');
     if (session.activeRole !== 'tailor') return this.mock.error(403, 'Switch to the tailor role to use the tailor app.');
-    return this.mock.with(this.mock.fixture<TailorAccountDto>('tailor/me.json'), (account) =>
-      account.userId === session.user.id ? handler({ account, session, now: new Date() }) : this.mock.error(403, 'No tailor account is linked to this user.')
-    );
+    // The seed tailor's account (tailor/me.json), or one created by registration (tailor/accounts.json).
+    return this.mock.with(mockTailorAccounts(this.mock), (accounts) => {
+      const account = accounts.find((a) => a.userId === session.user.id);
+      return account ? handler({ account, session, now: new Date() }) : this.mock.error(403, 'No tailor account is linked to this user.');
+    });
   }
 
   private withOrder<T>(id: string, handler: (order: TailorOrderDto, ctx: Ctx) => Observable<ApiResponse<T>> | ApiResponse<T>): Observable<ApiResponse<T>> {

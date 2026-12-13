@@ -1,8 +1,8 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { DatePipe } from '@angular/common';
+import { AsyncPipe, DatePipe } from '@angular/common';
 import { IonContent, NavController } from '@ionic/angular';
-import { Subject, catchError, merge, of, startWith } from 'rxjs';
+import { Subject, catchError, merge, of, startWith, switchMap } from 'rxjs';
 import { ApiError, errorMessage } from '../../../../core/api/api.models';
 import { TailorOrderDto, RejectTailorOrderRequest } from '../../models/tailor-portal.models';
 import { AuthService } from '../../../../core/auth/auth.service';
@@ -18,6 +18,9 @@ import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
 import { RejectSheetComponent } from '../../components/reject-sheet/reject-sheet.component';
 import { TailorOrderCardComponent } from '../../components/tailor-order-card/tailor-order-card.component';
 import { TailorTabBarComponent } from '../../components/tailor-tab-bar/tailor-tab-bar.component';
+import { MediaUrlPipe } from '../../../../core/media/media-url.pipe';
+import { TailorProfileService } from '../../services/tailor-profile.service';
+import { missingOptionalDetails, profileCompletion } from '../../utils/tailor-profile.utils';
 
 /**
  * Tailor Dashboard — /tailor/dashboard.
@@ -29,13 +32,14 @@ import { TailorTabBarComponent } from '../../components/tailor-tab-bar/tailor-ta
   templateUrl: './tailor-dashboard.page.html',
   styleUrls: ['./tailor-dashboard.page.scss'],
   standalone: true,
-  imports: [IonContent, DatePipe, AppIconComponent, MoneyPipe, TailorTabBarComponent, TailorOrderCardComponent, RejectSheetComponent],
+  imports: [IonContent, AsyncPipe, DatePipe, MediaUrlPipe, AppIconComponent, MoneyPipe, TailorTabBarComponent, TailorOrderCardComponent, RejectSheetComponent],
 })
 export class TailorDashboardPage {
   private readonly dashboard = inject(TailorDashboardService);
   private readonly orders = inject(TailorOrderService);
   private readonly account = inject(TailorAccountService);
   private readonly auth = inject(AuthService);
+  private readonly tailorProfile = inject(TailorProfileService);
   private readonly navCtrl = inject(NavController);
   private readonly reload$ = new Subject<void>();
 
@@ -44,12 +48,26 @@ export class TailorDashboardPage {
     { initialValue: LOADING }
   );
   public readonly view = computed(() => dataOf(this.state()));
+  /** The tailor's own profile and shop (registration), for the shop name, logo and completeness. */
+  public readonly ownProfile = toSignal(this.tailorProfile.changes$.pipe(
+      startWith(null),
+      switchMap(() => this.tailorProfile.getMine().pipe(catchError(() => of(null))))
+    ),
+    { initialValue: null }
+  );
+  public readonly shopName = computed(() => this.ownProfile()?.shop?.shopName ?? this.view()?.profile.tailor?.shopName ?? null);
+  public readonly logo = computed(() => this.ownProfile()?.shop?.logo?.url ?? this.view()?.profile.tailor?.shopLogoUrl ?? null);
+  public readonly completion = computed(() => {
+    const s = this.ownProfile();
+    if (!s?.profile || !s.shop) return null;
+    return { percent: profileCompletion(s.profile, s.shop), missing: missingOptionalDetails(s.profile, s.shop) };
+  });
   public readonly lookups = toSignal(this.account.getLookups().pipe(catchError(() => of(null))), { initialValue: null });
 
   public readonly today = toLocalDateString(new Date());
   public readonly greeting = greetingFor(new Date());
-  public readonly name = computed(() => this.view()?.profile.tailor?.name ?? this.auth.currentUser()?.name ?? 'Tailor');
-  public readonly photo = computed(() => this.view()?.profile.tailor?.imageUrl ?? null);
+  public readonly name = computed(() => this.ownProfile()?.profile?.fullName ?? this.view()?.profile.tailor?.name ?? this.auth.currentUser()?.name ?? 'Tailor');
+  public readonly photo = computed(() => this.ownProfile()?.profile?.profileImage?.url ?? this.view()?.profile.tailor?.imageUrl ?? null);
   public readonly initials = computed(() => initials(this.name()));
   public readonly online = computed(() => this.view()?.availability.isAcceptingOrders ?? false);
 

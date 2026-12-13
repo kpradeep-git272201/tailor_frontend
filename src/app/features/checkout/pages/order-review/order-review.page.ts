@@ -1,6 +1,7 @@
+import { MediaUrlPipe } from '../../../../core/media/media-url.pipe';
 import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { AsyncPipe, DatePipe, DecimalPipe } from '@angular/common';
 import { IonContent, IonRouterOutlet, NavController } from '@ionic/angular';
 import { map, switchMap } from 'rxjs';
 import { PaymentMethodId } from '../../../orders/models/order.models';
@@ -23,7 +24,7 @@ import { DeliveryAddressCardComponent } from '../../../customer/components/deliv
   templateUrl: './order-review.page.html',
   styleUrls: ['./order-review.page.scss'],
   standalone: true,
-  imports: [IonContent, DecimalPipe, DatePipe, DeliveryAddressCardComponent],
+  imports: [AsyncPipe, IonContent, DecimalPipe, DatePipe, DeliveryAddressCardComponent, MediaUrlPipe],
 })
 export class OrderReviewPage {
   private readonly orderService = inject(OrderService);

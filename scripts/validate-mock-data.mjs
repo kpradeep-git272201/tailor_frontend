@@ -1,7 +1,7 @@
 // Validates the mock JSON datasets against the API conventions (see src/app/core/api/api.dto.ts):
 // unique string ids, every id reference resolves, money as integer paise (`...Minor`),
 // explicit booleans, ISO 8601 timestamps, images exist.
-// Usage: npm run validate:mock-data   (exits 1 on any problem)
+// Usage: npm run validate:mock-data   (exits 1 on any problem; runs once for the app data and once with --test-fixtures)
 import { readFileSync, existsSync } from 'node:fs';
 
 const base = 'src/assets/mock-data/';
@@ -385,7 +385,11 @@ for (const d of legalDocuments) {
 // Files under src/assets/mock-api are exact backend responses: success envelopes
 // { success, status, message, data, pagination?, meta } and error envelopes.
 const apiBase = 'src/assets/mock-api/';
-const loadApi = (p) => JSON.parse(readFileSync(apiBase + p, 'utf8'));
+// The app ships empty transactional seeds (orders, records…) for fresh testing; the unit-test copies with
+// sample data live in src/app/testing/fixtures/mock-api. --test-fixtures validates those instead.
+const fixtureBase = 'src/app/testing/fixtures/mock-api/';
+const useTestFixtures = process.argv.includes('--test-fixtures');
+const loadApi = (p) => JSON.parse(readFileSync((useTestFixtures && existsSync(fixtureBase + p) ? fixtureBase : apiBase) + p, 'utf8'));
 const envelope = (body, name, { list = false } = {}) => {
   ref(body && body.success === true, `${name}: success must be true`);
   ref(Number.isInteger(body?.status) && body.status >= 200 && body.status < 300, `${name}: status must be 2xx`);
@@ -617,6 +621,52 @@ for (const n of tailorNotifications) {
   ref(n.type === 'payout_sent' ? n.amountMinor !== null && n.tailorOrderId === null : n.tailorOrderId !== null, `${w}: payouts carry amountMinor; others reference an order`);
 }
 
+// Tailor registration: profiles, shops, accounts, uploaded images, the sign-up users table and the states list.
+const indiaStates = load('settings/india-states.json');
+const STATE_NAMES = new Set(indiaStates?.states ?? []);
+ref(indiaStates?.countryCode === 'IN' && STATE_NAMES.size === (indiaStates?.states ?? []).length && STATE_NAMES.size >= 36, 'india-states: 36+ unique state / union territory names required');
+const regSettings = envelope(loadApi('tailor/registration-settings.json'), 'tailor/registration-settings');
+ref(Number.isInteger(regSettings?.commissionRateBps) && regSettings.commissionRateBps >= 0 && regSettings.commissionRateBps <= 10000, 'tailor/registration-settings: commissionRateBps must be 0–10000');
+ref(['daily', 'weekly', 'monthly'].includes(regSettings?.payoutSchedule), 'tailor/registration-settings: payoutSchedule must be daily, weekly or monthly');
+const signUps = envelope(loadApi('auth/users.json'), 'auth/users', { list: true }) ?? [];
+ids(signUps, 'auth/users');
+const mediaRows = envelope(loadApi('media/images.json'), 'media/images', { list: true }) ?? [];
+ids(mediaRows, 'media/images');
+const regAccounts = envelope(loadApi('tailor/accounts.json'), 'tailor/accounts', { list: true }) ?? [];
+ids(regAccounts, 'tailor/accounts');
+const PROFILE_STATUSES = ['NOT_STARTED', 'IN_PROGRESS', 'SUBMITTED', 'COMPLETED', 'REJECTED'];
+const PROFILE_STEPS = ['personal', 'shop', 'address', 'photos', 'review'];
+const imageRef = (r) => r === null || (r && typeof r.id === 'string' && typeof r.url === 'string' && r.url.length > 0 && !r.url.startsWith('data:'));
+const tailorProfiles = envelope(loadApi('tailor/profiles.json'), 'tailor/profiles', { list: true }) ?? [];
+ids(tailorProfiles, 'tailor/profiles');
+const tailorShops = envelope(loadApi('tailor/shops.json'), 'tailor/shops', { list: true }) ?? [];
+const SH = ids(tailorShops, 'tailor/shops');
+const profileUsers = new Set();
+for (const p of tailorProfiles) {
+  const w = `tailor profile ${p.id}`;
+  ref(!profileUsers.has(p.userId), `${w}: one profile per user (${p.userId})`);
+  profileUsers.add(p.userId);
+  ref(PROFILE_STATUSES.includes(p.profileStatus) && PROFILE_STEPS.includes(p.currentStep), `${w}: unknown profileStatus / currentStep`);
+  ref(p.isProfileComplete === (p.profileStatus === 'COMPLETED'), `${w}: isProfileComplete must match COMPLETED`);
+  ref(imageRef(p.profileImage), `${w}: profileImage must be { id, url } (no Base64) or null`);
+  const shop = SH.get(p.shopId);
+  ref(shop && shop.profileId === p.id && shop.tailorId === p.tailorId, `${w}: shopId must reference its shop (same tailorId)`);
+  if (p.profileStatus === 'COMPLETED') {
+    ref(T.has(p.tailorId), `${w}: a completed profile needs a directory tailor (${p.tailorId})`);
+    ref(userById.get(p.userId)?.roles?.includes('tailor') && userById.get(p.userId)?.mobileNumber === p.mobileNumber, `${w}: userId must be a tailor login account with the same mobile number`);
+    ref(p.profileImage && typeof p.fullName === 'string' && p.fullName.trim().length > 0, `${w}: completed profiles need fullName and profileImage`);
+  }
+  ref(ISO_TS.test(p.createdAt ?? '') && ISO_TS.test(p.updatedAt ?? ''), `${w}: createdAt/updatedAt must be ISO timestamps`);
+}
+for (const sh of tailorShops) {
+  const w = `tailor shop ${sh.id}`;
+  ref(STATE_NAMES.has(sh.state), `${w}: state must be one of india-states`);
+  ref(/^[1-9]\d{5}$/.test(sh.pinCode ?? ''), `${w}: pinCode must be 6 digits`);
+  ref(sh.contactNumber === null || /^\+91[6-9]\d{9}$/.test(sh.contactNumber), `${w}: contactNumber must be E.164 (+91…) or null`);
+  ref(imageRef(sh.logo) && Array.isArray(sh.images) && sh.images.every(imageRef), `${w}: logo / images must be image references`);
+  ref(sh.openingHours === null || (sh.openingHours.open < sh.openingHours.close), `${w}: openingHours must open before closing`);
+}
+
 // Tailor capacity: shop hours (used for trial booking).
 for (const c of capacity) {
   if (c.workingHours === undefined) continue;
@@ -640,4 +690,4 @@ if (errors.length) {
   console.error(`Mock data: ${errors.length} problem(s)\n - ` + errors.join('\n - '));
   process.exit(1);
 }
-console.log(`Mock data OK: ${articles.length} articles, ${categories.length} categories, ${fabrics.length} fabrics, ${variants.length} variants, ${images.length} images, ${premium.length} premium fabrics, ${tailors.length} tailors, ${(autoRules.rules ?? []).length} auto-assign rules, ${pricing.length} tailor prices, ${master.length} stitching standards, ${capacity.length} tailor capacities, ${workload.length} workloads, ${(calendar.holidays ?? []).length} holidays, ${(calendar.tailorLeaves ?? []).length} tailor leaves, ${addresses.length} saved addresses, ${(paymentSettings.methods ?? []).length} payment methods, ${(orderStatuses.statuses ?? []).length} order statuses, ${orders.length} server orders, ${measurementTemplates.length} measurement templates, ${(helpCenter.faqs ?? []).length} FAQs, ${legalDocuments.length} legal documents; mock API: ${(login.accounts ?? []).length} login accounts, ${tailorOrders.length} tailor orders, ${staff.length} measurement staff, ${assignments.length} measurement assignments, ${records.length} measurement records, ${txns.length} earning transactions, ${tailorNotifications.length} tailor notifications, ${Object.keys(ERROR_CODES).length} error envelopes`);
+console.log(`Mock data OK${useTestFixtures ? " (unit-test fixtures)" : ""}: ${articles.length} articles, ${categories.length} categories, ${fabrics.length} fabrics, ${variants.length} variants, ${images.length} images, ${premium.length} premium fabrics, ${tailors.length} tailors, ${(autoRules.rules ?? []).length} auto-assign rules, ${pricing.length} tailor prices, ${master.length} stitching standards, ${capacity.length} tailor capacities, ${workload.length} workloads, ${(calendar.holidays ?? []).length} holidays, ${(calendar.tailorLeaves ?? []).length} tailor leaves, ${addresses.length} saved addresses, ${(paymentSettings.methods ?? []).length} payment methods, ${(orderStatuses.statuses ?? []).length} order statuses, ${orders.length} server orders, ${measurementTemplates.length} measurement templates, ${(helpCenter.faqs ?? []).length} FAQs, ${legalDocuments.length} legal documents; mock API: ${(login.accounts ?? []).length} login accounts, ${tailorOrders.length} tailor orders, ${staff.length} measurement staff, ${assignments.length} measurement assignments, ${records.length} measurement records, ${txns.length} earning transactions, ${tailorNotifications.length} tailor notifications, ${Object.keys(ERROR_CODES).length} error envelopes`);

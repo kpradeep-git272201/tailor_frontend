@@ -9,6 +9,7 @@ import { SchedulingContext } from '../../booking/models/stitching-schedule.model
 import { DeliveryScheduleService } from '../../booking/services/delivery-schedule.service';
 import { TailorAccountDto, TailorLookupsDto, TailorOrderDto, TailorOrderMeasurementSummary } from '../../tailor/models/tailor-portal.models';
 import { newUuid } from '../../../shared/utils/id.utils';
+import { mockTailorAccounts } from '../../tailor/data/mock-tailor-accounts';
 import {
   MeasurementAssignmentDto,
   MeasurementEventType,
@@ -110,10 +111,10 @@ export class MockMeasurementStore {
       this.mockData.load<MeasurementTemplate[] | null>(TEMPLATES, null),
       this.schedule.getContext().pipe(catchError(() => of(null))),
       this.mockData.load<{ id: string; name: string }[] | null>('tailors/tailors.json', null),
-      this.mock.fixture<TailorAccountDto>('tailor/me.json').pipe(catchError(() => of(null))),
+      mockTailorAccounts(this.mock),
     ]).pipe(
       take(1),
-      map(([staff, assignments, records, choices, partners, partnerRequests, remeasurements, templates, schedule, tailors, account]) => ({
+      map(([staff, assignments, records, choices, partners, partnerRequests, remeasurements, templates, schedule, tailors, accounts]) => ({
         staff,
         assignments,
         records,
@@ -124,7 +125,7 @@ export class MockMeasurementStore {
         templates: Array.isArray(templates) ? templates : [],
         schedule,
         tailorNames: Object.fromEntries((Array.isArray(tailors) ? tailors : []).map((t) => [t.id, t.name])),
-        tailorAccounts: account ? [{ userId: account.userId, tailorId: account.tailorId }] : [],
+        tailorAccounts: accounts.map((a) => ({ userId: a.userId, tailorId: a.tailorId })),
       }))
     );
   }

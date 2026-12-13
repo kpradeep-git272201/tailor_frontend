@@ -1,0 +1,281 @@
+<ion-content [fullscreen]="true" class="page-ion-content">
+  <div class="page-viewport setup-page">
+    <header class="page-topbar">
+      <button type="button" class="back-btn" (click)="onBack()" aria-label="Go back"><app-icon name="back" [size]="22" /></button>
+      <h1 class="topbar-title">{{ editMode ? 'Edit tailor profile' : 'Tailor registration' }}</h1>
+    </header>
+
+    @switch (status()) {
+      @case ('loading') {
+        <p class="loading" role="status"><span class="spinner" aria-hidden="true"></span> Loading…</p>
+      }
+      @case ('error') {
+        <section class="state-block" role="alert">
+          <span class="state-icon"><app-icon name="alert" [size]="26" /></span>
+          <h2>Couldn't load your profile</h2>
+          <p>{{ loadError() }}</p>
+          <button type="button" class="btn-primary retry-btn" (click)="load()">Try again</button>
+        </section>
+      }
+      @case ('ready') {
+        <nav class="stepper" aria-label="Registration steps">
+          <p class="step-count">Step {{ stepIndex() + 1 }} of {{ steps.length }} · <strong>{{ steps[stepIndex()].label }}</strong></p>
+          <div class="progress" role="progressbar" aria-label="Registration progress" [attr.aria-valuenow]="stepIndex() + 1" aria-valuemin="1" [attr.aria-valuemax]="steps.length">
+            <span class="progress-fill" [style.width.%]="((stepIndex() + 1) / steps.length) * 100"></span>
+          </div>
+          <ol class="step-dots">
+            @for (s of steps; track s.id; let i = $index) {
+              <li>
+                <button type="button" class="step-dot" [attr.data-step]="s.id" [class.active]="i === stepIndex()" [class.done]="i < stepIndex()"
+                  [disabled]="!editMode && i > stepIndex()" [attr.aria-current]="i === stepIndex() ? 'step' : null" (click)="goTo(i)">
+                  <span class="dot">@if (i < stepIndex() && !editMode) { <app-icon name="check" [size]="14" /> } @else { {{ i + 1 }} }</span>
+                  <span class="dot-label">{{ s.label }}</span>
+                </button>
+              </li>
+            }
+          </ol>
+        </nav>
+
+        <form class="account-form setup-form" (submit)="$event.preventDefault(); isLast() ? onSubmit() : onNext()" novalidate>
+          @switch (step()) {
+            @case ('personal') {
+              <section class="card step-card" data-section="personal">
+                <h2 class="card-title">Personal details</h2>
+                <p class="card-sub">Customers see your name and photo on your shop profile.</p>
+                <label class="field">
+                  <span>Full name</span>
+                  <input type="text" class="name-input" autocomplete="name" [maxLength]="limits.nameMax" [value]="input().fullName"
+                    (input)="text('fullName', $event)" [attr.aria-invalid]="!!error('fullName')" />
+                  @if (error('fullName'); as e) { <span class="field-error">{{ e }}</span> }
+                </label>
+                <label class="field">
+                  <span>Mobile number</span>
+                  <input type="tel" class="mobile-input" [value]="(user()?.countryCode ?? '') + ' ' + (user()?.mobileNumber ?? '')" readonly />
+                  <span class="field-hint">Your login number. It cannot be changed here.</span>
+                </label>
+                <label class="field">
+                  <span>Email <em>(optional)</em></span>
+                  <input type="email" class="email-input" autocomplete="email" inputmode="email" [value]="input().email" (input)="text('email', $event)"
+                    [attr.aria-invalid]="!!error('email')" />
+                  <span class="field-hint">Only for account updates. Not shown to customers.</span>
+                  @if (error('email'); as e) { <span class="field-error">{{ e }}</span> }
+                </label>
+                <label class="field">
+                  <span>Gender <em>(optional)</em></span>
+                  <select class="gender-select" (change)="onGender($event)">
+                    <option value="" [selected]="!input().gender">Select</option>
+                    @for (g of genders; track g.code) {
+                      <option [value]="g.code" [selected]="input().gender === g.code">{{ g.label }}</option>
+                    }
+                  </select>
+                  @if (error('gender'); as e) { <span class="field-error">{{ e }}</span> }
+                </label>
+              </section>
+            }
+
+            @case ('shop') {
+              <section class="card step-card" data-section="shop">
+                <h2 class="card-title">Shop information</h2>
+                <label class="field">
+                  <span>Shop name</span>
+                  <input type="text" class="shop-name-input" [maxLength]="limits.nameMax" [value]="input().shopName" (input)="text('shopName', $event)"
+                    [attr.aria-invalid]="!!error('shopName')" />
+                  @if (error('shopName'); as e) { <span class="field-error">{{ e }}</span> }
+                </label>
+                <label class="field">
+                  <span>About your shop</span>
+                  <textarea class="description-input" [maxLength]="limits.descriptionMax" [value]="input().description" (input)="text('description', $event)"
+                    placeholder="What you stitch, your speciality, years in the trade…" [attr.aria-invalid]="!!error('description')"></textarea>
+                  <span class="field-hint">{{ input().description.trim().length }}/{{ limits.descriptionMax }} · at least {{ limits.descriptionMin }} characters</span>
+                  @if (error('description'); as e) { <span class="field-error">{{ e }}</span> }
+                </label>
+                <div class="row-2">
+                  <label class="field">
+                    <span>Shop phone <em>(optional)</em></span>
+                    <input type="tel" class="contact-input" inputmode="numeric" maxlength="10" placeholder="10-digit mobile" [value]="input().contactNumber"
+                      (input)="text('contactNumber', $event)" [attr.aria-invalid]="!!error('contactNumber')" />
+                    @if (error('contactNumber'); as e) { <span class="field-error">{{ e }}</span> }
+                  </label>
+                  <label class="field">
+                    <span>Experience <em>(years, optional)</em></span>
+                    <input type="number" class="experience-input" inputmode="numeric" min="0" [max]="limits.experienceMax" step="1"
+                      [value]="input().experienceYears ?? ''" (input)="onExperience($event)" [attr.aria-invalid]="!!error('experienceYears')" />
+                    @if (error('experienceYears'); as e) { <span class="field-error">{{ e }}</span> }
+                  </label>
+                </div>
+                <div class="toggle-line">
+                  <span class="row-text">
+                    <span class="row-title">Opening hours <em>(optional)</em></span>
+                    <span class="row-sub">Shown to customers on your shop profile.</span>
+                  </span>
+                  <button type="button" class="switch hours-switch" role="switch" [attr.aria-checked]="!!input().openingHours" aria-label="Show opening hours"
+                    (click)="toggleHours()"></button>
+                </div>
+                @if (input().openingHours; as h) {
+                  <div class="row-2">
+                    <label class="field"><span>Opens</span><input type="time" class="open-input" step="900" [value]="h.open" (input)="onHours('open', $event)" /></label>
+                    <label class="field"><span>Closes</span><input type="time" class="close-input" step="900" [value]="h.close" (input)="onHours('close', $event)" /></label>
+                  </div>
+                  @if (error('openingHours'); as e) { <span class="field-error">{{ e }}</span> }
+                }
+              </section>
+            }
+
+            @case ('address') {
+              <section class="card step-card" data-section="address">
+                <h2 class="card-title">Address &amp; location</h2>
+                <p class="card-sub">Customers see the area and city; the full address is used for trials and pickups.</p>
+                <div class="location-box">
+                  @if (input().coordinates; as c) {
+                    <span class="location-text"><app-icon name="pin" [size]="16" /> Location saved ({{ c.latitude.toFixed(4) }}, {{ c.longitude.toFixed(4) }})</span>
+                    <button type="button" class="link-btn clear-location-btn" (click)="clearLocation()">Remove</button>
+                  } @else {
+                    <button type="button" class="btn-secondary location-btn" [disabled]="locating()" (click)="onUseLocation()">
+                      <app-icon name="pin" [size]="16" /> {{ locating() ? 'Finding your location…' : 'Use current location' }}
+                    </button>
+                  }
+                </div>
+                @if (locationMessage(); as m) { <p class="hint location-message" role="status">{{ m }}</p> }
+                <label class="field">
+                  <span>Shop address</span>
+                  <input type="text" class="address-input" autocomplete="address-line1" placeholder="Shop no., building, street" [maxLength]="limits.addressMax"
+                    [value]="input().addressLine" (input)="text('addressLine', $event)" [attr.aria-invalid]="!!error('addressLine')" />
+                  @if (error('addressLine'); as e) { <span class="field-error">{{ e }}</span> }
+                </label>
+                <label class="field">
+                  <span>Area / locality</span>
+                  <input type="text" class="locality-input" [maxLength]="limits.placeMax" [value]="input().locality" (input)="text('locality', $event)"
+                    [attr.aria-invalid]="!!error('locality')" />
+                  @if (error('locality'); as e) { <span class="field-error">{{ e }}</span> }
+                </label>
+                <div class="row-2">
+                  <label class="field">
+                    <span>City</span>
+                    <input type="text" class="city-input" autocomplete="address-level2" [maxLength]="limits.placeMax" [value]="input().city"
+                      (input)="text('city', $event)" [attr.aria-invalid]="!!error('city')" />
+                    @if (error('city'); as e) { <span class="field-error">{{ e }}</span> }
+                  </label>
+                  <label class="field">
+                    <span>PIN code</span>
+                    <input type="text" class="pin-input" inputmode="numeric" maxlength="6" autocomplete="postal-code" [value]="input().pinCode"
+                      (input)="text('pinCode', $event)" [attr.aria-invalid]="!!error('pinCode')" />
+                    @if (error('pinCode'); as e) { <span class="field-error">{{ e }}</span> }
+                  </label>
+                </div>
+                <label class="field">
+                  <span>State</span>
+                  <select class="state-select" (change)="text('state', $event)" [attr.aria-invalid]="!!error('state')">
+                    <option value="" [selected]="!input().state">Select state</option>
+                    @for (s of states(); track s) {
+                      <option [value]="s" [selected]="input().state === s">{{ s }}</option>
+                    }
+                  </select>
+                  @if (error('state'); as e) { <span class="field-error">{{ e }}</span> }
+                </label>
+              </section>
+            }
+
+            @case ('photos') {
+              <section class="card step-card" data-section="photos">
+                <h2 class="card-title">Photos</h2>
+                <p class="card-sub">JPG, PNG or WebP up to 5 MB. Photos are resized before upload.</p>
+                <app-image-field slot="profile" label="Profile picture" hint="A clear photo of your face." shape="circle" [required]="true"
+                  [url]="url(input().profileImageId)" [busy]="!!uploading().profile" [error]="imageErrors().profile ?? error('profileImageId')"
+                  (picked)="onPick('profile', $event)" (removed)="set('profileImageId', null)" />
+                <app-image-field slot="logo" label="Shop logo" hint="Square images look best." shape="square"
+                  [url]="url(input().logoImageId)" [busy]="!!uploading().logo" [error]="imageErrors().logo ?? null"
+                  (picked)="onPick('logo', $event)" (removed)="set('logoImageId', null)" />
+
+                <div class="gallery" data-slot="gallery">
+                  <span class="gallery-title">Shop photos <em>(optional, up to {{ limits.galleryMax }})</em></span>
+                  <div class="gallery-grid">
+                    @for (id of input().galleryImageIds; track id) {
+                      <div class="gallery-tile">
+                        <img [src]="(url(id) | mediaUrl | async) ?? ''" alt="Shop photo" />
+                        <button type="button" class="tile-remove" aria-label="Remove photo" (click)="removeGallery(id)"><app-icon name="close" [size]="14" /></button>
+                      </div>
+                    }
+                    @if (uploading().gallery) {
+                      <div class="gallery-tile uploading" role="status" aria-label="Uploading"><span class="spinner" aria-hidden="true"></span></div>
+                    }
+                    @if (!galleryFull()) {
+                      <label class="gallery-tile add-tile">
+                        <app-icon name="plus" [size]="20" /><span>Gallery</span>
+                        <input type="file" class="gallery-add-input" accept="image/jpeg,image/png,image/webp" multiple (change)="onGalleryFiles($event)" />
+                      </label>
+                      <label class="gallery-tile add-tile">
+                        <app-icon name="camera" [size]="20" /><span>Camera</span>
+                        <input type="file" class="gallery-camera-input" accept="image/jpeg,image/png,image/webp" capture="environment" (change)="onGalleryFiles($event)" />
+                      </label>
+                    }
+                  </div>
+                  @if (imageErrors().gallery ?? error('galleryImageIds'); as e) { <p class="field-error gallery-error" role="alert">{{ e }}</p> }
+                </div>
+              </section>
+            }
+
+            @case ('review') {
+              <section class="card step-card review" data-section="review">
+                <h2 class="card-title">Review your profile</h2>
+                <div class="review-head">
+                  <span class="avatar large">
+                    @if (url(input().profileImageId); as u) { <img [src]="(u | mediaUrl | async) ?? ''" alt="Profile picture" /> }
+                  </span>
+                  <div>
+                    <p class="review-name">{{ input().fullName || '—' }}</p>
+                    <p class="review-shop">{{ input().shopName || '—' }}</p>
+                  </div>
+                </div>
+                <dl class="review-list">
+                  <div><dt>Mobile</dt><dd>{{ user()?.countryCode }} {{ user()?.mobileNumber }}</dd></div>
+                  <div><dt>Email</dt><dd>{{ input().email || 'Not added' }}</dd></div>
+                  <div><dt>Gender</dt><dd>{{ genderLabel(input().gender) }}</dd></div>
+                  <div><dt>About</dt><dd>{{ input().description || '—' }}</dd></div>
+                  <div><dt>Address</dt><dd>{{ fullAddress() || '—' }}</dd></div>
+                  <div><dt>Location</dt><dd>{{ input().coordinates ? 'Saved' : 'Not added' }}</dd></div>
+                  <div><dt>Shop phone</dt><dd>{{ input().contactNumber ? '+91 ' + input().contactNumber : 'Not added' }}</dd></div>
+                  <div><dt>Experience</dt><dd>{{ input().experienceYears !== null ? input().experienceYears + ' years' : 'Not added' }}</dd></div>
+                  <div><dt>Hours</dt><dd>{{ input().openingHours ? input().openingHours!.open + ' – ' + input().openingHours!.close : 'Not added' }}</dd></div>
+                  <div><dt>Photos</dt><dd>{{ input().logoImageId ? 'Logo, ' : 'No logo, ' }}{{ input().galleryImageIds.length }} shop {{ input().galleryImageIds.length === 1 ? 'photo' : 'photos' }}</dd></div>
+                </dl>
+                <div class="review-edit">
+                  @for (s of steps; track s.id; let i = $index) {
+                    @if (s.id !== 'review') {
+                      <button type="button" class="chip review-edit-btn" [attr.data-edit]="s.id" (click)="stepIndex.set(i)">Edit {{ s.label.toLowerCase() }}</button>
+                    }
+                  }
+                </div>
+                @if (!editMode) {
+                  <p class="hint">After you submit, your shop appears to customers. Set your stitching prices next so they can book you.</p>
+                }
+              </section>
+            }
+          }
+
+          @if (message(); as m) {
+            <p class="notice form-message" [class.error]="m.error" [attr.role]="m.error ? 'alert' : 'status'">{{ m.text }}</p>
+          }
+
+          <div class="step-actions">
+            @if (stepIndex() > 0) {
+              <button type="button" class="btn-secondary prev-btn" [disabled]="!!saving()" (click)="onPrevious()">Previous</button>
+            }
+            @if (isLast()) {
+              <button type="submit" class="btn-primary submit-btn" [disabled]="!!saving() || anyUploading()">
+                {{ saving() === 'submit' ? (editMode ? 'Saving…' : 'Submitting…') : (editMode ? 'Save changes' : 'Submit profile') }}
+              </button>
+            } @else {
+              <button type="submit" class="btn-primary next-btn" [disabled]="!!saving() || anyUploading()">{{ saving() === 'draft' ? 'Saving…' : 'Next' }}</button>
+            }
+          </div>
+          @if (editMode && !isLast()) {
+            <button type="button" class="link-btn save-now-btn" [disabled]="!!saving()" (click)="onSubmit()">Save changes now</button>
+          }
+          @if (!editMode) {
+            <button type="button" class="link-btn draft-btn" [disabled]="!!saving()" (click)="onSaveAndExit()">Save draft and finish later</button>
+          }
+        </form>
+      }
+    }
+  </div>
+</ion-content>

@@ -1,7 +1,7 @@
 import { Observable, catchError, combineLatest, map, of, take } from 'rxjs';
 import { MockApi } from '../../../core/mock/mock-api.service';
 import { AuthSession, EmployerType } from '../../../core/auth/auth.models';
-import { TailorAccountDto } from '../../tailor/models/tailor-portal.models';
+import { mockTailorAccounts } from '../../tailor/data/mock-tailor-accounts';
 import { PartnerCompanyDto } from '../models/measurement-workflow.models';
 import { PARTNERS_TABLE } from './mock-measurement.store';
 
@@ -15,7 +15,7 @@ export interface MockEmployer {
 
 /**
  * MOCK BACKEND ONLY — who the signed-in user employs staff as:
- * - `tailor`: acting as tailor and linked to the tailor account (tailor/me.json);
+ * - `tailor`: acting as tailor and linked to a tailor account (tailor/me.json or a registered one);
  * - `partner`: acting as THIRD_PARTY_COMPANY and admin of an active partner company.
  * Emits an error code (401 / 403) instead when they are not.
  */
@@ -29,10 +29,10 @@ export function resolveEmployer(
   const roles = session.user.roles ?? ['customer'];
   if (scope === 'tailor') {
     if (!roles.includes('tailor') || session.activeRole !== 'tailor') return of({ error: 403 as const, message: 'Switch to the tailor role to manage your staff.' });
-    return mock.fixture<TailorAccountDto>('tailor/me.json').pipe(
-      take(1),
+    return mockTailorAccounts(mock).pipe(
+      map((accounts) => accounts.find((a) => a.userId === session.user.id)),
       map((account) =>
-        account.userId === session.user.id
+        account
           ? { type: 'tailor' as const, id: account.tailorId, name: tailorNames[account.tailorId] ?? 'Your shop', session }
           : { error: 403 as const, message: 'No tailor account is linked to this user.' }
       )

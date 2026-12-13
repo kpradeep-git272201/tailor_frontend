@@ -56,7 +56,7 @@
           @for (t of d.tailors; track t.tailorId) {
             <article class="review-tailor" [class.outside]="t.deliveryArea === 'outside'">
               @if (t.imageUrl) {
-                <img class="tailor-avatar" [src]="t.imageUrl" alt="" loading="lazy" />
+                <img class="tailor-avatar" [src]="(t.imageUrl | mediaUrl | async) ?? ''" alt="" loading="lazy" />
               } @else {
                 <span class="tailor-avatar tailor-initial" aria-hidden="true">{{ t.name.charAt(0) }}</span>
               }

@@ -250,7 +250,7 @@
             <article class="tailor-card" (click)="onSelectTailor(tailor)">
               <div class="tailor-media">
                 <img
-                  [src]="tailor.imageUrl"
+                  [src]="(tailor.imageUrl | mediaUrl | async) ?? ''"
                   [alt]="tailor.imageAlt"
                   class="tailor-img"
                   loading="lazy"

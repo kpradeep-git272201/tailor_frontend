@@ -1,6 +1,7 @@
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { AsyncPipe, DatePipe, DecimalPipe } from '@angular/common';
+import { MediaUrlPipe } from '../../../../core/media/media-url.pipe';
 import { ActivatedRoute, Router } from '@angular/router';
 import { IonContent, NavController } from '@ionic/angular';
 import { map, of, switchMap } from 'rxjs';
@@ -17,7 +18,7 @@ import { TailorQuote } from '../../models/stitching-schedule.models';
   templateUrl: './tailor-list.page.html',
   styleUrls: ['./tailor-list.page.scss'],
   standalone: true,
-  imports: [IonContent, DecimalPipe, DatePipe],
+  imports: [IonContent, AsyncPipe, DecimalPipe, DatePipe, MediaUrlPipe],
 })
 export class TailorListPage implements OnInit {
   private readonly router = inject(Router);
@@ -47,6 +48,17 @@ export class TailorListPage implements OnInit {
     this.assignMode() === 'manual' ? this.assignment.selectedCartItemIds().length : 0
   );
   public readonly isPicking = computed(() => this.pickCount() > 0);
+
+  /** The tailor whose shop details (description, hours, photos) are open. */
+  public readonly expandedId = signal<string | null>(null);
+
+  public hasShopDetails(t: Tailor): boolean {
+    return !!(t.shopDescription || t.openingHours || t.shopImageUrls?.length);
+  }
+
+  public onToggleShop(id: string): void {
+    this.expandedId.set(this.expandedId() === id ? null : id);
+  }
 
   /**
    * Pick mode: each tailor's stitching total and tentative delivery date for the

@@ -1,6 +1,7 @@
+import { MediaUrlPipe } from '../../../../core/media/media-url.pipe';
 import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { AsyncPipe, DatePipe, DecimalPipe } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { IonContent, IonRouterOutlet, NavController } from '@ionic/angular';
 import { BehaviorSubject, combineLatest, map, startWith, switchMap } from 'rxjs';
@@ -30,7 +31,7 @@ import { OrderMeasurementsPanelComponent } from '../../../measurements/component
   templateUrl: './order-details.page.html',
   styleUrls: ['./order-details.page.scss'],
   standalone: true,
-  imports: [IonContent, DecimalPipe, DatePipe, OrderMeasurementsPanelComponent],
+  imports: [AsyncPipe, IonContent, DecimalPipe, DatePipe, OrderMeasurementsPanelComponent, MediaUrlPipe],
 })
 export class OrderDetailsPage {
   private readonly orderService = inject(OrderService);

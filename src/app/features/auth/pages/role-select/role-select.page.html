@@ -13,6 +13,7 @@
           class="role-card"
           [attr.data-role]="o.role"
           [class.unavailable]="!isAvailable(o.role)"
+          [class.register]="needsRegistration(o.role)"
           [class.current]="isCurrent(o.role)"
           [disabled]="!isAvailable(o.role) || !!busyRole()"
           [attr.aria-busy]="busyRole() === o.role"
@@ -22,11 +23,7 @@
           <span class="role-text">
             <span class="role-card-title">{{ o.title }}</span>
             <span class="role-card-desc">
-              @if (isAvailable(o.role)) {
-                {{ o.description }}
-              } @else {
-                {{ unavailableText(o.role) }}
-              }
+              {{ descriptionOf(o) }}
             </span>
             @if (isCurrent(o.role)) { <span class="role-current">Current</span> }
           </span>

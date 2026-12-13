@@ -145,7 +145,7 @@ Tailor My Orders tabs: New Requests · Accepted (sub-filter Measurement Pending 
 
 ## 15. JSON structure
 
-Existing files were extended; no duplicates were created.
+Existing files were extended; no duplicates were created. The transactional files (tailor orders, records, assignments, notifications, earnings) ship **empty** for fresh testing; the unit tests use sample copies in `src/app/testing/fixtures/mock-api`. Device data is cleared with the dev-only `/dev/reset-data` page (see `FRESH_TESTING_DATA_CLEANUP_REPORT.md`).
 
 | Data | File |
 |---|---|
@@ -218,7 +218,7 @@ Development builds only (`environment.ts` → `api.testLogin: true`). In the pro
 - **Unit/integration**: `ng test` — **551 / 551 passed** (62 files). New `order-lifecycle.spec.ts` covers customer stage labels, reschedule (422 validation, 409 duplicate, staff blocked until accepted, reassignment, staff isolation), the full lifecycle with alteration and the customer status sequence, the Accepted-tab measurement filter, staff availability and clash, dashboard counts, and test login refused when `testLogin` is off.
 - **Lint**: `ng lint` — all files pass. **Types**: `tsc` app + spec — no errors. **Mock data**: validator OK.
 - **End-to-end (headless Chrome via CDP, 390 × 844 mobile viewport, development build)**: **52 / 52 checks passed**, no console errors, no off-site requests. Covered:
-  - unregistered number refused, wrong OTP refused;
+  - unregistered number refused (at the time; new numbers now sign up — see TAILOR_REGISTRATION_AND_PROFILE_WORKFLOW.md), wrong OTP refused;
   - one number → Customer/Tailor role selection, role switch without OTP;
   - order placed → Awaiting Acceptance → tailor accepts → **Tailor Accepted**;
   - staff availability and double-booking warning; Ravi assigned → **Staff Assigned**;

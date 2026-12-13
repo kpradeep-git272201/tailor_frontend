@@ -33,6 +33,8 @@ export interface DirectoryTables {
 }
 
 export const STAFF_TABLE_PATH = 'measurements/staff.json';
+/** Accounts created on sign-up with a new number, and role registrations of existing accounts (the user record as the server keeps it). */
+export const USERS_TABLE_PATH = 'auth/users.json';
 export const PARTNERS_TABLE_PATH = 'measurements/partner-companies.json';
 
 /**
@@ -56,10 +58,11 @@ export class MockUserDirectory {
       this.mock.table<StaffRow>(STAFF_TABLE_PATH).pipe(catchError(() => of([] as StaffRow[]))),
       this.mock.table<PartnerRow>(PARTNERS_TABLE_PATH).pipe(catchError(() => of([] as PartnerRow[]))),
       this.mockData.load<{ id: string; name: string }[] | null>('tailors/tailors.json', null),
+      this.mock.table<UserProfile>(USERS_TABLE_PATH).pipe(catchError(() => of([] as UserProfile[]))),
     ]).pipe(
       take(1),
-      map(([staff, partners, tailors]) => ({
-        accounts,
+      map(([staff, partners, tailors, users]) => ({
+        accounts: mergeAccounts(accounts, users),
         staff,
         partners,
         tailorNames: Object.fromEntries((Array.isArray(tailors) ? tailors : []).map((t) => [t.id, t.name])),
@@ -77,7 +80,8 @@ export function resolveAccount(tables: DirectoryTables, countryCode: string, mob
   if (roles.has('partner') && !(base && tables.partners.some((p) => p.adminUserId === base.id && p.isActive))) roles.delete('partner');
   if (staff) roles.add('staff');
   if (!base && !staff) return null;
-  if (!roles.size) return null;
+  // A new account (sign-up with a new number) exists before it registers a role.
+  if (!roles.size && !base?.selfRegistered) return null;
   const employment: StaffEmployment | null = staff
     ? {
         employerType: staff.employerType,
@@ -102,6 +106,14 @@ export function resolveAccount(tables: DirectoryTables, countryCode: string, mob
   return { ...user, roles: [...roles], employment };
 }
 
+/** The test accounts with this device's user records laid over them (new sign-ups appended). */
+export function mergeAccounts(seed: AuthMockData['accounts'], users: readonly UserProfile[]): AuthMockData['accounts'] {
+  const byId = new Map(users.map((u) => [u.id, u]));
+  const merged = seed.map((a) => (byId.has(a.user.id) ? { mobileNumber: a.mobileNumber, user: byId.get(a.user.id)! } : a));
+  const seedIds = new Set(seed.map((a) => a.user.id));
+  return [...merged, ...users.filter((u) => !seedIds.has(u.id)).map((u) => ({ mobileNumber: u.mobileNumber, user: u }))];
+}
+
 /** True when the number is known but every role was withdrawn (e.g. a deactivated staff member). */
 export function isWithdrawn(tables: DirectoryTables, countryCode: string, mobileNumber: string): boolean {
   return !resolveAccount(tables, countryCode, mobileNumber) && tables.staff.some((s) => s.phoneNumber === `${countryCode}${mobileNumber}`);
@@ -114,4 +126,18 @@ export function userIdForMobile(tables: Pick<DirectoryTables, 'accounts' | 'staf
     tables.staff.find((s) => s.phoneNumber === `${countryCode}${mobileNumber}`)?.userId ??
     `usr_staff_${mobileNumber}`
   );
+}
+
+/**
+ * Adds a role to the account of a number (server side of a role registration): the user record to
+ * write to auth/users.json and the account as it resolves afterwards. Null when the number has no account.
+ */
+export function grantRole(tables: DirectoryTables, countryCode: string, mobileNumber: string, role: UserRole): { record: UserProfile; user: UserProfile } | null {
+  const current = resolveAccount(tables, countryCode, mobileNumber);
+  if (!current) return null;
+  const { employment: _employment, ...plain } = current;
+  const base = tables.accounts.find((a) => a.user.id === current.id)?.user ?? { ...plain, roles: [] };
+  const roles = [...new Set<UserRole>([...(base.roles ?? []), role])].filter((r) => r !== 'staff');
+  const record: UserProfile = { ...base, roles, selfRegistered: true };
+  return { record, user: { ...current, roles: [...new Set<UserRole>([...(current.roles ?? []), role])], selfRegistered: true } };
 }

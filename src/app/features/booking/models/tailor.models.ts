@@ -39,6 +39,16 @@ export interface Tailor extends Timestamps {
   contactNumber: string;
   badge?: string;
 
+  // ---- Public shop profile (from the tailor's registration); missing for tailors without one ----
+  shopName?: string | null;
+  shopDescription?: string | null;
+  /** Image URLs (https, assets, or mock-media:// — show with the mediaUrl pipe). */
+  shopLogoUrl?: string | null;
+  shopImageUrls?: string[];
+  openingHours?: { open: string; close: string } | null;
+  /** Mock only: registered on this device (cleared by the dev reset). */
+  selfRegistered?: boolean;
+
   // ---- Added by TailorService (not in the JSON/API record) ----
   /** Cheapest active stitching price in rupees ("From ₹…"); null when the tailor has none. */
   startingPrice: number | null;

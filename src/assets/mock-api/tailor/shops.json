@@ -1,0 +1,44 @@
+{
+  "success": true,
+  "status": 200,
+  "message": null,
+  "data": [
+    {
+      "id": "shop_rajesh",
+      "profileId": "tprof_rajesh",
+      "tailorId": "tailor_rajesh",
+      "shopName": "Rajesh Tailors",
+      "description": "Made-to-measure suits, shirts and kurtas, stitched in Tajganj for 18 years.",
+      "logo": null,
+      "images": [],
+      "addressLine": "Shop 12, Fatehabad Road",
+      "locality": "Tajganj",
+      "city": "Agra",
+      "state": "Uttar Pradesh",
+      "pinCode": "282001",
+      "coordinates": {
+        "latitude": 27.1652,
+        "longitude": 78.0478
+      },
+      "contactNumber": "+919000010001",
+      "experienceYears": 18,
+      "openingHours": {
+        "open": "10:00",
+        "close": "19:00"
+      },
+      "createdAt": "2026-10-17T08:00:00Z",
+      "updatedAt": "2026-11-30T06:00:00Z"
+    }
+  ],
+  "pagination": {
+    "page": 1,
+    "pageSize": 20,
+    "totalItems": 1,
+    "totalPages": 1,
+    "hasNext": false
+  },
+  "meta": {
+    "requestId": "req_fixture_tailor_shops",
+    "timestamp": "2026-12-05T08:00:00Z"
+  }
+}

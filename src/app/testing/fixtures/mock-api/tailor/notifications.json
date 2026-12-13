@@ -1,0 +1,78 @@
+{
+  "success": true,
+  "status": 200,
+  "message": null,
+  "data": [
+    {
+      "id": "ntf_req_rj1001",
+      "tailorId": "tailor_rajesh",
+      "type": "order_request",
+      "tailorOrderId": "tord_rj1001",
+      "orderNumber": "TA-3B6F0C2E",
+      "amountMinor": null,
+      "createdAt": "2026-12-05T06:30:00Z",
+      "readAt": null
+    },
+    {
+      "id": "ntf_req_rj1002",
+      "tailorId": "tailor_rajesh",
+      "type": "order_request",
+      "tailorOrderId": "tord_rj1002",
+      "orderNumber": "TA-5C1D9E7A",
+      "amountMinor": null,
+      "createdAt": "2026-12-05T04:10:00Z",
+      "readAt": null
+    },
+    {
+      "id": "ntf_trial_rj1005",
+      "tailorId": "tailor_rajesh",
+      "type": "trial_reminder",
+      "tailorOrderId": "tord_rj1005",
+      "orderNumber": "TA-B2C4D6E8",
+      "amountMinor": null,
+      "createdAt": "2026-12-05T03:30:00Z",
+      "readAt": null
+    },
+    {
+      "id": "ntf_due_rj1006",
+      "tailorId": "tailor_rajesh",
+      "type": "delivery_due",
+      "tailorOrderId": "tord_rj1006",
+      "orderNumber": "TA-C3D5E7F9",
+      "amountMinor": null,
+      "createdAt": "2026-12-05T02:30:00Z",
+      "readAt": null
+    },
+    {
+      "id": "ntf_cancel_rj1012",
+      "tailorId": "tailor_rajesh",
+      "type": "order_cancelled",
+      "tailorOrderId": "tord_rj1012",
+      "orderNumber": "TA-D0E2F4A6",
+      "amountMinor": null,
+      "createdAt": "2026-12-02T15:00:00Z",
+      "readAt": "2026-12-02T16:00:00Z"
+    },
+    {
+      "id": "ntf_payout_20261130",
+      "tailorId": "tailor_rajesh",
+      "type": "payout_sent",
+      "tailorOrderId": null,
+      "orderNumber": null,
+      "amountMinor": 548730,
+      "createdAt": "2026-11-30T06:00:00Z",
+      "readAt": "2026-11-30T08:00:00Z"
+    }
+  ],
+  "pagination": {
+    "page": 1,
+    "pageSize": 100,
+    "totalItems": 6,
+    "totalPages": 1,
+    "hasNext": false
+  },
+  "meta": {
+    "requestId": "req_fixture_tailor_notifications",
+    "timestamp": "2026-12-05T08:00:00Z"
+  }
+}

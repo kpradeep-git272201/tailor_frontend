@@ -81,14 +81,14 @@
           <article class="tailor-card">
             <div class="tailor-media">
               <img
-                [src]="tailor.imageUrl"
+                [src]="(tailor.imageUrl | mediaUrl | async) ?? ''"
                 [alt]="tailor.imageAlt"
                 class="tailor-img"
                 loading="lazy"
               />
               <div class="rating-badge">
                 <span class="star-icon">&#9733;</span>
-                <span class="rating-value">{{ tailor.rating }}</span>
+                <span class="rating-value">{{ tailor.reviewCount ? tailor.rating : 'New' }}</span>
               </div>
               @if (tailor.badge) {
                 <div class="tailor-badge-pill">{{ tailor.badge }}</div>
@@ -101,7 +101,15 @@
                   <span class="tailor-price">From &#8377;{{ tailor.startingPrice }}</span>
                 }
               </div>
-              <p class="tailor-spec">{{ tailor.specialty }}</p>
+              @if (tailor.shopName) {
+                <p class="tailor-shop">
+                  @if (tailor.shopLogoUrl) { <img class="shop-logo" [src]="(tailor.shopLogoUrl | mediaUrl | async) ?? ''" alt="" /> }
+                  <span>{{ tailor.shopName }}</span>
+                </p>
+              }
+              @if (tailor.specialty) {
+                <p class="tailor-spec">{{ tailor.specialty }}</p>
+              }
               <div class="tailor-meta-row">
                 <span class="tailor-exp">{{ tailor.experienceLabel }}</span>
                 @if (tailor.distanceLabel) {
@@ -122,6 +130,24 @@
               }
               @if (tailor.availabilityLabel) {
                 <div class="availability-chip">{{ tailor.availabilityLabel }}</div>
+              }
+              @if (hasShopDetails(tailor)) {
+                <button type="button" class="view-shop-btn" [attr.aria-expanded]="expandedId() === tailor.id" (click)="onToggleShop(tailor.id)">
+                  {{ expandedId() === tailor.id ? 'Hide shop details' : 'View shop' }}
+                </button>
+                @if (expandedId() === tailor.id) {
+                  <div class="shop-details">
+                    @if (tailor.shopDescription) { <p class="shop-desc">{{ tailor.shopDescription }}</p> }
+                    @if (tailor.openingHours; as h) { <p class="shop-hours">Open {{ h.open }} – {{ h.close }}</p> }
+                    @if (tailor.shopImageUrls?.length) {
+                      <div class="shop-gallery">
+                        @for (src of tailor.shopImageUrls; track src) {
+                          <img [src]="(src | mediaUrl | async) ?? ''" alt="Shop photo" loading="lazy" />
+                        }
+                      </div>
+                    }
+                  </div>
+                }
               }
               @if (isPicking()) {
                 @if (quotes().get(tailor.id); as quote) {

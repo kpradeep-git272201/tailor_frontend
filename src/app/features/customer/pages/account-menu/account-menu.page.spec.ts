@@ -68,7 +68,7 @@ describe('AccountMenuPage', () => {
     expect(text('.avatar')).toBe('TC');
     expect(text('.profile-summary')).toContain('test@example.com');
     expect([...el().querySelectorAll('.group-title')].map((g) => g.textContent?.trim())).toEqual(['My Account', 'Payments & Updates', 'Help & Preferences']);
-    expect(rows()).toEqual(['profile', 'addresses', 'orders', 'measurements', 'payments', 'notifications', 'help', 'settings', 'privacy']);
+    expect(rows()).toEqual(['profile', 'addresses', 'orders', 'measurements', 'register-tailor', 'payments', 'notifications', 'help', 'settings', 'privacy']);
     expect(text('[data-menu="orders"] .row-sub')).toBe('1 active order');
     expect(text('[data-menu="measurements"] .row-sub')).toBe('2 saved sets');
     expect(text('[data-menu="notifications"] .row-badge')).toBe('3');
@@ -103,7 +103,10 @@ describe('AccountMenuPage', () => {
   it('should switch to the tailor dashboard for accounts that are also tailors', async () => {
     await open();
     expect(rows()).not.toContain('switch-tailor');
+    click('[data-menu="register-tailor"]');
+    expect(navCtrl.navigateForward).toHaveBeenCalledWith(['/tailor/register'], undefined);
     await open(testUser, ['customer', 'tailor']);
+    expect(rows()).not.toContain('register-tailor');
     expect(rows()).toEqual(['profile', 'addresses', 'orders', 'measurements', 'switch-tailor', 'payments', 'notifications', 'help', 'settings', 'privacy']);
     click('[data-menu="switch-tailor"]');
     expect(selectRole).toHaveBeenCalledWith('tailor');

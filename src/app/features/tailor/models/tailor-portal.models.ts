@@ -30,6 +30,8 @@ export interface TailorAccountDto {
   joinedAt: string;
   createdAt: string;
   updatedAt: string;
+  /** Mock only: created by a registration on this device (cleared by the dev reset). */
+  selfRegistered?: boolean;
 }
 
 /** GET /tailor/me/availability — the tailor's capacity record (tailors/tailor-capacity.json). */

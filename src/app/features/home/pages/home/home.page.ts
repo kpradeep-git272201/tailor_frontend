@@ -1,3 +1,5 @@
+import { MediaUrlPipe } from '../../../../core/media/media-url.pipe';
+import { AsyncPipe } from '@angular/common';
 import { Component, OnInit, OnDestroy, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { IonContent } from '@ionic/angular';
@@ -20,7 +22,7 @@ import { DeliveryAddressPickerComponent } from '../../../customer/components/del
   templateUrl: 'home.page.html',
   styleUrls: ['home.page.scss'],
   standalone: true,
-  imports: [IonContent, DeliveryAddressPickerComponent],
+  imports: [AsyncPipe, IonContent, DeliveryAddressPickerComponent, MediaUrlPipe],
 })
 export class HomePage implements OnInit, OnDestroy {
   private readonly router = inject(Router);

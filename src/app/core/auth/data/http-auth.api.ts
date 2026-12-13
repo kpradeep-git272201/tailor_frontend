@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiClient } from '../../api/api-client.service';
 import { API_ENDPOINTS } from '../../api/api-endpoints';
-import { ActiveRoleDto, AuthTokensDto, OtpChallengeDto, OtpRequestPayload, OtpVerifyPayload, UserRole } from '../auth.models';
+import { ActiveRoleDto, AuthTokensDto, OtpChallengeDto, OtpRequestPayload, OtpVerifyPayload, UserProfile, UserRole } from '../auth.models';
 import type { AuthApi } from './auth.api';
 
 /** AuthApi over HTTP (the backend). */
@@ -18,6 +18,10 @@ export class HttpAuthApi implements AuthApi {
 
   public verifyOtp(payload: OtpVerifyPayload): Observable<AuthTokensDto> {
     return this.api.post<AuthTokensDto>(API_ENDPOINTS.auth.verifyOtp, payload);
+  }
+
+  public registerRole(role: UserRole): Observable<UserProfile> {
+    return this.api.post<UserProfile>(API_ENDPOINTS.auth.roles, { role });
   }
 
   public setActiveRole(role: UserRole): Observable<ActiveRoleDto> {

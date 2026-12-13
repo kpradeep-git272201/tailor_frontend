@@ -10,13 +10,13 @@
 
     <section class="profile-summary tailor-profile" aria-label="Your tailor profile">
       <div class="avatar">
-        @if (view()?.tailor?.imageUrl; as img) { <img [src]="img" alt="" /> } @else { {{ initials() }} }
+        @if (view()?.tailor?.imageUrl; as img) { <img [src]="(img | mediaUrl | async) ?? ''" alt="" /> } @else { {{ initials() }} }
       </div>
       <div class="summary-text">
         <p class="summary-name">{{ name() }}</p>
         @if (view()?.tailor; as t) {
-          <p class="summary-meta">{{ t.specialty }}</p>
-          <p class="summary-meta"><app-icon name="star" [size]="12" /> {{ t.rating }} ({{ t.reviewCount }}) · {{ t.experienceLabel }} · {{ t.location }}</p>
+          @if (t.shopName || t.specialty) { <p class="summary-meta">{{ t.shopName || t.specialty }}</p> }
+          <p class="summary-meta"><app-icon name="star" [size]="12" /> {{ t.reviewCount ? t.rating + ' (' + t.reviewCount + ')' : 'New' }} · {{ t.experienceLabel }} · {{ t.location }}</p>
         }
         @if (view()?.account; as a) {
           <span class="account-status status-{{ a.status }}">{{ a.status === 'active' ? 'Verified tailor' : a.status === 'pending_verification' ? 'Verification pending' : 'Suspended' }}</span>
@@ -26,6 +26,11 @@
 
     <h2 class="group-title">Business</h2>
     <div class="row-list">
+      <button type="button" class="row-btn menu-row" data-menu="shop-profile" (click)="onGo('/tailor/profile')">
+        <span class="row-icon"><app-icon name="edit" /></span>
+        <span class="row-text"><span class="row-title">Shop profile</span><span class="row-sub">Your details, shop, address and photos</span></span>
+        <span class="row-chevron"><app-icon name="chevron" [size]="18" /></span>
+      </button>
       <button type="button" class="row-btn menu-row" data-menu="availability" (click)="onGo('/tailor/availability')">
         <span class="row-icon"><app-icon name="clock" /></span>
         <span class="row-text"><span class="row-title">Availability & working hours</span><span class="row-sub">{{ hoursText() }}</span></span>

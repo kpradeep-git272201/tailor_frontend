@@ -10,6 +10,19 @@ export const API_ENDPOINTS = {
     verifyOtp: '/auth/otp/verify',
     /** Switch the session's active role (customer / tailor / staff). */
     activeRole: '/auth/session/role',
+    /** Self-service registration of a role on the signed-in account (customer; tailor comes with the tailor profile). */
+    roles: '/auth/roles',
+  },
+  /** The signed-in user's tailor registration / profile (no tailor id in the path: always the caller's own). */
+  tailorProfile: {
+    me: '/tailor-profile/me',
+    draft: '/tailor-profile/me/draft',
+    submit: '/tailor-profile/me/submit',
+  },
+  /** Image uploads (multipart); the response holds the storage URL. */
+  media: {
+    images: '/media/images',
+    image: (id: string) => `/media/images/${enc(id)}`,
   },
   tailor: {
     me: '/tailor/me',

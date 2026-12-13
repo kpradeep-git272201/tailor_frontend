@@ -1,3 +1,5 @@
+import { AsyncPipe } from '@angular/common';
+import { MediaUrlPipe } from '../../../../core/media/media-url.pipe';
 import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { IonContent, NavController } from '@ionic/angular';
@@ -22,7 +24,7 @@ const DAY_LABEL: Record<string, string> = { mon: 'Mon', tue: 'Tue', wed: 'Wed', 
   templateUrl: './tailor-menu.page.html',
   styleUrls: ['./tailor-menu.page.scss'],
   standalone: true,
-  imports: [IonContent, AppIconComponent, ConfirmDialogComponent, TailorTabBarComponent],
+  imports: [IonContent, AsyncPipe, MediaUrlPipe, AppIconComponent, ConfirmDialogComponent, TailorTabBarComponent],
 })
 export class TailorMenuPage {
   private readonly tailorAccount = inject(TailorAccountService);

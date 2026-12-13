@@ -1,11 +1,11 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
-import ordersFixture from '../../assets/mock-api/tailor/orders.json';
+import ordersFixture from './fixtures/mock-api/tailor/orders.json';
 import meFixture from '../../assets/mock-api/tailor/me.json';
 import lookupsFixture from '../../assets/mock-api/tailor/lookups.json';
 import staffFixture from '../../assets/mock-api/measurements/staff.json';
-import assignmentsFixture from '../../assets/mock-api/measurements/assignments.json';
-import recordsFixture from '../../assets/mock-api/measurements/records.json';
+import assignmentsFixture from './fixtures/mock-api/measurements/assignments.json';
+import recordsFixture from './fixtures/mock-api/measurements/records.json';
 import choicesFixture from '../../assets/mock-api/measurements/method-choices.json';
 import partnersFixture from '../../assets/mock-api/measurements/partner-companies.json';
 import partnerRequestsFixture from '../../assets/mock-api/measurements/partner-requests.json';
@@ -19,8 +19,8 @@ import workflowSettingsFixture from '../../assets/mock-data/settings/workflow-se
 import calendarFixture from '../../assets/mock-data/settings/working-calendar.json';
 import workloadFixture from '../../assets/mock-data/tailors/tailor-workload.json';
 import standardsFixture from '../../assets/mock-data/articles/article-stitching-master.json';
-import notificationsFixture from '../../assets/mock-api/tailor/notifications.json';
-import transactionsFixture from '../../assets/mock-api/tailor/earnings/transactions.json';
+import notificationsFixture from './fixtures/mock-api/tailor/notifications.json';
+import transactionsFixture from './fixtures/mock-api/tailor/earnings/transactions.json';
 import e401 from '../../assets/mock-api/errors/401.json';
 import e403 from '../../assets/mock-api/errors/403.json';
 import e404 from '../../assets/mock-api/errors/404.json';
@@ -31,11 +31,20 @@ import capacityFixture from '../../assets/mock-data/tailors/tailor-capacity.json
 import pricingFixture from '../../assets/mock-data/tailors/tailor-pricing.json';
 import articlesFixture from '../../assets/mock-data/articles/articles.json';
 import tailorsFixture from '../../assets/mock-data/tailors/tailors.json';
+import usersFixture from '../../assets/mock-api/auth/users.json';
+import mediaFixture from '../../assets/mock-api/media/images.json';
+import profilesFixture from '../../assets/mock-api/tailor/profiles.json';
+import shopsFixture from '../../assets/mock-api/tailor/shops.json';
+import tailorAccountsFixture from '../../assets/mock-api/tailor/accounts.json';
+import registrationSettingsFixture from '../../assets/mock-api/tailor/registration-settings.json';
+import statesFixture from '../../assets/mock-data/settings/india-states.json';
 import { ApiConfig } from '../core/api/api.config';
 
 /**
- * Test helper: an HttpClient stand-in that serves the real mock fixture files,
- * so specs run the mock data sources exactly as the app does (no latency).
+ * Test helper: an HttpClient stand-in that serves the mock fixture files, so specs run the
+ * mock data sources exactly as the app does (no latency). Master data comes from src/assets;
+ * the transactional sample data (tailor orders, records, assignments, notifications, earnings)
+ * comes from ./fixtures — the app itself ships those empty for fresh testing.
  */
 export const MOCK_FILES: Record<string, unknown> = {
   'assets/mock-api/tailor/orders.json': ordersFixture,
@@ -66,6 +75,13 @@ export const MOCK_FILES: Record<string, unknown> = {
   'assets/mock-api/errors/422.json': e422,
   'assets/mock-api/errors/500.json': e500,
   'assets/mock-data/tailors/tailor-capacity.json': capacityFixture,
+  'assets/mock-api/auth/users.json': usersFixture,
+  'assets/mock-api/media/images.json': mediaFixture,
+  'assets/mock-api/tailor/profiles.json': profilesFixture,
+  'assets/mock-api/tailor/shops.json': shopsFixture,
+  'assets/mock-api/tailor/accounts.json': tailorAccountsFixture,
+  'assets/mock-api/tailor/registration-settings.json': registrationSettingsFixture,
+  'assets/mock-data/settings/india-states.json': statesFixture,
   'assets/mock-data/tailors/tailor-pricing.json': pricingFixture,
   'assets/mock-data/articles/articles.json': articlesFixture,
   'assets/mock-data/tailors/tailors.json': tailorsFixture,

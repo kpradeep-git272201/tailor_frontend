@@ -1,0 +1,121 @@
+:host {
+  display: block;
+}
+
+.image-field {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.preview {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 84px;
+  height: 84px;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--app-color-teal-tint);
+  color: var(--app-color-teal);
+
+  &.empty {
+    border: 1.5px dashed var(--app-color-border);
+  }
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .circle & {
+    border-radius: 50%;
+  }
+}
+
+.busy {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.7);
+}
+
+.actions {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--app-color-text-title);
+
+  em {
+    font-weight: 500;
+    font-style: normal;
+    color: var(--app-color-text-muted);
+  }
+}
+
+.hint {
+  font-size: 11.5px;
+  color: var(--app-color-text-muted);
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.pick-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1.5px solid var(--app-color-border);
+  border-radius: 999px;
+  background: var(--app-color-surface);
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--app-color-teal);
+  cursor: pointer;
+
+  input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  &.disabled {
+    opacity: 0.55;
+    pointer-events: none;
+  }
+
+  &:focus-within {
+    outline: 2px solid var(--app-color-teal);
+    outline-offset: 2px;
+  }
+}
+
+.remove-btn {
+  color: var(--app-color-danger);
+}
+
+.image-error {
+  margin: 6px 0 0;
+}

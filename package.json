@@ -10,7 +10,7 @@
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "lint": "ng lint",
-    "validate:mock-data": "node scripts/validate-mock-data.mjs"
+    "validate:mock-data": "node scripts/validate-mock-data.mjs && node scripts/validate-mock-data.mjs --test-fixtures"
   },
   "private": true,
   "dependencies": {

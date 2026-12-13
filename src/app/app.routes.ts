@@ -1,6 +1,10 @@
+import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
+import { API_CONFIG } from './core/api/api.config';
+import { devResetAvailable } from './core/dev/dev-data-reset.service';
 import { authGuard } from './core/guards/auth.guard';
 import { customerAreaGuard, partnerGuard, roleSelectGuard, staffGuard, tailorGuard } from './core/guards/role.guard';
+import { tailorProfileCompleteGuard, tailorRegisterGuard } from './features/tailor/guards/tailor-profile.guard';
 
 const staffList = () => import('./features/measurements/pages/staff-management/staff-list/staff-list.page').then((m) => m.StaffListPage);
 const staffForm = () => import('./features/measurements/pages/staff-management/staff-form/staff-form.page').then((m) => m.StaffFormPage);
@@ -194,6 +198,21 @@ export const routes: Routes = [
     redirectTo: 'tailor/dashboard',
     pathMatch: 'full',
   },
+  {
+    // Tailor registration: profile setup (signed in; the TAILOR role is granted on completion).
+    path: 'tailor/register',
+    canActivate: [tailorRegisterGuard],
+    loadComponent: () =>
+      import('./features/tailor/pages/tailor-profile-setup/tailor-profile-setup.page').then((m) => m.TailorProfileSetupPage),
+  },
+  {
+    // The completed tailor profile and shop, edited in the same form.
+    path: 'tailor/profile',
+    canActivate: [tailorGuard],
+    data: { mode: 'edit' },
+    loadComponent: () =>
+      import('./features/tailor/pages/tailor-profile-setup/tailor-profile-setup.page').then((m) => m.TailorProfileSetupPage),
+  },
   { path: 'staff', redirectTo: 'staff/dashboard', pathMatch: 'full' },
   {
     path: 'staff/dashboard',
@@ -234,63 +253,63 @@ export const routes: Routes = [
   },
   {
     path: 'tailor/dashboard',
-    canActivate: [tailorGuard],
+    canActivate: [tailorGuard, tailorProfileCompleteGuard],
     loadComponent: () =>
       import('./features/tailor/pages/tailor-dashboard/tailor-dashboard.page').then((m) => m.TailorDashboardPage),
   },
   {
     path: 'tailor/orders',
-    canActivate: [tailorGuard],
+    canActivate: [tailorGuard, tailorProfileCompleteGuard],
     loadComponent: () =>
       import('./features/tailor/pages/tailor-orders/tailor-orders.page').then((m) => m.TailorOrdersPage),
   },
   {
     path: 'tailor/orders/:id/items/:itemId/measure',
-    canActivate: [tailorGuard],
+    canActivate: [tailorGuard, tailorProfileCompleteGuard],
     data: { collector: 'tailor' },
     loadComponent: () => import('./features/measurements/pages/staff-measure/staff-measure.page').then((m) => m.StaffMeasurePage),
   },
   {
     path: 'tailor/orders/:id',
-    canActivate: [tailorGuard],
+    canActivate: [tailorGuard, tailorProfileCompleteGuard],
     loadComponent: () =>
       import('./features/tailor/pages/tailor-order-detail/tailor-order-detail.page').then((m) => m.TailorOrderDetailPage),
   },
   {
     path: 'tailor/work',
-    canActivate: [tailorGuard],
+    canActivate: [tailorGuard, tailorProfileCompleteGuard],
     loadComponent: () =>
       import('./features/tailor/pages/tailor-work/tailor-work.page').then((m) => m.TailorWorkPage),
   },
   {
     path: 'tailor/earnings',
-    canActivate: [tailorGuard],
+    canActivate: [tailorGuard, tailorProfileCompleteGuard],
     loadComponent: () =>
       import('./features/tailor/pages/tailor-earnings/tailor-earnings.page').then((m) => m.TailorEarningsPage),
   },
   {
     path: 'tailor/menu',
-    canActivate: [tailorGuard],
+    canActivate: [tailorGuard, tailorProfileCompleteGuard],
     loadComponent: () =>
       import('./features/tailor/pages/tailor-menu/tailor-menu.page').then((m) => m.TailorMenuPage),
   },
   {
     path: 'tailor/availability',
-    canActivate: [tailorGuard],
+    canActivate: [tailorGuard, tailorProfileCompleteGuard],
     loadComponent: () =>
       import('./features/tailor/pages/tailor-availability/tailor-availability.page').then((m) => m.TailorAvailabilityPage),
   },
   {
     path: 'tailor/pricing',
-    canActivate: [tailorGuard],
+    canActivate: [tailorGuard, tailorProfileCompleteGuard],
     loadComponent: () =>
       import('./features/tailor/pages/tailor-pricing/tailor-pricing.page').then((m) => m.TailorPricingPage),
   },
   // Staff Management (tailor): the same screens as the partner company's, by route data.
-  { path: 'tailor/staff', canActivate: [tailorGuard], data: { scope: 'tailor' }, loadComponent: staffList },
-  { path: 'tailor/staff/new', canActivate: [tailorGuard], data: { scope: 'tailor' }, loadComponent: staffForm },
-  { path: 'tailor/staff/:id', canActivate: [tailorGuard], data: { scope: 'tailor' }, loadComponent: staffDetail },
-  { path: 'tailor/staff/:id/edit', canActivate: [tailorGuard], data: { scope: 'tailor' }, loadComponent: staffForm },
+  { path: 'tailor/staff', canActivate: [tailorGuard, tailorProfileCompleteGuard], data: { scope: 'tailor' }, loadComponent: staffList },
+  { path: 'tailor/staff/new', canActivate: [tailorGuard, tailorProfileCompleteGuard], data: { scope: 'tailor' }, loadComponent: staffForm },
+  { path: 'tailor/staff/:id', canActivate: [tailorGuard, tailorProfileCompleteGuard], data: { scope: 'tailor' }, loadComponent: staffDetail },
+  { path: 'tailor/staff/:id/edit', canActivate: [tailorGuard, tailorProfileCompleteGuard], data: { scope: 'tailor' }, loadComponent: staffForm },
   // Third-party measurement company (THIRD_PARTY_COMPANY).
   { path: 'partner', redirectTo: 'partner/dashboard', pathMatch: 'full' },
   {
@@ -314,9 +333,15 @@ export const routes: Routes = [
   { path: 'partner/staff/:id/edit', canActivate: [partnerGuard], data: { scope: 'partner' }, loadComponent: staffForm },
   {
     path: 'tailor/notifications',
-    canActivate: [tailorGuard],
+    canActivate: [tailorGuard, tailorProfileCompleteGuard],
     loadComponent: () =>
       import('./features/tailor/pages/tailor-notifications/tailor-notifications.page').then((m) => m.TailorNotificationsPage),
+  },
+  {
+    // Development only: clear transactional test data (no route at all in production / with the real API).
+    path: 'dev/reset-data',
+    canMatch: [() => devResetAvailable(inject(API_CONFIG))],
+    loadComponent: () => import('./features/dev/pages/reset-data/reset-data.page').then((m) => m.ResetDataPage),
   },
   {
     path: '**',

@@ -116,6 +116,9 @@ export class AccountMenuPage {
     }
     if (signedIn && this.auth.hasRole('tailor')) {
       account.push({ id: 'switch-tailor', label: 'Switch to Tailor', sub: 'Your tailor dashboard, orders and earnings', icon: 'scissors', route: ROLE_HOME.tailor, switchTo: 'tailor' });
+    } else if (signedIn) {
+      // Same account (one per mobile number): the TAILOR role is added when the tailor profile is completed.
+      account.push({ id: 'register-tailor', label: 'Register as Tailor', sub: 'Set up your tailor profile and shop', icon: 'scissors', route: '/tailor/register' });
     }
     return [
       { title: 'My Account', rows: account },

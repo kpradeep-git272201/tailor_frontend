@@ -271,3 +271,74 @@
     color: var(--app-color-primary);
   }
 }
+
+/* Shop name / logo and the profile completeness card (tailor registration). */
+.welcome-shop {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 2px;
+  font-size: 12.5px;
+  font-weight: 600;
+  opacity: 0.9;
+}
+
+.shop-logo {
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  object-fit: cover;
+  background: #ffffff;
+}
+
+.profile-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 12px 16px 0;
+  padding: 14px;
+  border-radius: 16px;
+  background: var(--app-color-surface);
+  box-shadow: var(--app-shadow-card);
+}
+
+.profile-card-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+
+  strong {
+    font-size: 13.5px;
+    color: var(--app-color-primary);
+  }
+
+  span {
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--app-color-text-muted);
+  }
+}
+
+.profile-meter {
+  display: block;
+  height: 5px;
+  margin-top: 4px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--app-color-border);
+
+  span {
+    display: block;
+    height: 100%;
+    background: var(--app-color-teal);
+  }
+}
+
+.edit-profile-btn {
+  flex: none;
+  height: 36px;
+  padding: 0 14px;
+  font-size: 12.5px;
+}

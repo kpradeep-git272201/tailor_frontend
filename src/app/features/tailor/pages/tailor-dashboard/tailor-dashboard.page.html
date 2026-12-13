@@ -22,13 +22,19 @@
       <header class="welcome">
         <div class="welcome-top">
           <div class="avatar">
-            @if (photo(); as p) { <img [src]="p" alt="" /> } @else { {{ initials() }} }
+            @if (photo(); as p) { <img [src]="(p | mediaUrl | async) ?? ''" alt="" /> } @else { {{ initials() }} }
           </div>
           <div class="welcome-text">
             <p class="welcome-greeting">{{ greeting }},</p>
             <h1 class="welcome-name">{{ name() }}</h1>
+            @if (shopName(); as shop) {
+              <p class="welcome-shop">
+                @if (logo(); as l) { <img class="shop-logo" [src]="(l | mediaUrl | async) ?? ''" alt="" /> }
+                {{ shop }}
+              </p>
+            }
             @if (v.profile.tailor; as t) {
-              <p class="welcome-meta"><app-icon name="star" [size]="13" /> {{ t.rating }} · {{ t.location }}</p>
+              <p class="welcome-meta"><app-icon name="star" [size]="13" /> {{ t.reviewCount ? t.rating : 'New' }} · {{ t.location }}</p>
             }
           </div>
           <button type="button" class="bell-btn" (click)="onGo('/tailor/notifications')"
@@ -47,6 +53,19 @@
             [disabled]="togglingOnline()" (click)="onToggleOnline()"></button>
         </div>
       </header>
+
+      @if (completion(); as c) {
+        <section class="profile-card" data-card="profile">
+          <div class="profile-card-text">
+            <strong>{{ c.missing.length ? 'Shop profile ' + c.percent + '% complete' : 'Shop profile complete' }}</strong>
+            <span>{{ c.missing.length ? 'Add ' + c.missing.slice(0, 3).join(', ').toLowerCase() + (c.missing.length > 3 ? ' and more' : '') + ' to help customers choose you.' : 'Customers see your photo, shop and location.' }}</span>
+            @if (c.missing.length) {
+              <span class="profile-meter" aria-hidden="true"><span [style.width.%]="c.percent"></span></span>
+            }
+          </div>
+          <button type="button" class="btn-secondary edit-profile-btn" (click)="onGo('/tailor/profile')">Edit profile</button>
+        </section>
+      }
 
       @if (message(); as m) {
         <p class="notice dash-message" [class.error]="m.error" [attr.role]="m.error ? 'alert' : 'status'">{{ m.text }}</p>

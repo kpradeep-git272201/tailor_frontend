@@ -120,7 +120,7 @@
         <h2 class="section-title" id="details-tailors">{{ o.tailors.length > 1 ? 'Tailors' : 'Tailor' }}</h2>
         @for (t of o.tailors; track t.tailorId) {
           <article class="detail-tailor">
-            <img class="detail-tailor-img" [src]="t.imageUrl" alt="" loading="lazy" (error)="onImageError($event)" />
+            <img class="detail-tailor-img" [src]="(t.imageUrl | mediaUrl | async) ?? ''" alt="" loading="lazy" (error)="onImageError($event)" />
             <div class="detail-tailor-body">
               <h3 class="tailor-name">{{ t.name }}</h3>
               <p class="tailor-meta">

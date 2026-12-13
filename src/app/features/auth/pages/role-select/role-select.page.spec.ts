@@ -12,15 +12,20 @@ import { PendingBagActionService } from '../../../shopping-bag/services/pending-
 
 describe('RoleSelectPage', () => {
   let fixture: ComponentFixture<RoleSelectPage>;
-  let navCtrl: { navigateRoot: ReturnType<typeof vi.fn> };
+  let navCtrl: { navigateRoot: ReturnType<typeof vi.fn>; navigateForward: ReturnType<typeof vi.fn> };
+  let registerRole: ReturnType<typeof vi.fn>;
   let selectRole: ReturnType<typeof vi.fn>;
   let logout: ReturnType<typeof vi.fn>;
   let pendingBag: { resume: ReturnType<typeof vi.fn>; clear: ReturnType<typeof vi.fn> };
 
   async function open(roles: UserRole[], active: UserRole | null = null) {
     TestBed.resetTestingModule();
-    navCtrl = { navigateRoot: vi.fn() };
+    navCtrl = { navigateRoot: vi.fn(), navigateForward: vi.fn() };
     selectRole = vi.fn((role: UserRole) => of(role));
+    registerRole = vi.fn((role: UserRole) => {
+      roles.push(role);
+      return of({ id: 'u', roles });
+    });
     logout = vi.fn();
     pendingBag = { resume: vi.fn(() => null), clear: vi.fn() };
     await TestBed.configureTestingModule({
@@ -34,6 +39,7 @@ describe('RoleSelectPage', () => {
             hasRole: (r: UserRole) => roles.includes(r),
             activeRole: signal(active),
             selectRole,
+            registerRole,
           },
         },
         { provide: AccountService, useValue: { logout } },
@@ -79,12 +85,30 @@ describe('RoleSelectPage', () => {
     expect(navCtrl.navigateRoot).toHaveBeenLastCalledWith('/tailor/dashboard', { replaceUrl: true });
   });
 
-  it('should not offer the tailor role to customer-only accounts', async () => {
+  it('should send a customer who is not a tailor yet to the tailor profile setup (no role switch)', async () => {
     await open(['customer']);
-    expect(card('tailor').classList.contains('unavailable')).toBe(true);
-    expect(card('tailor').textContent).toContain('This account is not registered as a tailor.');
+    expect(card('tailor').classList.contains('unavailable')).toBe(false);
+    expect(card('tailor').classList.contains('register')).toBe(true);
+    expect(card('tailor').textContent).toContain('Set up your profile and shop');
     click(card('tailor'));
     expect(selectRole).not.toHaveBeenCalled();
+    expect(registerRole).not.toHaveBeenCalled();
+    expect(navCtrl.navigateForward).toHaveBeenCalledWith('/tailor/register');
+  });
+
+  it('should register the customer role on a new account, then continue as customer', async () => {
+    await open([]);
+    expect(card('customer').classList.contains('register')).toBe(true);
+    click(card('customer'));
+    expect(registerRole).toHaveBeenCalledWith('customer');
+    expect(selectRole).toHaveBeenCalledWith('customer');
+    expect(navCtrl.navigateRoot).toHaveBeenLastCalledWith('/home', { replaceUrl: true });
+  });
+
+  it('should hide the staff and measurement company roles from accounts without them', async () => {
+    await open([]);
+    expect(card('staff')).toBeNull();
+    expect(card('partner')).toBeNull();
   });
 
   it('should mark the current role and show errors', async () => {

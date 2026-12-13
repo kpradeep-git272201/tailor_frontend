@@ -12,6 +12,7 @@ const LOGIN_URL = 'assets/mock-data/auth/login.json';
 const STAFF_URL = 'assets/mock-api/measurements/staff.json';
 const PARTNERS_URL = 'assets/mock-api/measurements/partner-companies.json';
 const TAILORS_URL = 'assets/mock-data/tailors/tailors.json';
+const USERS_URL = 'assets/mock-api/auth/users.json';
 const envelope = (data: unknown) => ({ success: true, status: 200, message: null, data, meta: { requestId: 'req_fixture', timestamp: '2026-12-05T08:00:00Z' } });
 
 /** A measurement staff record (the employer's invitation). */
@@ -98,6 +99,7 @@ describe('AuthService', () => {
     httpMock.expectOne(STAFF_URL).flush(envelope(staff));
     httpMock.expectOne(PARTNERS_URL).flush(envelope(partners));
     httpMock.expectOne(TAILORS_URL).flush([{ id: 'tailor_rajesh', name: 'Master Rajesh' }]);
+    httpMock.expectOne(USERS_URL).flush({ ...envelope([]), pagination: { page: 1, pageSize: 20, totalItems: 0, totalPages: 1, hasNext: false } });
   };
   const flushLogin = (staff: unknown[] = [], partners: unknown[] = []) => {
     httpMock.expectOne(LOGIN_URL).flush(mockData);
@@ -148,15 +150,16 @@ describe('AuthService', () => {
       expect(service.pendingMobile()).toBe('8888888888');
     });
 
-    it('should fail with a 422 for a number that is not registered', async () => {
-      const promise = firstValueFrom(service.requestOtp({ countryCode: '+91', mobileNumber: '9876543210' }));
+    it('should send an OTP to a new number (sign-up), but refuse an invalid one with a 422', async () => {
+      const fresh = firstValueFrom(service.requestOtp({ countryCode: '+91', mobileNumber: '9876543210' }));
       flushLogin();
+      expect((await fresh).success).toBe(true);
+      const promise = firstValueFrom(service.requestOtp({ countryCode: '+91', mobileNumber: '5123456789' }));
       flushError(422, 'VALIDATION_FAILED');
       const error = await promise.catch((e) => e);
       expect(error).toBeInstanceOf(ApiError);
       expect(error.status).toBe(422);
-      expect(error.message).toContain('Only the test mobile numbers 9999999999, 8888888888');
-      expect(error.fieldErrors.mobileNumber).toBeTruthy();
+      expect(error.fieldErrors.mobileNumber).toContain('valid 10-digit mobile number');
     });
   });
 
@@ -174,6 +177,15 @@ describe('AuthService', () => {
       const error = await promise.catch((e) => e);
       expect(error.message).toContain('Invalid OTP. Please enter the test OTP: 123456');
       expect(service.isAuthenticated()).toBe(false);
+    });
+
+    it('should create an account without roles for a new number (one account per number)', async () => {
+      const res = await login('9876543210');
+      expect(res.session?.user.id).toBe('usr_9876543210');
+      expect(service.roles()).toEqual([]);
+      expect(service.isNewAccount()).toBe(true);
+      expect(service.activeRole()).toBeNull();
+      await expect(firstValueFrom(service.selectRole('tailor'))).rejects.toMatchObject({ status: 403 });
     });
 
     it('should start a session with the account roles and no active role', async () => {

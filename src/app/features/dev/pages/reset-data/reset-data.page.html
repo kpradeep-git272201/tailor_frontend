@@ -1,0 +1,60 @@
+<ion-content [fullscreen]="true" class="page-ion-content">
+  <div class="page-viewport rd">
+    <header class="page-topbar">
+      <h1 class="topbar-title">Reset test data</h1>
+    </header>
+    <p class="rd-dev">Development only · mock data</p>
+
+    @if (done(); as d) {
+      <section class="card rd-card rd-done" role="status">
+        <h2>Test data cleared</h2>
+        <p>{{ d.totalRecords }} records removed on {{ d.at | date: 'd MMM y, h:mm a' }}. Master data and test accounts are unchanged.</p>
+        <table class="rd-table">
+          <tbody>
+            @for (l of d.cleared; track l.id) {
+              <tr [class.empty]="l.records === null"><td>{{ l.label }}</td><td class="num">{{ l.records ?? '—' }} → 0</td></tr>
+            }
+          </tbody>
+        </table>
+        <button type="button" class="btn-primary rd-start" (click)="onStart()">Start fresh testing (log in)</button>
+      </section>
+    }
+
+    <section class="card rd-card">
+      <h2>Will be cleared <span class="rd-total">{{ preview().totalRecords }} records</span></h2>
+      <p class="rd-note">Orders, measurements, assignments, requests, notifications, bag, addresses and the session on this device.</p>
+      <table class="rd-table rd-preview">
+        <tbody>
+          @for (l of preview().cleared; track l.id) {
+            <tr [class.empty]="l.records === null" [attr.data-id]="l.id"><td>{{ l.label }}</td><td class="num">{{ l.records ?? '—' }}</td></tr>
+          }
+        </tbody>
+      </table>
+    </section>
+
+    <section class="card rd-card">
+      <h2>Kept</h2>
+      <p class="rd-note">Articles, fabrics, colours, stitching prices, measurement templates and guides, settings and the test accounts come from the JSON files and are not touched.</p>
+      @if (preview().preserved.length) {
+        <table class="rd-table">
+          <tbody>
+            @for (l of preview().preserved; track l.id) {
+              <tr [class.empty]="l.records === null"><td>{{ l.label }}<br /><small>{{ l.id }}</small></td><td class="num">{{ l.records ?? '—' }}</td></tr>
+            }
+          </tbody>
+        </table>
+      }
+    </section>
+
+    <div class="rd-actions">
+      <button type="button" class="btn-secondary" (click)="onRefresh()">Refresh</button>
+      <button type="button" class="btn-primary rd-reset" [disabled]="!preview().totalRecords" (click)="confirming.set(true)">Clear test data</button>
+    </div>
+  </div>
+</ion-content>
+
+@if (confirming()) {
+  <app-confirm-dialog title="Clear all test data?" [danger]="true" confirmText="RESET" confirmLabel="Clear data"
+    message="Removes orders, measurements, assignments, requests, notifications, the bag, added addresses and the session on this device. Master data and test accounts stay. This cannot be undone."
+    (confirmed)="onConfirm()" (cancelled)="confirming.set(false)" />
+}
