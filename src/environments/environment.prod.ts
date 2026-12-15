@@ -7,7 +7,10 @@ export const environment = {
     mockBaseUrl: 'assets/mock-api',
     mockLatencyMs: 350,
     timeoutMs: 20000,
-    /** Never enable in production: test accounts and the test OTP are for development only. */
-    testLogin: false,
+    /**
+     * Demo sign-in on the mock data (any valid mobile number, test OTP 123456): no backend sends
+     * real OTPs yet. Turn off together with dataSource 'http' once the backend is live.
+     */
+    testLogin: true,
   },
 };

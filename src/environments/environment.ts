@@ -3,7 +3,7 @@
 // The list of file replacements can be found in `angular.json`.
 
 export const environment = {
-  production: true,
+  production: false,
   /**
    * Data source of the API-backed services (auth, tailor portal).
    * To use the backend: dataSource 'http' and the real baseUrl. Nothing else changes.
