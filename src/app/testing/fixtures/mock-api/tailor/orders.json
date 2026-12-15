@@ -443,7 +443,7 @@
           "variantId": "var_shirt_silk_ivory",
           "fabricName": "Ivory Silk Shirt",
           "colorName": "Ivory",
-          "imageUrl": "assets/images/articles/slik-fabric.png",
+          "imageUrl": "assets/images/articles/slik-fabric.jpg",
           "quantity": 1,
           "stitchingUnitPriceMinor": 79900
         }
@@ -690,7 +690,7 @@
           "variantId": "var_shirt_wool_grey",
           "fabricName": "Heather Grey Wool Shirt",
           "colorName": "Heather Grey",
-          "imageUrl": "assets/images/articles/wool-fabric.png",
+          "imageUrl": "assets/images/articles/wool-fabric.jpg",
           "quantity": 2,
           "stitchingUnitPriceMinor": 79900
         }

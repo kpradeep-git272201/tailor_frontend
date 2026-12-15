@@ -3,7 +3,7 @@
     "id": "cotton",
     "name": "Cotton",
     "description": "100% Breathable Organic Cotton",
-    "imageUrl": "assets/images/articles/cotton-fabric.png",
+    "imageUrl": "assets/images/articles/cotton-fabric.jpg",
     "isVisible": true,
     "createdAt": "2026-10-17T08:00:00Z",
     "updatedAt": "2026-10-17T08:00:00Z"
@@ -12,7 +12,7 @@
     "id": "linen",
     "name": "Linen",
     "description": "Premium French Flax Linen",
-    "imageUrl": "assets/images/articles/linen-fabric.png",
+    "imageUrl": "assets/images/articles/linen-fabric.jpg",
     "isVisible": true,
     "createdAt": "2026-10-17T08:00:00Z",
     "updatedAt": "2026-10-17T08:00:00Z"
@@ -21,7 +21,7 @@
     "id": "silk",
     "name": "Silk",
     "description": "Mulberry Natural Raw Silk",
-    "imageUrl": "assets/images/articles/slik-fabric.png",
+    "imageUrl": "assets/images/articles/slik-fabric.jpg",
     "isVisible": true,
     "createdAt": "2026-10-17T08:00:00Z",
     "updatedAt": "2026-10-17T08:00:00Z"
@@ -30,7 +30,7 @@
     "id": "wool",
     "name": "Wool",
     "description": "Fine Soft Heather Grey Wool",
-    "imageUrl": "assets/images/articles/wool-fabric.png",
+    "imageUrl": "assets/images/articles/wool-fabric.jpg",
     "isVisible": true,
     "createdAt": "2026-10-17T08:00:00Z",
     "updatedAt": "2026-10-17T08:00:00Z"
@@ -48,7 +48,7 @@
     "id": "denim",
     "name": "Denim",
     "description": "Durable Twill Indigo Denim",
-    "imageUrl": "assets/images/articles/material_denim.png",
+    "imageUrl": "assets/images/articles/material_denim.jpg",
     "isVisible": true,
     "createdAt": "2026-10-17T08:00:00Z",
     "updatedAt": "2026-10-17T08:00:00Z"

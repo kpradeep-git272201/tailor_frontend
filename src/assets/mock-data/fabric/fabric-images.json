@@ -20,7 +20,7 @@
   {
     "id": "img_shirt_blue_cloth_1",
     "variantId": "var_shirt_blue_cloth",
-    "url": "assets/images/articles/fabric_blue_cloth.png",
+    "url": "assets/images/articles/fabric_blue_cloth.jpg",
     "alt": "Royal Blue Fabric",
     "sortOrder": 1,
     "createdAt": "2026-10-17T08:00:00Z",
@@ -38,7 +38,7 @@
   {
     "id": "img_shirt_silk_ivory_1",
     "variantId": "var_shirt_silk_ivory",
-    "url": "assets/images/articles/slik-fabric.png",
+    "url": "assets/images/articles/slik-fabric.jpg",
     "alt": "Ivory Silk Shirt",
     "sortOrder": 1,
     "createdAt": "2026-10-17T08:00:00Z",
@@ -47,7 +47,7 @@
   {
     "id": "img_shirt_wool_grey_1",
     "variantId": "var_shirt_wool_grey",
-    "url": "assets/images/articles/wool-fabric.png",
+    "url": "assets/images/articles/wool-fabric.jpg",
     "alt": "Heather Grey Wool Shirt",
     "sortOrder": 1,
     "createdAt": "2026-10-17T08:00:00Z",
