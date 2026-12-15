@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { DatePipe } from '@angular/common';
 import { AppIconComponent } from '../../../../shared/components/app-icon/app-icon.component';
 import { StaffJobCard } from '../../utils/staff-dashboard.utils';
-import { MEASUREMENT_STATUS_INFO, orderMeasurementStatus } from '../../utils/measurement-workflow.utils';
+import { orderMeasurementStatus, staffItemStatus } from '../../utils/measurement-workflow.utils';
 
 /**
  * One measurement job of the signed-in staff member: order, customer, area, assigned date,
@@ -42,7 +42,7 @@ export class StaffJobCardComponent {
   public readonly card = input.required<StaffJobCard>();
   public readonly opened = output<void>();
 
-  public readonly status = computed(() => MEASUREMENT_STATUS_INFO[orderMeasurementStatus(this.card().job.items)]);
+  public readonly status = computed(() => staffItemStatus(orderMeasurementStatus(this.card().job.items)));
   public readonly area = computed(() => {
     const a = this.card().job.address;
     return [a.line2 || a.line1, a.city].filter(Boolean).join(', ');

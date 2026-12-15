@@ -49,3 +49,64 @@
 .sm-guide {
   margin: 0 16px 14px;
 }
+
+.sm-mode,
+.sm-photos {
+  margin: 0 16px 14px;
+  padding: 14px;
+
+  .section-title {
+    margin: 0 0 10px;
+  }
+}
+
+.sm-modes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.sm-mode-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 62px;
+  padding: 8px 4px;
+  border: 1.5px solid var(--app-color-border);
+  border-radius: 12px;
+  background: var(--app-color-surface);
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  color: var(--app-color-text-body);
+  cursor: pointer;
+
+  &.active {
+    border-color: var(--app-color-teal);
+    background: var(--app-color-teal-tint);
+    color: var(--app-color-teal);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+  }
+}
+
+.sm-mode-hint {
+  margin: 10px 0 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--app-color-text-body);
+}
+
+.sm-photo-error {
+  margin: 8px 0 0;
+}
+
+.req {
+  color: var(--app-color-danger);
+}

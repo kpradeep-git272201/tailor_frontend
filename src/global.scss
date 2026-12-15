@@ -171,3 +171,20 @@ body, html {
     border: 1px solid #bbf7d0;
   }
 }
+
+// The tailor / staff bottom navigation (app shell) is fixed over every screen of that role: keep page content clear of it.
+ion-app.has-tabbar .page-viewport {
+  padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+}
+
+// Pages sit in their own stacking context under the shell, so a page's dialog or bottom sheet
+// can never rise above the fixed tab bar: hide the bar while a modal is open on the visible page.
+ion-app:has(.ion-page:not(.ion-page-hidden) [aria-modal='true']) :is(app-tailor-tab-bar, app-staff-tab-bar) {
+  display: none;
+}
+
+// Sticky bottom actions (measurement form) rest just above the tab bar instead of under it.
+ion-app.has-tabbar .mf-actions {
+  bottom: calc(60px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: 8px;
+}

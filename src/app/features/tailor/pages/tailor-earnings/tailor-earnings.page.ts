@@ -11,7 +11,6 @@ import { TailorOrderService } from '../../services/tailor-order.service';
 import { LOADING, dataOf, loadOnEach } from '../../../../shared/utils/load-state.utils';
 import { AppIconComponent } from '../../../../shared/components/app-icon/app-icon.component';
 import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
-import { TailorTabBarComponent } from '../../components/tailor-tab-bar/tailor-tab-bar.component';
 
 type Filter = 'all' | EarningTransactionType;
 type TxnState =
@@ -27,7 +26,7 @@ const TXN_STATUS: Record<EarningTransactionDto['status'], string> = { pending: '
   templateUrl: './tailor-earnings.page.html',
   styleUrls: ['./tailor-earnings.page.scss'],
   standalone: true,
-  imports: [IonContent, DatePipe, AppIconComponent, MoneyPipe, TailorTabBarComponent],
+  imports: [IonContent, DatePipe, AppIconComponent, MoneyPipe],
 })
 export class TailorEarningsPage {
   private readonly earnings = inject(TailorEarningsService);

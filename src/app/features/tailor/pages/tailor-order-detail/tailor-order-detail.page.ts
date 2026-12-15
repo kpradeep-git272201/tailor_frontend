@@ -36,6 +36,7 @@ import {
   MEASUREMENT_STATUS_INFO,
   METHOD_LABEL,
   STITCHING_STATUS_INFO,
+  SUBMISSION_METHOD_INFO,
   collectorText,
   openVisit,
   stitchingEligibility,
@@ -50,7 +51,7 @@ import {
 } from '../../../measurements/models/measurement-workflow.models';
 
 const PROGRESS_CONFIRM: Record<TailorProgressStatus, string> = {
-  in_progress: 'Every item has approved measurements. The customer will see that stitching has started.',
+  in_progress: 'You approved the measurements of every item. The customer will see that stitching has started.',
   stitching_completed: 'The customer will see that stitching is completed. Schedule a trial next, or mark the order ready for delivery.',
   trial_completed: 'The fitting is right. The customer will see Trial Completed; mark the order ready for delivery next.',
   alteration_required: '',
@@ -63,8 +64,9 @@ const PROGRESS_CONFIRM: Record<TailorProgressStatus, string> = {
  * Tailor order details — /tailor/orders/:id.
  * Customer, delivery address, items, trial, progress and the next action. Three
  * independent statuses: the order (accept/decline), the measurements (Measurement
- * Management: assign staff, schedule the visit, versions and approvals) and stitching
- * (Start stitching only once every item's measurements are approved).
+ * Management: assign staff, schedule the visit, versions; each article's submitted
+ * measurements are reviewed and approved by the tailor on its review page) and stitching
+ * (Start stitching only once the tailor has approved every item's measurements).
  */
 @Component({
   selector: 'app-tailor-order-detail',
@@ -177,7 +179,7 @@ export class TailorOrderDetailPage {
   }
 
   public onAccept(): void {
-    this.run(this.orders.accept(this.id), 'Order accepted. Assign measurement staff next — stitching starts after the customer approves the measurements.');
+    this.run(this.orders.accept(this.id), 'Order accepted. Assign measurement staff next — stitching starts after you approve the measurements.');
   }
 
   public onOpenSheet(sheet: 'reject' | 'trial' | 'alteration' | 'assign' | 'visit' | 'partner'): void {
@@ -227,6 +229,15 @@ export class TailorOrderDetailPage {
     const w = this.workflow();
     if (!w || w.assignment?.method !== 'tailor_self' || !this.canArrange() || this.remeasurementPending()) return false;
     return item.status !== 'approved' && item.status !== 'approval_pending';
+  }
+
+  /** Opens the article's submitted measurements (approve or request a correction there). */
+  public onReview(itemId: string): void {
+    this.navCtrl.navigateForward(['/tailor/orders', this.id, 'items', itemId, 'review']);
+  }
+
+  public submissionLabel(record: OrderMeasurementRecordDto): string {
+    return SUBMISSION_METHOD_INFO[record.submissionMethod].label.toLowerCase();
   }
 
   public onMeasure(itemId: string): void {

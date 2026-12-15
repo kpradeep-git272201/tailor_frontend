@@ -44,9 +44,9 @@ Role keys stay lowercase in code (they were already used by guards, the session 
 
 | Code | Key | Home | Granted by | Can |
 |---|---|---|---|---|
-| `CUSTOMER` | `customer` | `/home` | Self sign-up (OTP) | Place orders; choose saved measurements or a visit; review (read-only), approve, request re-measurement |
-| `TAILOR` | `tailor` | `/tailor/dashboard` | Tailor onboarding | Accept orders; manage own staff; assign own staff / self / a partner; accept re-measurements; start stitching once approved |
-| `MEASUREMENT_STAFF` | `staff` | `/staff/dashboard` | Invitation by an employer | See only own jobs; schedule, confirm and start visits; save drafts; submit measurements |
+| `CUSTOMER` | `customer` | `/home` | Self sign-up (OTP) | Place orders; choose saved measurements or a visit; view the submitted measurements, photos and guide **read-only** (no approval rights); request a reschedule |
+| `TAILOR` | `tailor` | `/tailor/dashboard` | Tailor onboarding | Accept orders; manage own staff; assign own staff / self / a partner; **approve measurements or request a correction (sole approval authority)**; start stitching once every item is approved |
+| `MEASUREMENT_STAFF` | `staff` | `/staff/dashboard` | Invitation by an employer | See only own jobs; schedule, confirm and start visits; save drafts; submit measurements (typed, photos of the written sheet, or both) to the tailor |
 | `THIRD_PARTY_COMPANY` | `partner` | `/partner/dashboard` | Platform verification (company record) | See requests addressed to the company; accept/decline; manage company staff; assign company staff |
 
 A staff record carries `employerType` (`tailor` \| `partner`) and `employerId` (tailor id or partner company id). Role definitions with these rules: `src/assets/mock-data/auth/roles.json`.
@@ -60,25 +60,28 @@ A staff record carries `employerType` (`tailor` \| `partner`) and `employerId` (
    - plus `partner` **only** if the user is `adminUserId` of an **active** partner company.
    A phone that belongs only to a *deactivated* staff record is refused with **403** ("Your staff account is deactivated…").
 3. `OtpPage.continueAfterLogin`:
-   - **exactly one role** → `selectRole(role)` → `ROLE_HOME[role]` (no Role Selection screen);
-   - **several roles** → Role Selection, which lists **only the roles the account holds**;
+   - **exactly one role** (customer, tailor or partner) → `selectRole(role)` → `ROLE_HOME[role]` (no Role Selection screen);
+   - **any account holding `staff`** (also staff-only), **several roles**, or a **new number** (no role yet) → Role Selection. A staff member is never sent straight to the Staff Dashboard. Role Selection offers:
+     - Customer and Tailor to everyone (self-service, registered on selection; Tailor opens the profile setup until it is complete);
+     - **Continue as Staff** only when the server resolved `staff` at login (an active staff record for the number, with its employer). It is never offered to accounts without one, and never granted by selecting it. `selectRole('staff')` is re-checked on the server (403 if the record was deactivated since);
+     - Measurement Company only to accounts holding it;
    - a pending "add to bag" action still forces the customer role (existing behaviour).
 4. `setActiveRole` checks the role against the **server-resolved** roles, not the session's copy. A forged `localStorage` role is refused.
 5. Guards (`core/guards/role.guard.ts`: `tailorGuard`, `staffGuard`, `partnerGuard`, `customerGuard`) protect every area. A wrong role is sent to its own home.
 
-Staff never choose a role. They are created by an employer (§4) and resolved automatically at login.
+Staff are created by an employer (§4) and resolved automatically at every OTP login. Staff can later register as customer or tailor on the **same account** (staff profile › *Shop or work as a tailor* / *Switch role*); the staff role always comes from the staff record.
 
 Mock accounts:
 
 | Phone | Roles | Lands on |
 |---|---|---|
 | 9999999999 | customer + tailor | Role Selection |
-| 7777777777 / 6666666666 | staff (Rajesh's staff) | `/staff/dashboard` |
-| 9333333333 / 9222222222 | staff (MeasureRight) | `/staff/dashboard` |
-| 9111111111 | staff (FitPro) | `/staff/dashboard` |
+| 7777777777 / 6666666666 | staff (Rajesh's staff) | Role Selection (Continue as Staff → `/staff/dashboard`) |
+| 9333333333 / 9222222222 | staff (MeasureRight) | Role Selection (Continue as Staff → `/staff/dashboard`) |
+| 9111111111 | staff (FitPro) | Role Selection (Continue as Staff → `/staff/dashboard`) |
 | 9444444444 | partner (MeasureRight admin) | `/partner/dashboard` |
 | 9454545454 | partner (FitPro admin) | `/partner/dashboard` |
-| any other | customer | `/home` |
+| any other (valid) | none yet: new account | Role Selection (Customer / Tailor) |
 
 ## 4. Staff registration and management
 
@@ -105,7 +108,7 @@ Rules (`MockStaffManagementApi` + `staff-management.utils.ts`):
 
 1. The tailor accepts the order → **Assign staff / measure myself** (`app-visit-sheet`, mode `assign`, `allowSelf`).
 2. The assigned staff member sees the job on the Staff Dashboard (`/staff/dashboard`) and in My Jobs (`/staff/visits`) (only their own; no prices). They schedule, confirm and start the visit, open `/staff/assignments/:id/items/:itemId/measure`, save drafts and submit.
-3. Each submit creates an immutable version (`approval_pending`). The job completes when every item has a submitted version.
+3. The staff member chooses **how** they submit (§8a): typed values, photos of the written sheet, or both. Each submit creates an immutable version (`approval_pending`) that goes to the **tailor** for approval. The job completes when every item has a submitted version, and reopens when the tailor asks for a correction.
 4. The tailor can reassign at any time unless a visit is in progress.
 
 **Tailor self measurement** (`method: 'tailor_self'`): assigning with `staffId: null` makes the tailor the collector. The tailor measures from the order page ("Take measurements") at `/tailor/orders/:id/items/:itemId/measure`. This is the same `StaffMeasurePage` in `collector: 'tailor'` mode, with the same form, guide and validation.
@@ -142,39 +145,66 @@ Partner staff submits all items ───► request completed
 
 The measurement form is **dynamic**, driven by `measurement-templates.json` (the active template version per article, fields with min/max, required flags and choices). This was already in place and is reused as is.
 
-**Visual guide** (`components/measurement-guide`, `measurement-guides.json`): an optional SVG figure (front/back) that highlights the field being edited (`fieldFocused` output of the form). Per-article overrides (e.g. `art_pant`). Hidden when no guide exists for the article.
+**Visual guide** (`components/measurement-guide`, `measurement-guides.json`): an optional SVG figure (front/back) that highlights the field being edited (`fieldFocused` output of the form) and marks every point that already has a value (`doneFields`, fed by the form's `filledChanged` output; "X of Y points measured"). Tapping a point focuses its field. Per-article overrides (e.g. `art_pant`). Hidden when no guide exists for the article.
 
-## 8. Customer measurement review and approval
+## 8. Staff submission and tailor approval
 
-- The order's measurements panel shows the customer stages **Measurement Pending → Staff Assigned (or Tailor Measuring) → Measurement Submitted → Measurement Approved**, plus **Re-measurement Requested** / **Reschedule Requested** (`customerMeasurementStatus`); My Orders shows **Tailor Accepted** until a stage is reached (`customerOrderStage`). Per-item hints are *Pending*, *Review needed*, *Re-measurement*, *Reschedule requested* or *Approved* (`customerItemHint`). Internal statuses (draft, visit confirmed…) are never shown. See `ORDER_MEASUREMENT_WORKFLOW_DOCUMENTATION.md` for the full lifecycle.
-- The item review page (`/orders/.../items/:itemId/measurements`) is **read-only**: tailor, fabric/colour, who collected, all values and every past version. There are **no editable inputs**. Actions are **Approve Measurements** and **Request Re-measurement** (reason ≥ the minimum length).
-- Only the latest version can be approved (an older one returns 409). Approval is always the customer's own act. Nothing is ever auto-approved, except reused saved measurements, which the customer chose themselves (an approved copy).
-- Customers can no longer type suggested values (`requestedValues: null`). The spec asks for a reason only.
+### 8a. Staff submission (`/staff/assignments/:id/items/:itemId/measure`, also the tailor's self measurement)
 
-## 9. Re-measurement workflow
+The measure page asks **"How are you submitting?"** (`submissionMethod`):
 
-1. Customer: **Request Re-measurement** with a reason → the version becomes `correction_requested`, and a `RemeasurementRequestDto(requested)` is created. The tailor is notified.
-2. Tailor: the order page shows the request with **Accept** (confirm dialog) → `acceptRemeasurement` → `remeasurement_accepted`. The customer is notified, and the job reopens.
-3. Until accepted, scheduling, assigning, partner requests and staff submissions all return **409**.
-4. The tailor (or partner, for partner jobs) schedules the new visit → `remeasurement_scheduled`.
-5. The collector submits → **a new immutable version** (`version + 1`, `approval_pending`). Older versions keep their values. The request becomes `completed` and the customer is notified (`remeasurement_completed`).
-6. The customer must approve again. **Never auto-approved.**
+| Method | Label | Values | Photos |
+|---|---|---|---|
+| `manual` | Typed values | All required fields of the article template | none |
+| `paper_photos` | Photos of written sheet | not stored (empty) | 1 – 6 pages, required |
+| `manual_with_photos` | Typed values + sheet photos | All required fields | 1 – 6 pages, required |
+
+- **Photos** (`components/measurement-photos`): *Take photo* (camera, `capture="environment"`) or *Upload from gallery* (several files). Each page has a preview (tap to open full screen with previous/next), **Retake**, **Replace** and **Remove**. Uploads run one at a time.
+- Quality: a sheet is resized only above **2048 px** on its longest side and saved as JPEG at quality **0.92** (`MEDIA_MAX_SIDE.measurement_sheet`, `MEDIA_JPEG_QUALITY`). Other images keep 0.85. Validation: image types only (JPG/PNG/WebP), not empty, source ≤ 25 MB, the stored file within the media size limit; errors appear under the photos.
+- Uploads use `MediaApi.upload(file, 'measurement_sheet')`; the record stores only `{ id, url }` references (never data URLs). The server accepts a photo only if the submitting user uploaded it with purpose `measurement_sheet`, or it is already on a version of the same item (kept on a correction), otherwise **422**.
+- Rules (`submissionErrors`): at most 6 pages, no duplicates; on submit, the photo modes need at least one page; `manual` with photos is refused (choose *Both*). Drafts keep the method and the photos.
+- **Manual entry** keeps the dynamic article form and the visual guide; the guide marks the measured points while values are entered.
+- Submit asks for confirmation (*Submit to the tailor?*). The version becomes `approval_pending`; the tailor gets `approval_pending`, the customer and the partner admin get `measurement_submitted`.
+
+### 8b. Tailor approval (`/tailor/orders/:id/items/:itemId/review`)
+
+Only the tailor approves. The tailor order page has a per-item **Review & approve** button (primary while a version waits), otherwise *View measurements*. The review page shows the latest version: status, method, who collected it and when, notes, the values with the changes from the previous version highlighted, the sheet photos, the visual guide and the history.
+
+- **Approve measurements** (confirm dialog) → `POST /tailor/orders/{id}/measurements/{recordId}/approve` → the version becomes `approved` with `review: { status: 'approved', at, reviewedBy: { userId, tailorId, name } }`. The customer, the collector and the partner admin get `measurement_approved` (customer text: *"… approved by your tailor. Stitching can proceed."*).
+- **Request correction** (reason 5 – 500 characters) → `POST …/{recordId}/correction` → the version becomes `correction_requested` with the reason; the **same job reopens** (`assigned`) for the same collector; the collector, the partner admin and the customer get `measurement_correction_requested`.
+- Only the latest `approval_pending` version of an accepted order can be decided (**409** otherwise, e.g. an older version or one already decided). Another tailor's order → 404; customers, staff and partners → 403.
+
+### 8c. Customer review (read-only)
+
+- The item page (`/orders/.../items/:itemId/measurements`) shows the latest version, the method, the values, the sheet photos (view only) and the guide, plus the history. **There are no Accept, Approve, Reject or Correction buttons**, and the customer measurement API has no approval endpoint.
+- Notices: *Measurement Under Review* (waiting for the tailor), *Measurement Update Pending* (the tailor asked for a correction, with the reason) and *Approved by your tailor on … Stitching can proceed.*
+- The customer can still choose saved measurements or a visit before anything is collected, and request a **reschedule** of a visit that did not happen.
+- Reused saved measurements are a copy (`source: 'saved_profile'`) that also goes to the tailor as `approval_pending`.
+
+## 9. Correction workflow
+
+1. Tailor: **Request correction** with a reason → the version becomes `correction_requested`; the job reopens for the same collector.
+2. Staff: the job shows **Correction Required** with the tailor's reason. The measure page starts from the previous version (method, values, photos) and shows the reason.
+3. Staff submits → **a new immutable version** (`version + 1`, `approval_pending`). Version 1 keeps its values, photos and the correction reason.
+4. Tailor approves (or asks again). **Never auto-approved.**
+
+Customer re-measurement requests (`RemeasurementRequestDto`) from earlier data are still read and can still be accepted by the tailor, but customers can no longer create them.
 
 ## 10. Measurement status lifecycle
 
-| Internal status | Spec code | Customer sees |
-|---|---|---|
-| `pending` | `PENDING` | Measurement Pending |
-| `staff_assigned` | `ASSIGNED` | Measurement Pending |
-| `visit_scheduled` | `SCHEDULED` | Measurement Pending |
-| `in_progress` | `IN_PROGRESS` | Measurement Pending |
-| `approval_pending` | `CUSTOMER_APPROVAL_PENDING` | Measurement Pending (hint: Review needed) |
-| `correction_requested` | `REMEASUREMENT_REQUESTED` | Measurement Pending (hint: Re-measurement) |
-| `remeasurement_accepted` | `REMEASUREMENT_ACCEPTED` | Measurement Pending |
-| `remeasurement_scheduled` | `REMEASUREMENT_SCHEDULED` | Measurement Pending |
-| `approved` | `APPROVED` | Measurement Approved |
+Each role sees its own label for the same item status:
 
-Item status: `itemStatus(latest, draft, assignment, remeasurement)`. Order status: the least advanced item (`orderMeasurementStatus`, `STATUS_RANK`). Mapping: `MEASUREMENT_STATUS_CODE`.
+| Event | Internal status | Staff (`staffItemStatus`) | Tailor (`MEASUREMENT_STATUS_INFO`) | Customer (`customerMeasurementStatus`) |
+|---|---|---|---|---|
+| Assigned | `staff_assigned` / `visit_scheduled` / `in_progress` | Measurement Pending / Visit Scheduled / Measuring | Awaiting Measurement / Visit Scheduled / Measuring | Measurement Pending |
+| Submitted | `approval_pending` | Submitted | Measurement Approval Pending | Measurement Under Review |
+| Accepted | `approved` | Completed | Measurement Approved | Measurement Approved |
+| Correction | `correction_requested` | Correction Required | Correction Required | Measurement Update Pending |
+| Resubmitted | `approval_pending` | Submitted | Measurement Approval Pending | Measurement Under Review |
+
+Spec codes (`MEASUREMENT_STATUS_CODE`): `PENDING`, `ASSIGNED`, `SCHEDULED`, `IN_PROGRESS`, `TAILOR_APPROVAL_PENDING`, `CORRECTION_REQUIRED`, `REMEASUREMENT_ACCEPTED`, `REMEASUREMENT_SCHEDULED`, `RESCHEDULE_REQUESTED`, `APPROVED`. Version status (`RECORD_STATUS_INFO`): `draft`, `approval_pending`, `correction_requested`, `approved`.
+
+Item status: `itemStatus(latest, draft, assignment, remeasurement)`. Order status: the least advanced item (`orderMeasurementStatus`, `STATUS_RANK`).
 
 ## 11. JSON file structures with examples
 
@@ -244,13 +274,20 @@ Measurement version (record), relevant fields:
 ```json
 {
   "id": "omsr_…_c1_v2", "tailorOrderId": "tord_…", "orderItemId": "c1", "articleId": "art_shirt",
-  "templateId": "shirt-v2", "version": 2, "status": "approval_pending", "unit": "in",
-  "values": { "chest": 40, "sleeve": 26 }, "method": "partner",
+  "templateId": "shirt-v2", "version": 2, "status": "approved", "unit": "in",
+  "submissionMethod": "manual_with_photos",
+  "values": { "chest": 40, "sleeve": 26 },
+  "photos": [{ "id": "img_…", "url": "mock-media://img_…" }],
+  "method": "partner",
   "collectedBy": { "staffId": "staff_kavita", "userId": "usr_staff_33333", "name": "Kavita Singh",
                    "role": "staff", "employerType": "partner", "employerId": "partner_measureright",
-                   "partnerName": "MeasureRight Services" }
+                   "partnerName": "MeasureRight Services" },
+  "submittedAt": "2026-12-13T09:10:00Z",
+  "review": { "status": "approved", "at": "2026-12-13T10:02:00Z", "reason": null,
+              "reviewedBy": { "userId": "usr_tailor_99999", "tailorId": "tailor_rajesh", "name": "Master Rajesh" } }
 }
 ```
+`review.status` is `pending` (draft / waiting), `approved` or `correction_requested` (with `reason`) and always matches the version status. `submissionMethod` is `manual` (no photos), `paper_photos` (photos, empty values) or `manual_with_photos`. Sheet photos are rows of `media/images.json` with `purpose: "measurement_sheet"`. `scripts/validate-mock-data.mjs` checks all of this.
 
 Re-measurement request:
 ```json
@@ -260,7 +297,7 @@ Re-measurement request:
 ```
 `status`: `requested` → `accepted` → `scheduled` → `completed`.
 
-Status event: `{ id, tailorOrderId, orderItemId, event, actor: { userId, role, name }, note, at }`. `event` is one of `collector_assigned`, `partner_requested`, `partner_accepted`, `partner_declined`, `partner_cancelled`, `visit_scheduled`, `visit_started`, `draft_saved`, `submitted`, `approved`, `remeasurement_requested`, `remeasurement_accepted`, `saved_profile_reused`.
+Status event: `{ id, tailorOrderId, orderItemId, event, actor: { userId, role, name }, note, at }`. `event` is one of `collector_assigned`, `partner_requested`, `partner_accepted`, `partner_declined`, `partner_cancelled`, `visit_scheduled`, `visit_started`, `draft_saved`, `submitted`, `approved` (by the tailor), `correction_requested` (by the tailor), `remeasurement_requested`, `remeasurement_accepted`, `saved_profile_reused`.
 
 Notification: `{ id, recipientUserId, recipientRole, type, tailorOrderId, orderId, orderNumber, subject, createdAt, readAt }`.
 
@@ -269,16 +306,16 @@ Notification: `{ id, recipientUserId, recipientRole, type, tailorOrderId, orderI
 | Service | Responsibility |
 |---|---|
 | `AuthService` (+ `AuthApi`) | OTP login, server-resolved roles, active role, session |
-| `TailorOrderService` (+ `TailorApi`) | Accept orders, workflow, assign staff/self, visits, partner request/cancel, accept re-measurement, self-measurement job, start stitching |
-| `MeasurementWorkflowService` (+ `MeasurementApi`) | Customer workflow, method choice, approve, request re-measurement; staff jobs, visits, drafts, submit |
+| `TailorOrderService` (+ `TailorApi`) | Accept orders, workflow, assign staff/self, visits, partner request/cancel, **approve measurements / request correction**, accept re-measurement, self-measurement job, start stitching |
+| `MeasurementWorkflowService` (+ `MeasurementApi`) | Customer workflow (read-only review), method choice, reschedule; staff jobs, visits, drafts, submit with sheet photos (`uploadSheetPhoto`) |
 | `StaffManagementService` (+ `StaffManagementApi`) | List, detail, create, edit, activate/deactivate staff for the signed-in employer |
 | `PartnerService` (+ `PartnerApi`) | Partner dashboard, company, jobs, accept/decline, assign company staff |
 | `MeasurementNotificationService` (+ `MeasurementNotificationApi`) | The signed-in user's measurement notifications for the active role; text from `MEASUREMENT_NOTIFICATION_TEXT` |
 | `MeasurementGuideService` | Loads the SVG guide for an article |
-| `MockMeasurementStore` (mock only) | Snapshot of all tables; shared writes (`writeRecord`), history (`log`), notifications (`notify`) |
+| `MockMeasurementStore` (mock only) | Snapshot of all tables; shared writes (`writeRecord`, `review` for the tailor decision), history (`log`), notifications (`notify`) |
 
-Notification events (all emitted by the mock): `order_accepted`, `job_assigned`, `partner_request_received`, `partner_request_accepted`, `partner_request_declined`, `partner_staff_assigned`, `visit_scheduled`, `measurement_submitted`, `approval_pending`, `measurement_approved`, `remeasurement_requested`, `remeasurement_accepted`, `remeasurement_completed`.
-They are shown by `app-measurement-updates` on the tailor, customer and staff notification pages and on the partner dashboard.
+Notification events (all emitted by the mock): `order_accepted`, `job_assigned`, `partner_request_received`, `partner_request_accepted`, `partner_request_declined`, `partner_staff_assigned`, `visit_scheduled`, `measurement_submitted`, `approval_pending`, `measurement_approved`, `measurement_correction_requested`, `remeasurement_requested`, `remeasurement_accepted`, `remeasurement_completed`.
+Texts depend on the recipient role (`MEASUREMENT_NOTIFICATION_TEXT[type](subject, role)`). They are shown by `app-measurement-updates` on the tailor, customer and staff notification pages and on the partner dashboard.
 
 ## 13. Route and dashboard changes
 
@@ -286,6 +323,7 @@ New routes (`src/app/app.routes.ts`):
 
 | Route | Guard | Page |
 |---|---|---|
+| `/tailor/orders/:id/items/:itemId/review` | tailor (+ profile complete) | `TailorMeasurementReviewPage` (approve / request correction) |
 | `/tailor/orders/:id/items/:itemId/measure` | tailor | `StaffMeasurePage` (tailor self measurement) |
 | `/tailor/staff`, `/new`, `/:id`, `/:id/edit` | tailor | Staff list / form / detail (scope `tailor`) |
 | `/partner` → `/partner/dashboard` | partner | `PartnerDashboardPage` |
@@ -297,7 +335,9 @@ Dashboard and page changes:
 - Tailor dashboard and menu: **Staff Management** link.
 - Tailor order detail: method label and instructions; *Assign staff / measure myself*; *Request a measurement company instead*; partner request block (status, cancel); re-measurement accept card; per-item *Take measurements* (self); the stitching-eligibility reason; `?assign=<staffId>` preselects staff from Staff details.
 - Staff visits: employer label (tailor or company); *Switch role* only for multi-role accounts.
-- Customer measurements panel and item page: customer-only statuses, collector text, read-only review.
+- Tailor order detail: per-item *Review & approve* / *View measurements*, the submission method and the correction reason.
+- Staff measure page: submission method choice, sheet photos, guide with measured points.
+- Customer measurements panel and item page: customer-only statuses, collector text, read-only review with photos; no approval controls.
 - Notification pages: the measurement updates feed.
 
 ## 14. Security and authorization rules
@@ -307,8 +347,9 @@ Enforced by the mock "server" and **required of the real backend**:
 2. Every endpoint checks the **active role**. Customers and staff get 403 on tailor endpoints; customers get 403 on staff and partner endpoints; tailors get 403 on partner endpoints, and the reverse.
 3. **Employer isolation:** a tailor sees only their own staff and orders; a partner sees only requests addressed to it and its own staff. Anything else returns **404** (no existence leak).
 4. **Staff see only jobs where they are the collector** (`collectorUserId`). There are no prices in staff or partner payloads.
-5. A customer acts only on their own orders. Approval and re-measurement belong to the customer only.
-6. Versions are immutable. A re-submission always creates a new version; only the latest can be approved.
+5. **Only the tailor of the order approves or requests a correction** (`/tailor/orders/{id}/measurements/{recordId}/approve|correction`, tailor role, own order). The customer API has no approval endpoint; customers, staff and partners get 403. The reviewer's user id and tailor id are stored on the version.
+6. Versions are immutable. A re-submission always creates a new version; only the latest `approval_pending` version can be decided.
+6a. Sheet photos are accepted only from the submitting user (or already on the item); customer data stays read-only.
 7. A deactivated staff member can't log in as staff or be assigned.
 
 The mock session is read from `localStorage` (`readMockSession`). This is a simulation; real enforcement needs a signed token checked server-side.
@@ -318,9 +359,9 @@ The mock session is read from `localStorage` (`readMockSession`). This is a simu
 `stitchingEligibility(orderStatus, items)` (`measurement-workflow.utils.ts`):
 - The order must be `accepted` (waiting to start).
 - It must have at least one item.
-- **Every item's latest version must be `approved`.** Otherwise it returns `eligible: false`, `blockingItems` (the item ids) and the reason *"Waiting for the customer to approve the measurements of: Pant."*
+- **Every item's latest version must be `approved`.** Otherwise it returns `eligible: false`, `blockingItems` (the item ids) and the reason *"Measurements not approved by the tailor yet: Pant."*
 
-The tailor API (`updateOrderStatus → in_progress`) returns **409** while not eligible. The tailor order page shows the same reason and disables the button. A pending re-measurement makes the item not approved, so stitching is blocked again.
+The tailor API (`updateOrderStatus → in_progress`) returns **409** while not eligible. The tailor order page shows the same reason and disables the button. A correction request (or a pending re-measurement) makes the item not approved, so stitching is blocked again.
 
 ## 16. Future backend API requirements
 
@@ -331,7 +372,10 @@ Endpoints are defined in `src/app/core/api/api-endpoints.ts` and called by the `
 | GET | `/tailor/partners` | Active partner companies |
 | POST | `/tailor/orders/{id}/partner-request` | Request a partner |
 | POST | `/tailor/orders/{id}/partner-request/cancel` | Cancel a waiting request |
-| POST | `/tailor/orders/{id}/remeasurements/{requestId}/accept` | Accept a re-measurement |
+| POST | `/tailor/orders/{id}/measurements/{recordId}/approve` | Tailor approves a version |
+| POST | `/tailor/orders/{id}/measurements/{recordId}/correction` | Tailor requests a correction `{ reason }` |
+| POST | `/media/images` (purpose `measurement_sheet`) | Upload a sheet photo |
+| POST | `/tailor/orders/{id}/remeasurements/{requestId}/accept` | Accept a (legacy) re-measurement |
 | GET | `/tailor/orders/{id}/self-measurement` | Tailor self-measurement job |
 | PUT / POST | `/tailor/orders/{id}/self-measurement/items/{itemId}/measurements[/submit]` | Draft / submit (self) |
 | GET / POST | `/{tailor\|partner}/staff/members` | List / create staff |
@@ -341,18 +385,79 @@ Endpoints are defined in `src/app/core/api/api-endpoints.ts` and called by the `
 | POST | `/partner/requests/{id}/accept` \| `/decline` \| `/assign` | Answer and assign |
 | GET / POST | `/me/notifications/measurements[/read]` | Notifications |
 
-Existing endpoints (`/measurements/...`, `/staff/assignments/...`, `/tailor/orders/{id}/measurement-staff`, `.../measurement-visits`) keep their contracts, with the new fields added.
+Existing endpoints (`/measurements/...`, `/staff/assignments/...`, `/tailor/orders/{id}/measurement-staff`, `.../measurement-visits`) keep their contracts, with the new fields added (`submissionMethod`, `photoIds` on save/submit; `submissionMethod`, `photos`, `review` on records). The customer `POST /measurements/records/{id}/approve` and `.../correction` endpoints were **removed**.
 
 The backend must also:
 - resolve roles at OTP verification (§3) and return them in the session;
 - send push/SMS for the notification events;
 - invite staff (SMS link) and verify partner companies;
 - write the status history;
-- validate measurements against the template version stored on the record.
+- validate measurements against the template version stored on the record;
+- store sheet photos durably (the mock keeps them in IndexedDB on the device), check ownership and purpose, and enforce tailor-only approval.
 
 ## 17. Testing results
 
-Run on 2026-12-12 (`ng test --watch=false`, vitest), from `D:\Project\tailor_forntend`:
+### 13 Dec 2026: staff submission methods and tailor-only approval
+
+Unit tests (`ng test --watch=false`, from `D:\Project\tailor_forntend`):
+
+```
+Test Files  68 passed (68)
+     Tests  598 passed (598)
+```
+
+Other checks:
+- `ng lint`: all files pass.
+- `tsc`, app and spec: no errors.
+- Mock-data validator, app data and `--test-fixtures`: OK.
+- Development build: success.
+
+New file `measurements/data/measurement-approval.spec.ts` (7 tests) covers the required cases:
+1. **Photos only:** two pages, empty values, saved against the order item and article; the tailor sees *Measurement Approval Pending*.
+2. **Manual only:** required values enforced, no photos.
+3. **Manual + photos**, with 422 for:
+   - photo mode without photos;
+   - manual mode with photos;
+   - duplicate photos;
+   - another user's photo;
+   - an unknown photo id;
+   - missing values.
+
+   Drafts keep the method and the photos.
+4. **Tailor approves:** status `approved`, reviewer stored; approving again returns 409.
+5. **Before approval:** the customer sees *Measurement Under Review*.
+6. **After approval:** the customer sees *Measurement Approved* and gets the `measurement_approved` notification; staff see *Completed*.
+7. **No customer approval:** the customer API has no approval methods; the tailor endpoints return 403 for customers and staff.
+8. **Correction loop:**
+   - a reason is required (422 without one);
+   - statuses become *Correction Required* (staff and tailor) and *Measurement Update Pending* (customer);
+   - staff resubmit v2, and v1 is kept with its reason;
+   - approving v1 returns 409; approving v2 allows stitching.
+9. **Two articles:** starting stitching returns 409 until the tailor approves both.
+
+Updated specs:
+- `mock-measurement.api.spec.ts`, `measurement-management.spec.ts` and `order-lifecycle.spec.ts` now use tailor approval instead of customer approval.
+- `measurement-workflow.utils.spec.ts` now covers `submissionErrors`, the role labels and `correctionErrors`.
+
+Browser end-to-end test (headless Chrome via CDP, 390 × 844 mobile viewport, development build):
+- **72 / 72 checks passed**, with no console errors and no off-site requests.
+- The run covers the full order lifecycle to delivery. Checks added for this change:
+  - Three submission modes are offered.
+  - Photos only hides the measurement fields and the guide.
+  - An empty photo submission and a GIF are refused.
+  - Two pages upload at full size (1600×1200 and 1200×900); one page can be removed and one replaced.
+  - *Both* keeps the photo, and the guide shows "9 of 9 points measured".
+  - The tailor review page shows the values, the photo, the guide and both decisions.
+  - The customer sees *Under Review* read-only, with no approve, accept, reject or correction buttons.
+  - A correction needs a reason. The customer then sees *Update Pending*, and staff see *Correction Required*.
+  - The staff form starts from v1 (mode, values and photo), and v2 is submitted.
+  - The tailor approves v2. The change is highlighted and the history is kept.
+  - The customer sees *Measurement Approved… Stitching can proceed*.
+- **Not tested:** a real phone camera. The run checked that `capture="environment"` is present but uploaded through file inputs.
+
+### 12 Dec 2026
+
+Unit tests (`ng test --watch=false`, from `D:\Project\tailor_forntend`):
 
 ```
 Test Files  61 passed (61)
@@ -380,11 +485,13 @@ New and updated tests:
 - Tailor and partner Staff Management (list, add, details with job tabs, edit, activate/deactivate, assign job).
 - Partner company: dashboard, jobs (incoming/assigned/completed/history), accept/decline, assign staff, company profile.
 - Three collection methods (self, own staff, partner), with the tailor staying the order owner.
-- A read-only customer review; customer-only statuses; the "collected by X through Y" text.
-- Re-measurement with tailor acceptance and immutable versions; no auto-approval.
+- **Staff submission methods**: typed values, photos of the written sheet (camera/gallery, several pages, retake/replace/remove, full-size JPEG 0.92), or both; the guide marks measured points.
+- **Tailor-only approval** (review page, approve / request correction with reason) enforced in the API; the reviewer is stored on the version.
+- A read-only customer review (values, photos, guide) with no approval controls; role-specific statuses (staff / tailor / customer); the "collected by X through Y" text.
+- Correction loop through the same staff job, with immutable versions; no auto-approval.
 - The stitching gate across all items.
 - An optional SVG visual guide that highlights the focused field (front/back).
-- Status history and 13 notification events; a notifications feed in every role.
+- Status history and 14 notification events with role-specific texts; a notifications feed in every role.
 - Mock JSON tables and Http-ready API classes.
 
 **Partially implemented**
@@ -397,6 +504,10 @@ New and updated tests:
 - **Per-item assignment:** the spec allows a different collector per item; the app uses **one job per tailor order** covering all items. Splitting is a model change (assignment per item) and was not done.
 - **Numeric IDs** in the spec vs the app's string-prefix ids (`staff_…`, `masg_…`): kept string ids for consistency.
 - **Customer-suggested values** were removed per spec (reason only). Confirm whether suggestions should return as a note.
+- **Saved-measurement reuse** now also waits for the tailor's approval (before 13 Dec it was approved immediately). Confirm this is wanted.
+- **Customer re-measurement requests**: customers can no longer create them (only the tailor requests corrections). Old requests are still read and can be accepted; the code can be removed once no data uses it.
+- **Sheet photos** live only on the device in the mock (IndexedDB). They cannot be shown on another device until a real media backend stores them.
+- **Photo-only versions** have no typed values, so they can't be saved to the customer's measurement profile or diffed between versions.
 - **Staff who belong to two employers:** not supported (one employer per phone). Confirm whether a freelancer may work for several.
 - **Partner commercial terms** (fees, settlement between tailor and partner) are not specified and not implemented.
 - **Partner registration / verification flow** and staff invitation SMS: backend/admin work.

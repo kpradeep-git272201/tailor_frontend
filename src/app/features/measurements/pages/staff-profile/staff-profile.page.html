@@ -29,22 +29,18 @@
         <button type="button" class="sp-row notifications-row" (click)="onNotifications()">
           <app-icon name="bell" [size]="18" /> <span>Notifications</span> <app-icon name="chevron" [size]="16" />
         </button>
-        @if (canSwitch()) {
-          <button type="button" class="sp-row switch-role-btn" (click)="onSwitchRole()">
-            <app-icon name="repeat" [size]="18" /> <span>Switch role</span> <app-icon name="chevron" [size]="16" />
-          </button>
-        }
+        <button type="button" class="sp-row switch-role-btn" (click)="onSwitchRole()">
+          <app-icon name="repeat" [size]="18" /> <span>{{ canSwitch() ? 'Switch role' : 'Shop or work as a tailor' }}</span> <app-icon name="chevron" [size]="16" />
+        </button>
         <button type="button" class="sp-row logout-btn" (click)="confirmingLogout.set(true)">
           <app-icon name="logout" [size]="18" /> <span>Log out</span>
         </button>
       </section>
     }
 
-    <div class="t-bottom-spacer"></div>
   </div>
 </ion-content>
 
-<app-staff-tab-bar active="profile" />
 
 @if (confirmingLogout()) {
   <app-confirm-dialog title="Log out?" message="You will need your phone number and an OTP to sign in again." confirmLabel="Log out"

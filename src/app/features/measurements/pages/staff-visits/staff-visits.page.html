@@ -42,8 +42,8 @@
                 </span>
                 <span class="sc-line">Order {{ s.a.assignment.orderNumber }} · {{ s.a.customer.name }}</span>
                 <span class="sc-line muted">Submitted {{ s.r.submittedAt | date: 'd MMM, h:mm a' }}</span>
-                @if (s.r.customerApproval.status === 'correction_requested') {
-                  <span class="sc-fix">Correction: “{{ s.r.customerApproval.reason }}”</span>
+                @if (s.r.review.status === 'correction_requested') {
+                  <span class="sc-fix">Correction required: “{{ s.r.review.reason }}”</span>
                 }
               </button>
             } @empty {
@@ -75,8 +75,6 @@
         </section>
       }
     }
-    <div class="t-bottom-spacer"></div>
   </div>
 </ion-content>
 
-<app-staff-tab-bar [active]="completedView ? 'completed' : 'jobs'" [pending]="assigned().length" />

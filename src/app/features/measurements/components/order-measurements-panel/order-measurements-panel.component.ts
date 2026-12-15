@@ -41,7 +41,7 @@ export class OrderMeasurementsPanelComponent {
     return MEASUREMENT_STATUS_INFO['measurementStatus' in w ? w.measurementStatus : w.status];
   }
 
-  /** The customer's primary status: Measurement Pending / Measurement Approved. */
+  /** The customer's primary status: Measurement Pending / Under Review / Approved / Update Pending. */
   public customerStatus(w: OrderWorkflowDto) {
     return customerMeasurementStatus(w.measurementStatus, w.assignment?.method ?? null);
   }
@@ -64,7 +64,8 @@ export class OrderMeasurementsPanelComponent {
 
   /** The item's call to action on the customer side. */
   public action(w: OrderWorkflowDto, i: ItemMeasurementView): { label: string; primary: boolean } {
-    if (i.status === 'approval_pending') return { label: 'Review & approve', primary: true };
+    // Review only: the tailor approves.
+    if (i.status === 'approval_pending') return { label: 'View (under review)', primary: false };
     if ((w.orderStatus === 'requested' || w.orderStatus === 'accepted') && !i.latest && !i.draft && !i.method) {
       return { label: 'Choose how to measure', primary: true };
     }

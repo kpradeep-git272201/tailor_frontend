@@ -88,7 +88,7 @@
                 <span class="status-pill tone-{{ info(i).tone }}">{{ info(i).label }}</span>
                 @if (i.draft) { <span class="sv-draft">Draft saved {{ i.draft.updatedAt | date: 'd MMM, h:mm a' }}</span> }
                 @if (i.latest?.status === 'correction_requested') {
-                  <span class="sv-fix">Customer asked: “{{ i.latest!.customerApproval.reason }}”</span>
+                  <span class="sv-fix">Correction required by the tailor: “{{ i.latest!.review.reason }}”</span>
                 }
               </div>
               @if (canMeasure(i)) {

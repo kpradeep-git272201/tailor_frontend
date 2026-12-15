@@ -2,18 +2,20 @@ import { ChangeDetectionStrategy, Component, computed, input, signal } from '@an
 import { DatePipe } from '@angular/common';
 import { MeasurementTemplate } from '../../../customer/models/account.models';
 import { OrderMeasurementRecordDto } from '../../models/measurement-workflow.models';
-import { RECORD_STATUS_INFO, templateForRecord } from '../../utils/measurement-workflow.utils';
+import { RECORD_STATUS_INFO, SUBMISSION_METHOD_INFO, templateForRecord } from '../../utils/measurement-workflow.utils';
 import { MeasurementRecordComponent } from '../measurement-record/measurement-record.component';
+import { MeasurementPhotosComponent } from '../measurement-photos/measurement-photos.component';
 
 /**
- * Every submitted version of an item, newest first: who took it, when, the customer's
- * decision and (expanded) the values with the changes from the version before.
+ * Every submitted version of an item, newest first: who took it, when, how (values, sheet
+ * photos or both), the tailor's decision and (expanded) the values with the changes from the
+ * version before, and the sheet photos.
  * Versions are never edited: a correction is always a new version.
  */
 @Component({
   selector: 'app-measurement-history',
   standalone: true,
-  imports: [DatePipe, MeasurementRecordComponent],
+  imports: [DatePipe, MeasurementRecordComponent, MeasurementPhotosComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (!entries().length) {
@@ -26,19 +28,24 @@ import { MeasurementRecordComponent } from '../measurement-record/measurement-re
             <span class="mh-version">v{{ e.record.version }}</span>
             <span class="mh-meta">
               <strong>{{ e.record.source === 'saved_profile' ? 'Saved measurements reused' : 'Taken by ' + e.record.collectedBy.name }}</strong>
-              <span>{{ (e.record.submittedAt ?? e.record.createdAt) | date: 'd MMM y, h:mm a' }} · {{ e.record.unit === 'in' ? 'inches' : 'cm' }}</span>
+              <span>{{ (e.record.submittedAt ?? e.record.createdAt) | date: 'd MMM y, h:mm a' }} · {{ method(e.record) }}</span>
             </span>
             <span class="status-pill tone-{{ info(e.record).tone }}">{{ info(e.record).label }}</span>
           </button>
-          @if (e.record.customerApproval.status === 'correction_requested') {
-            <p class="mh-reason">Correction asked {{ e.record.customerApproval.at | date: 'd MMM, h:mm a' }}: “{{ e.record.customerApproval.reason }}”</p>
-          } @else if (e.record.customerApproval.status === 'approved' && e.record.customerApproval.at) {
-            <p class="mh-approved">Approved {{ e.record.customerApproval.at | date: 'd MMM y, h:mm a' }}</p>
+          @if (e.record.review.status === 'correction_requested') {
+            <p class="mh-reason">Correction requested by the tailor {{ e.record.review.at | date: 'd MMM, h:mm a' }}: “{{ e.record.review.reason }}”</p>
+          } @else if (e.record.review.status === 'approved' && e.record.review.at) {
+            <p class="mh-approved">Approved by the tailor {{ e.record.review.at | date: 'd MMM y, h:mm a' }}</p>
           }
           @if (open() === e.record.id) {
             <div class="mh-body">
               @if (e.previous) { <p class="mh-diff-note">Changes from v{{ e.previous.version }} are highlighted.</p> }
-              <app-measurement-record [record]="e.record" [previous]="e.previous" [template]="e.template" />
+              @if (e.record.submissionMethod !== 'paper_photos') {
+                <app-measurement-record [record]="e.record" [previous]="e.previous" [template]="e.template" />
+              }
+              @if (e.record.photos.length) {
+                <app-measurement-photos class="mh-photos" [photos]="e.record.photos" />
+              }
             </div>
           }
         </li>
@@ -61,6 +68,11 @@ export class MeasurementHistoryComponent {
 
   public info(r: OrderMeasurementRecordDto) {
     return RECORD_STATUS_INFO[r.status];
+  }
+
+  public method(r: OrderMeasurementRecordDto): string {
+    const unit = r.unit === 'in' ? 'inches' : 'cm';
+    return r.submissionMethod === 'paper_photos' ? SUBMISSION_METHOD_INFO.paper_photos.label : r.submissionMethod === 'manual_with_photos' ? `${unit} + sheet photos` : unit;
   }
 
   public toggle(id: string): void {

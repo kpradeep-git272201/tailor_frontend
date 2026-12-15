@@ -60,9 +60,9 @@
             <div class="om-item-text">
               <strong>{{ i.articleName }}</strong>
               @if (i.latest?.status === 'approved') {
-                <span class="om-ok">Approved v{{ i.latest!.version }} · {{ i.latest!.customerApproval.at | date: 'd MMM y' }}</span>
+                <span class="om-ok">Approved by your tailor v{{ i.latest!.version }} · {{ i.latest!.review.at | date: 'd MMM y' }}</span>
               } @else {
-                <span class="status-pill tone-{{ i.status === 'approval_pending' ? 'warning' : 'info' }} om-item-status">{{ itemHint(i) }}</span>
+                <span class="status-pill tone-{{ i.status === 'approval_pending' ? 'info' : 'warning' }} om-item-status">{{ itemHint(i) }}</span>
               }
             </div>
             <a class="om-item-btn" [class.primary]="action(w, i).primary"

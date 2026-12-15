@@ -9,7 +9,7 @@ import { MockMediaStore } from './mock-media.store';
 import type { MediaApi } from './media.api';
 
 export const MEDIA_TABLE = 'media/images.json';
-const PURPOSES: readonly MediaPurpose[] = ['tailor_profile', 'shop_logo', 'shop_gallery'];
+const PURPOSES: readonly MediaPurpose[] = ['tailor_profile', 'shop_logo', 'shop_gallery', 'measurement_sheet'];
 
 /**
  * MediaApi simulated on the device: checks the file like the server, keeps the file in the

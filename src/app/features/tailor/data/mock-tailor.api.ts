@@ -39,11 +39,12 @@ import {
   PartnerCompanyDto,
   PartnerRequestDto,
   PartnerRequestInput,
+  RequestCorrectionRequest,
   SaveMeasurementsRequest,
   ScheduleVisitRequest,
   StaffAssignmentDto,
 } from '../../measurements/models/measurement-workflow.models';
-import { NOTE_MAX, openVisit, versionsOf, visitErrors, withVisit } from '../../measurements/utils/measurement-workflow.utils';
+import { NOTE_MAX, correctionErrors, openVisit, versionsOf, visitErrors, withVisit } from '../../measurements/utils/measurement-workflow.utils';
 import { noteErrors, staffAvailability } from '../../measurements/utils/staff-management.utils';
 import { newUuid } from '../../../shared/utils/id.utils';
 import { mockTailorAccounts } from './mock-tailor-accounts';
@@ -248,7 +249,7 @@ export class MockTailorApi implements TailorApi {
         if ((request.note ?? '').length > 300) return this.mock.invalid([{ field: 'note', message: 'Use up to 300 characters' }]);
         // The central stitching eligibility rule (the backend enforces the same).
         if (request.status === 'in_progress' && !order.measurement.canStartStitching) {
-          return this.mock.error(409, 'Stitching can start once the customer has approved the measurements of every item.');
+          return this.mock.error(409, 'Stitching can start once you have approved the measurements of every item.');
         }
         let alteration = order.alteration ?? null;
         if (request.status === 'alteration_required') {
@@ -490,6 +491,45 @@ export class MockTailorApi implements TailorApi {
           this.store.log(order.id, rq.orderItemId, 'remeasurement_accepted', this.actor(ctx), rq.kind === 'reschedule' ? 'Reschedule' : null, at);
           this.store.notify(rq.kind === 'reschedule' ? 'reschedule_accepted' : 'remeasurement_accepted', order, this.store.customerRecipients(order), rq.articleName, at);
           return this.workflowAfterWrite(order, lookups, rq.kind === 'reschedule' ? 'Reschedule accepted. Schedule the new visit (same or another staff member).' : 'Re-measurement accepted. Arrange the new measurements.');
+        })
+      )
+    );
+  }
+
+  /** Accepts the submitted measurements of an item. Only the order's tailor reaches this (403 for any other role, 404 for another tailor's order). */
+  public approveMeasurement(id: string, recordId: string): Observable<OrderWorkflowDto> {
+    return this.reviewMeasurement(id, recordId, 'approve', null);
+  }
+
+  /** Asks for corrected measurements: the version stays in the history and the job goes back to its collector. */
+  public requestMeasurementCorrection(id: string, recordId: string, request: RequestCorrectionRequest): Observable<OrderWorkflowDto> {
+    return this.reviewMeasurement(id, recordId, 'correction', request);
+  }
+
+  private reviewMeasurement(id: string, recordId: string, decision: 'approve' | 'correction', request: RequestCorrectionRequest | null): Observable<OrderWorkflowDto> {
+    return this.mock.sendData(() =>
+      this.withOrder(id, (order, ctx) =>
+        this.mock.with(combineLatest([this.store.snapshot(), this.lookups()]), ([snap, lookups]) => {
+          if (request) {
+            const errors = correctionErrors(request);
+            if (errors.length) return this.mock.invalid(errors);
+          }
+          const result = this.store.review({
+            snap,
+            order,
+            recordId,
+            decision,
+            reason: request?.reason ?? null,
+            reviewer: { userId: ctx.session.user.id, tailorId: ctx.account.tailorId, name: this.store.tailorName(snap, order.tailorId) },
+            actor: this.actor(ctx),
+            now: ctx.now,
+          });
+          if (!result.ok) return this.mock.error(result.status, result.message);
+          return this.workflowAfterWrite(
+            order,
+            lookups,
+            decision === 'approve' ? `${result.record.articleName}: measurements approved. The customer has been informed.` : `${result.record.articleName}: correction requested. It goes back to the measurer.`
+          );
         })
       )
     );
@@ -874,11 +914,8 @@ export class MockTailorApi implements TailorApi {
         for (const r of snap.records.filter((x) => x.source === 'staff_visit' && x.submittedAt)) {
           const o = orders.find((x) => x.id === r.tailorOrderId);
           if (!o) continue;
+          // Submitted measurements wait for the tailor's own approval (approving / correcting is the tailor's act).
           derived.push(notification(`ntf_msub_${r.id}`, 'measurement_submitted', o, r.submittedAt!));
-          if (r.customerApproval.status === 'approved' && r.customerApproval.at) derived.push(notification(`ntf_mok_${r.id}`, 'measurement_approved', o, r.customerApproval.at));
-          if (r.customerApproval.status === 'correction_requested' && r.customerApproval.at) {
-            derived.push(notification(`ntf_mfix_${r.id}`, 'measurement_correction', o, r.customerApproval.at));
-          }
         }
         return [...mine, ...derived.filter((n) => !ids.has(n.id))].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
       })

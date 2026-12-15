@@ -171,6 +171,7 @@
                     }
                   </select>
                   @if (error('state'); as e) { <span class="field-error">{{ e }}</span> }
+                  @else if (stateFromPin()) { <span class="field-hint">Filled from the PIN code. Change it if needed.</span> }
                 </label>
               </section>
             }

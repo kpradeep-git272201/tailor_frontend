@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { makeAddress } from '../../../testing/mock-checkout';
+import statesMaster from '../../../../assets/mock-data/settings/india-states.json';
 import {
   describeMissingFields,
   emptyAddressInput,
@@ -9,6 +10,7 @@ import {
   isAddressComplete,
   missingAddressFields,
   normalizeAddressInput,
+  stateForPinCode,
   toE164Phone,
   toLocalPhone,
 } from './address.utils';
@@ -70,5 +72,42 @@ describe('address utils', () => {
     expect(fromNominatim({ error: 'Unable to geocode' })).toBeNull();
     expect(fromNominatim({ address: { country_code: 'in' } })).toBeNull();
     expect(fromNominatim(null)).toBeNull();
+  });
+});
+
+describe('stateForPinCode', () => {
+  const master = statesMaster as { states: string[]; pinPrefixes: Record<string, string> };
+
+  it('should find the state of a complete PIN code from the master data (longest prefix wins)', () => {
+    const cases: Record<string, string> = {
+      '201005': 'Uttar Pradesh', // Ghaziabad
+      '110001': 'Delhi',
+      '122002': 'Haryana',
+      '160017': 'Chandigarh',
+      '160062': 'Punjab', // Mohali
+      '248001': 'Uttarakhand', // Dehradun
+      '282005': 'Uttar Pradesh',
+      '403001': 'Goa',
+      '400001': 'Maharashtra',
+      '500001': 'Telangana',
+      '560001': 'Karnataka',
+      '600001': 'Tamil Nadu',
+      '605001': 'Puducherry',
+      '682001': 'Kerala',
+      '700001': 'West Bengal',
+      '737101': 'Sikkim',
+      '781001': 'Assam',
+      '834001': 'Jharkhand',
+      '800001': 'Bihar',
+    };
+    for (const [pin, state] of Object.entries(cases)) expect(stateForPinCode(pin, master.pinPrefixes), pin).toBe(state);
+  });
+
+  it('should return null for incomplete, invalid or unknown PIN codes', () => {
+    for (const pin of ['', '20100', '2010055', '012345', 'abcdef', '999999']) expect(stateForPinCode(pin, master.pinPrefixes), pin).toBeNull();
+  });
+
+  it('should only name states from the states list', () => {
+    for (const s of Object.values(master.pinPrefixes)) expect(master.states).toContain(s);
   });
 });

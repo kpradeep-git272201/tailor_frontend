@@ -13,6 +13,7 @@ import {
   OtpRequestPayload,
   OtpVerifyPayload,
   ROLE_MISSING_MESSAGE,
+  STAFF_NOT_INVITED_MESSAGE,
   UserProfile,
   UserRole,
 } from '../auth.models';
@@ -106,15 +107,21 @@ export class MockAuthApi implements AuthApi {
    * POST /auth/roles — registers a self-service role on the signed-in account: CUSTOMER or TAILOR
    * (the user chose it on Role selection). TAILOR starts the tailor onboarding only: the profile
    * stays incomplete and the tailor portal stays closed (no tailor account) until the tailor
-   * profile is submitted. Staff and measurement company roles only come from an employer / the platform.
+   * profile is submitted. Staff and measurement company roles only come from an employer / the platform:
+   * STAFF is verified here (Continue as Staff) — the account as it resolves now, when an employer's
+   * active staff record exists for this number, else 403. Nothing is stored for it.
    */
   public registerRole(role: UserRole): Observable<UserProfile> {
     const session = readSession();
     if (!session) return throwError(() => new ApiError(401, 'UNAUTHORIZED', 'Your session has expired. Please log in again.'));
     return this.mock.sendData(() =>
       this.mock.with(this.directoryTables(), ({ tables }) => {
-        if (role !== 'customer' && role !== 'tailor') return this.mock.error(403, ROLE_MISSING_MESSAGE[role]);
         const current = resolveAccount(tables, session.user.countryCode, session.user.mobileNumber);
+        if (role === 'staff') {
+          if (!current?.roles?.includes('staff')) return this.mock.error(403, STAFF_NOT_INVITED_MESSAGE);
+          return this.mock.ok<UserProfile>(current, `Staff invitation verified: ${current.employment?.employerName ?? 'your employer'}.`);
+        }
+        if (role !== 'customer' && role !== 'tailor') return this.mock.error(403, ROLE_MISSING_MESSAGE[role]);
         if (!current) return this.mock.error(401);
         if (current.roles?.includes(role)) return this.mock.ok(current);
         const granted = grantRole(tables, session.user.countryCode, session.user.mobileNumber, role)!;

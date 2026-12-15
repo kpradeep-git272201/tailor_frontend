@@ -173,6 +173,26 @@
   color: var(--app-color-success);
 }
 
+.im-method {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 4px 0 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--app-color-text-body);
+}
+
+.im-under-review {
+  margin: 8px 0 0;
+}
+
+.im-photos-title {
+  margin: 12px 0 6px;
+  font-size: 13px;
+  color: var(--app-color-text-title);
+}
+
 .im-diff-note {
   margin: 6px 0 0;
   font-size: 12px;

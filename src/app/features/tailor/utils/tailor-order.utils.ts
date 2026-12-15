@@ -171,7 +171,7 @@ export function customerStatusFromParts(statuses: readonly TailorOrderStatus[]):
 /** Measurement sub-filters of the Accepted tab. */
 export const MEASUREMENT_FILTERS: { id: TailorMeasurementFilter; label: string; empty: string }[] = [
   { id: 'pending', label: 'Measurement Pending', empty: 'No accepted orders waiting for measurements.' },
-  { id: 'submitted', label: 'Measurement Submitted', empty: 'No measurements waiting for the customer’s approval.' },
+  { id: 'submitted', label: 'Approval Pending', empty: 'No measurements waiting for your approval.' },
   { id: 'approved', label: 'Measurement Approved', empty: 'No orders ready to start stitching.' },
 ];
 
@@ -420,10 +420,10 @@ export function tailorNotificationText(n: TailorNotificationDto, formatMoney: (m
     case 'payout_sent':
       return { title: 'Payout sent', message: `${n.amountMinor !== null ? formatMoney(n.amountMinor) : 'Your earnings'} were sent to your bank account.` };
     case 'measurement_submitted':
-      return { title: `Measurements submitted · ${order}`, message: 'Your staff sent the measurements. The customer has to approve them.' };
+      return { title: `Measurement approval pending · ${order}`, message: 'Measurements were submitted. Review them, then approve or ask for a correction.' };
     case 'measurement_approved':
-      return { title: `Measurements approved · ${order}`, message: 'The customer approved the measurements. You can start stitching once every item is approved.' };
+      return { title: `Measurements approved · ${order}`, message: 'You approved the measurements. You can start stitching once every item is approved.' };
     case 'measurement_correction':
-      return { title: `Correction requested · ${order}`, message: 'The customer asked for a measurement correction. Schedule a new visit.' };
+      return { title: `Correction requested · ${order}`, message: 'You asked for a measurement correction. The measurer submits a new version.' };
   }
 }

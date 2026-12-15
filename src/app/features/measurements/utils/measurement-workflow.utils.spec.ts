@@ -4,8 +4,16 @@ import { MeasurementAssignmentDto, OrderMeasurementRecordDto } from '../models/m
 import {
   allApproved,
   compatibleProfiles,
+  MEASUREMENT_PHOTOS_MAX,
+  MEASUREMENT_STATUS_INFO,
+  NOTE_MAX,
   correctionErrors,
   currentTemplate,
+  customerMeasurementStatus,
+  staffItemStatus,
+  submissionErrors,
+  submissionMethodOf,
+  valuesRequired,
   groupFields,
   itemStatus,
   orderMeasurementStatus,
@@ -49,7 +57,9 @@ const record = (over: Partial<OrderMeasurementRecordDto> = {}): OrderMeasurement
   choices: {},
   notes: '',
   submittedAt: '2026-12-06T10:00:00Z',
-  customerApproval: { status: 'pending', at: null, reason: null, requestedValues: null },
+  submissionMethod: 'manual',
+  photos: [],
+  review: { status: 'pending', at: null, reason: null, reviewedBy: null },
   createdAt: '2026-12-06T10:00:00Z',
   updatedAt: '2026-12-06T10:00:00Z',
   ...over,
@@ -136,10 +146,31 @@ describe('measurement-workflow.utils', () => {
     expect(visitErrors(new Date('2026-12-07T11:00:00').toISOString(), now, '2026-12-20', null)).toEqual([]);
   });
 
-  it('should need a correction reason and keep suggested values in range', () => {
-    expect(correctionErrors({ reason: 'x', requestedValues: null }, template(2), 'in')[0].field).toBe('reason');
-    expect(correctionErrors({ reason: 'Sleeve too short', requestedValues: { sleeve: 99 } }, template(2), 'in')[0].field).toBe('requestedValues.sleeve');
-    expect(correctionErrors({ reason: 'Sleeve too short', requestedValues: { sleeve: 26 } }, template(2), 'in')).toEqual([]);
+  it('should need a correction reason from the tailor', () => {
+    expect(correctionErrors({ reason: 'x' })[0].field).toBe('reason');
+    expect(correctionErrors({ reason: 'y'.repeat(NOTE_MAX + 1) })[0].field).toBe('reason');
+    expect(correctionErrors({ reason: 'Sleeve too short' })).toEqual([]);
+  });
+
+  it('should validate the submission method and the sheet photos', () => {
+    const base = { unit: 'in' as const, values: {}, choices: {}, notes: '' };
+    expect(submissionErrors({ ...base, submissionMethod: 'paper_photos', photoIds: [] }, true)[0].field).toBe('photos');
+    expect(submissionErrors({ ...base, submissionMethod: 'paper_photos', photoIds: [] }, false)).toEqual([]);
+    expect(submissionErrors({ ...base, submissionMethod: 'manual', photoIds: ['p1'] }, true)[0].field).toBe('photos');
+    expect(submissionErrors({ ...base, submissionMethod: 'manual_with_photos', photoIds: ['p1', 'p1'] }, true)[0].field).toBe('photos');
+    expect(submissionErrors({ ...base, submissionMethod: 'paper_photos', photoIds: Array.from({ length: MEASUREMENT_PHOTOS_MAX + 1 }, (_, i) => `p${i}`) }, true)[0].field).toBe('photos');
+    expect(submissionErrors({ ...base, submissionMethod: 'manual_with_photos', photoIds: ['p1', 'p2'] }, true)).toEqual([]);
+    expect(valuesRequired('paper_photos')).toBe(false);
+    expect(valuesRequired('manual_with_photos')).toBe(true);
+    expect(submissionMethodOf({})).toBe('manual');
+    expect(submissionMethodOf({ submissionMethod: 'paper_photos' })).toBe('paper_photos');
+  });
+
+  it('should label each role for the same status (staff, tailor, customer)', () => {
+    expect([staffItemStatus('approval_pending').label, MEASUREMENT_STATUS_INFO.approval_pending.label, customerMeasurementStatus('approval_pending').label]).toEqual(['Submitted', 'Measurement Approval Pending', 'Measurement Under Review']);
+    expect([staffItemStatus('approved').label, MEASUREMENT_STATUS_INFO.approved.label, customerMeasurementStatus('approved').label]).toEqual(['Completed', 'Measurement Approved', 'Measurement Approved']);
+    expect([staffItemStatus('correction_requested').label, MEASUREMENT_STATUS_INFO.correction_requested.label, customerMeasurementStatus('correction_requested').label]).toEqual(['Correction Required', 'Correction Required', 'Measurement Update Pending']);
+    expect([staffItemStatus('staff_assigned').label, MEASUREMENT_STATUS_INFO.staff_assigned.label, customerMeasurementStatus('staff_assigned').label]).toEqual(['Measurement Pending', 'Awaiting Measurement', 'Measurement Pending']);
   });
 
   it('should reschedule by cancelling the open visit, and mark visits after a correction', () => {

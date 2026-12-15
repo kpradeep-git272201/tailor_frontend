@@ -8,6 +8,7 @@ import { ROLE_SELECT_URL } from '../../../../core/guards/role.guard';
 import { MediaPurpose } from '../../../../core/media/media.models';
 import { MediaUrlPipe } from '../../../../core/media/media-url.pipe';
 import { AddressService } from '../../../customer/services/address.service';
+import { PinStatePrefixes, stateForPinCode } from '../../../customer/utils/address.utils';
 import { AppIconComponent } from '../../../../shared/components/app-icon/app-icon.component';
 import { ImageFieldComponent } from '../../components/image-field/image-field.component';
 import { TailorProfileInput, TailorProfileStateDto, TailorProfileStep } from '../../models/tailor-profile.models';
@@ -55,6 +56,9 @@ export class TailorProfileSetupPage {
   public readonly status = signal<'loading' | 'ready' | 'error'>('loading');
   public readonly loadError = signal<string | null>(null);
   public readonly states = signal<string[]>([]);
+  private readonly pinPrefixes = signal<PinStatePrefixes>({});
+  /** The state was filled from the PIN code (a later PIN may replace it; a manual choice is kept). */
+  public readonly stateFromPin = signal(false);
   public readonly input = signal<TailorProfileInput>(emptyProfileInput());
   public readonly stepIndex = signal(0);
   /** Steps whose required fields were checked (their errors are shown). */
@@ -81,6 +85,7 @@ export class TailorProfileSetupPage {
 
   constructor() {
     this.profiles.getStates().subscribe((s) => this.states.set(s));
+    this.profiles.getPinStatePrefixes().subscribe((p) => this.pinPrefixes.set(p));
     this.load();
   }
 
@@ -108,6 +113,20 @@ export class TailorProfileSetupPage {
 
   public text(key: keyof TailorProfileInput, event: Event): void {
     this.set(key, (event.target as HTMLInputElement).value as never);
+    if (key === 'pinCode') this.fillStateFromPin();
+    if (key === 'state') this.stateFromPin.set(false);
+  }
+
+  /**
+   * A complete PIN code fills the State. Only an empty State, or one filled from an earlier PIN,
+   * is replaced: a state the user (or the saved profile) chose stays as it is.
+   */
+  private fillStateFromPin(): void {
+    const state = stateForPinCode(this.input().pinCode, this.pinPrefixes());
+    if (!state || !this.states().includes(state)) return;
+    if (this.input().state.trim() && !this.stateFromPin()) return;
+    if (this.input().state !== state) this.set('state', state);
+    this.stateFromPin.set(true);
   }
 
   public onExperience(event: Event): void {
@@ -279,6 +298,7 @@ export class TailorProfileSetupPage {
           fill('city', s.city);
           fill('pinCode', s.postalCode);
           if (this.states().includes(s.state)) fill('state', s.state);
+          this.fillStateFromPin(); // the lookup's state may be missing or spelled differently
         }
         this.locationMessage.set(s ? 'Location added. Check the address below.' : 'Location added. Please enter the address.');
       },

@@ -265,6 +265,12 @@ export const routes: Routes = [
       import('./features/tailor/pages/tailor-orders/tailor-orders.page').then((m) => m.TailorOrdersPage),
   },
   {
+    // Only the tailor approves submitted measurements or asks for a correction.
+    path: 'tailor/orders/:id/items/:itemId/review',
+    canActivate: [tailorGuard, tailorProfileCompleteGuard],
+    loadComponent: () => import('./features/tailor/pages/tailor-measurement-review/tailor-measurement-review.page').then((m) => m.TailorMeasurementReviewPage),
+  },
+  {
     path: 'tailor/orders/:id/items/:itemId/measure',
     canActivate: [tailorGuard, tailorProfileCompleteGuard],
     data: { collector: 'tailor' },

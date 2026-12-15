@@ -20,6 +20,7 @@ import {
   UpdateTailorOrderStatusRequest,
 } from '../models/tailor-portal.models';
 import {
+  RequestCorrectionRequest,
   AssignStaffRequest,
   MeasurementStaffDto,
   OrderWorkflowDto,
@@ -87,6 +88,10 @@ export abstract class TailorApi {
   public abstract cancelPartnerRequest(id: string): Observable<OrderWorkflowDto>;
   /** POST /tailor/orders/{id}/remeasurements/{requestId}/accept */
   public abstract acceptRemeasurement(id: string, requestId: string): Observable<OrderWorkflowDto>;
+  /** POST /tailor/orders/{id}/measurements/{recordId}/approve — only the order's tailor; the latest version waiting for approval */
+  public abstract approveMeasurement(id: string, recordId: string): Observable<OrderWorkflowDto>;
+  /** POST /tailor/orders/{id}/measurements/{recordId}/correction — back to the collector for a new version */
+  public abstract requestMeasurementCorrection(id: string, recordId: string, request: RequestCorrectionRequest): Observable<OrderWorkflowDto>;
   /** GET /tailor/orders/{id}/self-measurement — the tailor's own job (method `tailor_self`) */
   public abstract getSelfMeasurementJob(id: string): Observable<StaffAssignmentDto>;
   /** PUT …/self-measurement/items/{itemId}/measurements — save a draft */

@@ -102,10 +102,10 @@ export class MyOrdersPage {
         paymentLabel: payment?.label ?? order.payment.status,
         paymentTone: payment?.tone ?? 'info',
         delivery: orderDeliveryInfo(order, settings),
-        /** e.g. "Customer Approval Pending" — the first tailor part that needs attention. */
+        /** e.g. "Measurement Under Review" — the first tailor part that needs attention. */
         measurement: this.workflows()
           .filter((w) => w.orderId === order.id && w.orderStatus === 'accepted')
-          .map((w) => (w.items.some((i) => i.status === 'approval_pending') ? 'Measurements ready to approve' : workflowHeadline(w, 'customer')))
+          .map((w) => workflowHeadline(w, 'customer'))
           .find((h) => !!h) ?? null,
       };
     });

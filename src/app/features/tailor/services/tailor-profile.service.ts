@@ -5,6 +5,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { MediaApi } from '../../../core/media/media.api';
 import { MEDIA_MAX_SIDE, MediaImageDto, MediaPurpose } from '../../../core/media/media.models';
 import { MockDataService } from '../../../core/mock/mock-data.service';
+import { PinStatePrefixes } from '../../customer/utils/address.utils';
 import { imageFileError, resizeImage } from '../../../shared/utils/image.utils';
 import { TailorProfileApi } from '../data/tailor-profile.api';
 import {
@@ -30,7 +31,7 @@ export class TailorProfileService {
   private readonly auth = inject(AuthService);
   private readonly mockData = inject(MockDataService);
   private cache: { userId: string; state$: Observable<TailorProfileStateDto> } | null = null;
-  private states$: Observable<string[]> | null = null;
+  private stateMaster$: Observable<{ states: string[]; pinPrefixes: PinStatePrefixes }> | null = null;
   private readonly changed$ = new Subject<void>();
 
   /** Emits after the profile is saved (draft, submit or edit). */
@@ -85,11 +86,22 @@ export class TailorProfileService {
 
   /** Indian states and union territories (master data). */
   public getStates(): Observable<string[]> {
-    this.states$ ??= this.mockData.load<{ states: string[] } | null>('settings/india-states.json', null).pipe(
-      map((d) => d?.states ?? []),
-      shareReplay({ bufferSize: 1, refCount: false })
-    );
-    return this.states$;
+    return this.stateMaster().pipe(map((d) => d.states));
+  }
+
+  /** PIN code prefix → state (master data), for filling the state from the PIN code. */
+  public getPinStatePrefixes(): Observable<PinStatePrefixes> {
+    return this.stateMaster().pipe(map((d) => d.pinPrefixes));
+  }
+
+  private stateMaster(): Observable<{ states: string[]; pinPrefixes: PinStatePrefixes }> {
+    this.stateMaster$ ??= this.mockData
+      .load<{ states?: string[]; pinPrefixes?: PinStatePrefixes } | null>('settings/india-states.json', null)
+      .pipe(
+        map((d) => ({ states: d?.states ?? [], pinPrefixes: d?.pinPrefixes ?? {} })),
+        shareReplay({ bufferSize: 1, refCount: false })
+      );
+    return this.stateMaster$;
   }
 
   /** Forgets the cached state (e.g. after signing out). */

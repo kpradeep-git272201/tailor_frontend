@@ -23,7 +23,8 @@ describe('TailorProfileSetupPage', () => {
     let n = 0;
     service = {
       getMine: vi.fn(() => of(state)),
-      getStates: vi.fn(() => of(['Uttar Pradesh', 'Delhi'])),
+      getStates: vi.fn(() => of(['Uttar Pradesh', 'Delhi', 'Goa', 'Maharashtra'])),
+      getPinStatePrefixes: vi.fn(() => of({ '11': 'Delhi', '20': 'Uttar Pradesh', '28': 'Uttar Pradesh', '40': 'Maharashtra', '403': 'Goa' })),
       saveDraft: vi.fn(() => of({ ...state, status: 'IN_PROGRESS' })),
       submit: vi.fn(() => of({ ...state, status: 'COMPLETED' })),
       update: vi.fn(() => of(state)),
@@ -112,6 +113,31 @@ describe('TailorProfileSetupPage', () => {
       expect.objectContaining({ shopName: 'Meena Stitch House', state: 'Uttar Pradesh', profileImageId: 'img_tailor_profile_1', logoImageId: 'img_shop_logo_2', galleryImageIds: ['img_shop_gallery_3'] })
     );
     expect(navCtrl['navigateRoot']).toHaveBeenCalledWith('/tailor/dashboard', { replaceUrl: true });
+  });
+
+  it('should fill the State from a complete PIN code without overriding a manual choice', async () => {
+    await open();
+    fixture.componentInstance.stepIndex.set(2);
+    fixture.detectChanges();
+    const state = () => q<HTMLSelectElement>('.state-select').value;
+    type('.pin-input', '20100');
+    expect(state()).toBe('');
+    type('.pin-input', '201005');
+    expect(state()).toBe('Uttar Pradesh');
+    expect(fixture.componentInstance.input().state).toBe('Uttar Pradesh');
+    expect(el().textContent).toContain('Filled from the PIN code');
+    // A corrected PIN replaces a state that came from the PIN; the longest prefix wins.
+    type('.pin-input', '403001');
+    expect(state()).toBe('Goa');
+    type('.pin-input', '400001');
+    expect(state()).toBe('Maharashtra');
+    // A state chosen by hand stays, whatever PIN follows; unknown ranges change nothing.
+    type('.state-select', 'Delhi');
+    expect(el().textContent).not.toContain('Filled from the PIN code');
+    type('.pin-input', '282005');
+    expect(state()).toBe('Delhi');
+    type('.pin-input', '999999');
+    expect(state()).toBe('Delhi');
   });
 
   it('should resume a draft at its saved step and save it on exit', async () => {

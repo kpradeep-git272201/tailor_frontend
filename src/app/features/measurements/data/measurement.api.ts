@@ -4,7 +4,6 @@ import { API_CONFIG } from '../../../core/api/api.config';
 import {
   ChooseMethodRequest,
   OrderWorkflowDto,
-  RequestCorrectionRequest,
   RequestRescheduleInput,
   SaveMeasurementsRequest,
   ScheduleVisitRequest,
@@ -15,7 +14,8 @@ import { MockMeasurementApi } from './mock-measurement.api';
 
 /**
  * Measurement workflow data source for the customer (/api/v1/measurements/*) and the
- * measurement staff (/api/v1/staff/*). The tailor's side is in TailorApi.
+ * measurement staff (/api/v1/staff/*). The tailor's side is in TailorApi — including approving
+ * measurements or asking for a correction: the customer has no approval endpoint at all.
  * `environment.api.dataSource` picks MockMeasurementApi or HttpMeasurementApi.
  * Errors with ApiError (401, 403 wrong role, 404 not yours, 409 wrong state, 422 validation).
  */
@@ -32,10 +32,6 @@ export abstract class MeasurementApi {
   public abstract getOrderWorkflow(tailorOrderId: string): Observable<OrderWorkflowDto>;
   /** POST /measurements/orders/{tailorOrderId}/items/{itemId}/method — reuse saved measurements, or a visit */
   public abstract chooseMethod(tailorOrderId: string, itemId: string, request: ChooseMethodRequest): Observable<OrderWorkflowDto>;
-  /** POST /measurements/records/{id}/approve — the latest version, while it waits for approval */
-  public abstract approveRecord(recordId: string): Observable<OrderWorkflowDto>;
-  /** POST /measurements/records/{id}/correction */
-  public abstract requestCorrection(recordId: string, request: RequestCorrectionRequest): Observable<OrderWorkflowDto>;
   /** POST /measurements/orders/{tailorOrderId}/reschedule — the visit did not happen; the tailor must accept and arrange a new one */
   public abstract requestReschedule(tailorOrderId: string, request: RequestRescheduleInput): Observable<OrderWorkflowDto>;
 
@@ -53,6 +49,6 @@ export abstract class MeasurementApi {
   public abstract startVisit(id: string): Observable<StaffAssignmentDto>;
   /** PUT /staff/assignments/{id}/items/{itemId}/measurements — save a draft (not shown to the customer) */
   public abstract saveDraft(id: string, itemId: string, request: SaveMeasurementsRequest): Observable<StaffAssignmentDto>;
-  /** POST /staff/assignments/{id}/items/{itemId}/measurements/submit — a new version for the customer to approve */
+  /** POST /staff/assignments/{id}/items/{itemId}/measurements/submit — a new version for the tailor to approve */
   public abstract submitMeasurements(id: string, itemId: string, request: SaveMeasurementsRequest): Observable<StaffAssignmentDto>;
 }

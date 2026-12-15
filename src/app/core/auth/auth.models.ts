@@ -2,7 +2,7 @@
  * What a signed-in user is acting as. One account can hold several roles; roles are
  * granted by the server only (registration, or an employer's staff invitation) — a
  * user can never pick a role the account does not hold.
- * - `customer` (CUSTOMER) — shops and approves measurements;
+ * - `customer` (CUSTOMER) — shops and reviews (read-only) the measurements the tailor approves;
  * - `tailor` (TAILOR) — accepts orders, manages staff, measurements, stitching;
  * - `staff` (MEASUREMENT_STAFF) — takes measurements for their employer, a tailor or a
  *   partner company (see `StaffEmployment`);
@@ -38,6 +38,10 @@ export const ROLE_MISSING_MESSAGE: Record<UserRole, string> = {
   staff: 'This account is not registered as measurement staff.',
   partner: 'This account is not registered as a measurement company.',
 };
+
+/** Continue as Staff without an employer's invitation for this mobile number (no staff access is granted). */
+export const STAFF_NOT_INVITED_MESSAGE =
+  'No staff invitation was found for this mobile number. Ask your tailor or measurement company to add you as staff, then try again.';
 
 export interface UserProfile {
   id: string;

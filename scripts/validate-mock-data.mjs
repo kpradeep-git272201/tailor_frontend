@@ -559,7 +559,14 @@ for (const m of records) {
   ref(!!template && template.articleId === m.articleId && template.version === m.templateVersion, `${w}: unknown templateId ${m.templateId}`);
   ref(m.unit === 'in' || m.unit === 'cm', `${w}: unit must be in or cm`);
   if (m.status !== 'draft') ref(ISO_TS.test(m.submittedAt ?? ''), `${w}: submittedAt required once submitted`);
-  ref((m.status === 'approved') === (m.customerApproval?.status === 'approved'), `${w}: customerApproval must match the status`);
+  // Only the tailor approves: the review matches the status and names the deciding tailor.
+  const reviewStatus = m.status === 'approved' ? 'approved' : m.status === 'correction_requested' ? 'correction_requested' : 'pending';
+  ref(m.review?.status === reviewStatus, `${w}: review.status must be ${reviewStatus}`);
+  ref(reviewStatus === 'pending' ? m.review?.reviewedBy === null : !!m.review?.reviewedBy?.userId && ISO_TS.test(m.review?.at ?? ''), `${w}: a decided review needs reviewedBy and at`);
+  ref(!('customerApproval' in m), `${w}: customerApproval is replaced by the tailor's review`);
+  ref(['manual', 'paper_photos', 'manual_with_photos'].includes(m.submissionMethod), `${w}: submissionMethod must be manual, paper_photos or manual_with_photos`);
+  ref(Array.isArray(m.photos) && m.photos.every((p) => p.id && p.url && !String(p.url).startsWith('data:')), `${w}: photos must be { id, url } references`);
+  if (m.status !== 'draft') ref((m.submissionMethod === 'manual') === ((m.photos ?? []).length === 0), `${w}: manual versions have no photos; photo versions have at least one`);
   const factor = m.unit === 'cm' ? 2.54 : 1;
   for (const f of template?.fields ?? []) {
     if (f.type === 'choice') {
@@ -567,7 +574,7 @@ for (const m of records) {
       continue;
     }
     const v = m.values?.[f.id];
-    if (f.required && m.status !== 'draft') ref(typeof v === 'number', `${w}: missing required ${f.id}`);
+    if (f.required && m.status !== 'draft' && m.submissionMethod !== 'paper_photos') ref(typeof v === 'number', `${w}: missing required ${f.id}`);
     if (typeof v === 'number') ref(v >= f.minIn * factor - 0.05 && v <= f.maxIn * factor + 0.05, `${w}: ${f.id} ${v} outside the range`);
   }
   for (const k of Object.keys(m.values ?? {})) ref(template?.fields.some((f) => f.id === k), `${w}: unknown measurement ${k}`);
@@ -625,6 +632,9 @@ for (const n of tailorNotifications) {
 const indiaStates = load('settings/india-states.json');
 const STATE_NAMES = new Set(indiaStates?.states ?? []);
 ref(indiaStates?.countryCode === 'IN' && STATE_NAMES.size === (indiaStates?.states ?? []).length && STATE_NAMES.size >= 36, 'india-states: 36+ unique state / union territory names required');
+for (const [prefix, state] of Object.entries(indiaStates?.pinPrefixes ?? {})) {
+  ref(/^[1-9]\d{1,5}$/.test(prefix) && STATE_NAMES.has(state), `india-states: pinPrefixes ${prefix} must be 2–6 digits and name a listed state`);
+}
 const regSettings = envelope(loadApi('tailor/registration-settings.json'), 'tailor/registration-settings');
 ref(Number.isInteger(regSettings?.commissionRateBps) && regSettings.commissionRateBps >= 0 && regSettings.commissionRateBps <= 10000, 'tailor/registration-settings: commissionRateBps must be 0–10000');
 ref(['daily', 'weekly', 'monthly'].includes(regSettings?.payoutSchedule), 'tailor/registration-settings: payoutSchedule must be daily, weekly or monthly');

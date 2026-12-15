@@ -21,19 +21,18 @@ import {
 import { MEASUREMENT_STATUS_INFO } from '../../../measurements/utils/measurement-workflow.utils';
 import { AppIconComponent } from '../../../../shared/components/app-icon/app-icon.component';
 import { ConfirmDialogComponent } from '../../../../shared/components/confirm-dialog/confirm-dialog.component';
-import { TailorTabBarComponent } from '../../components/tailor-tab-bar/tailor-tab-bar.component';
 
 /**
  * My Work — /tailor/work. Stitching still to do (accepted, stitching, trial),
  * grouped by due date, with each order's progress, its articles and whether the
- * customer approved their measurements, and the next step.
+ * tailor approved their measurements, and the next step.
  */
 @Component({
   selector: 'app-tailor-work',
   templateUrl: './tailor-work.page.html',
   styleUrls: ['./tailor-work.page.scss'],
   standalone: true,
-  imports: [IonContent, DatePipe, AppIconComponent, ConfirmDialogComponent, TailorTabBarComponent],
+  imports: [IonContent, DatePipe, AppIconComponent, ConfirmDialogComponent],
 })
 export class TailorWorkPage {
   private readonly orders = inject(TailorOrderService);

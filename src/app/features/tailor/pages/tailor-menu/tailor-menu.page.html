@@ -87,11 +87,9 @@
         <span class="row-text"><span class="row-title logout-title">Log out</span></span>
       </button>
     </div>
-    <div class="t-bottom-spacer"></div>
   </div>
 </ion-content>
 
-<app-tailor-tab-bar active="menu" />
 
 @if (showLogout()) {
   <app-confirm-dialog title="Log out?" message="You will need to log in with an OTP again." confirmLabel="Log out" [danger]="true"

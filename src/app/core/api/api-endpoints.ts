@@ -44,6 +44,9 @@ export const API_ENDPOINTS = {
     partnerRequest: (id: string) => `/tailor/orders/${enc(id)}/partner-request`,
     partnerRequestCancel: (id: string) => `/tailor/orders/${enc(id)}/partner-request/cancel`,
     remeasurementAccept: (id: string, requestId: string) => `/tailor/orders/${enc(id)}/remeasurements/${enc(requestId)}/accept`,
+    /** Only the order's tailor approves measurements or asks for a correction. */
+    measurementApprove: (id: string, recordId: string) => `/tailor/orders/${enc(id)}/measurements/${enc(recordId)}/approve`,
+    measurementCorrection: (id: string, recordId: string) => `/tailor/orders/${enc(id)}/measurements/${enc(recordId)}/correction`,
     selfJob: (id: string) => `/tailor/orders/${enc(id)}/self-measurement`,
     selfDraft: (id: string, itemId: string) => `/tailor/orders/${enc(id)}/self-measurement/items/${enc(itemId)}/measurements`,
     selfSubmit: (id: string, itemId: string) => `/tailor/orders/${enc(id)}/self-measurement/items/${enc(itemId)}/measurements/submit`,
@@ -57,8 +60,6 @@ export const API_ENDPOINTS = {
     orders: '/measurements/orders',
     order: (tailorOrderId: string) => `/measurements/orders/${enc(tailorOrderId)}`,
     method: (tailorOrderId: string, itemId: string) => `/measurements/orders/${enc(tailorOrderId)}/items/${enc(itemId)}/method`,
-    approve: (recordId: string) => `/measurements/records/${enc(recordId)}/approve`,
-    correction: (recordId: string) => `/measurements/records/${enc(recordId)}/correction`,
     reschedule: (tailorOrderId: string) => `/measurements/orders/${enc(tailorOrderId)}/reschedule`,
   },
   /** Measurement staff (only their own assignments). */

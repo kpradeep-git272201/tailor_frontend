@@ -13,10 +13,8 @@ import {
   ChooseMethodRequest,
   MeasurementAssignmentDto,
   MeasurementStaffDto,
-  OrderMeasurementRecordDto,
   OrderWorkflowDto,
   RemeasurementRequestDto,
-  RequestCorrectionRequest,
   RequestRescheduleInput,
   SaveMeasurementsRequest,
   ScheduleVisitRequest,
@@ -26,13 +24,10 @@ import {
   METHOD_ORDER_STATUSES,
   MEASURING_ORDER_STATUSES,
   compatibleProfiles,
-  correctionErrors,
   currentTemplate,
-  preferredVisitErrors,
   rescheduleErrors,
   RESCHEDULE_REASONS,
   openVisit,
-  templateForRecord,
   templateIdOf,
   templateVersionOf,
   versionsOf,
@@ -66,8 +61,9 @@ interface StaffCtx extends CustomerCtx {
  * Rules enforced like the server:
  * - customer: signed in as customer, only orders they placed (404 otherwise);
  * - staff: role `staff`, a staff record linked to the user, only their own assignments;
- * - versions are never overwritten: every submission is a new version; approving or
- *   asking for a correction only records the customer's decision on that version.
+ * - versions are never overwritten: every submission is a new version;
+ * - the customer reviews measurements read-only: approving or asking for a correction is
+ *   the tailor's (TailorApi). There is no customer endpoint for it.
  */
 @Injectable({
   providedIn: 'root',
@@ -105,7 +101,8 @@ export class MockMeasurementApi implements MeasurementApi {
           const { versions, draft } = versionsOf(ctx.snap.records, order.id, item.id);
           const latest = versions.at(-1) ?? null;
           if (latest?.status === 'approved') return this.mock.error(409, 'The measurements of this item are already approved.');
-          if (latest?.status === 'approval_pending' || draft) return this.mock.error(409, 'Measurements are already being taken for this item.');
+          if (latest?.status === 'approval_pending') return this.mock.error(409, 'The measurements of this item are under review by your tailor.');
+          if (draft) return this.mock.error(409, 'Measurements are already being taken for this item.');
           if (request.method !== 'saved' && request.method !== 'visit') return this.mock.invalid([{ field: 'method', message: 'Choose how to provide measurements' }]);
           const at = ctx.now.toISOString();
           let message = 'Your tailor will send someone to take your measurements.';
@@ -127,7 +124,8 @@ export class MockMeasurementApi implements MeasurementApi {
               templateId: templateIdOf(template),
               templateVersion: templateVersionOf(template),
               version: versions.length + 1,
-              status: 'approved',
+              // The customer chose the set; the tailor still reviews it like any submission.
+              status: 'approval_pending',
               source: 'saved_profile',
               method: 'saved_profile',
               collectedBy: { staffId: null, userId: ctx.session.user.id, name: ctx.session.user.name, role: 'customer', employerType: null, employerId: null, partnerName: null },
@@ -137,83 +135,19 @@ export class MockMeasurementApi implements MeasurementApi {
               values: cleanMeasurementValues(template, profile.values),
               choices: {},
               notes: profile.notes ?? '',
+              submissionMethod: 'manual',
+              photos: [],
               submittedAt: at,
-              customerApproval: { status: 'approved', at, reason: null, requestedValues: null },
+              review: { status: 'pending', at: null, reason: null, reviewedBy: null },
               createdAt: at,
               updatedAt: at,
             });
             this.store.log(order.id, item.id, 'saved_profile_reused', actorOf(ctx.session, 'customer'), profile.name, at);
-            message = `Your saved measurements "${profile.name}" will be used.`;
+            this.store.notify('approval_pending', order, this.store.tailorRecipients(ctx.snap, order.tailorId), item.articleName, at);
+            message = `Your saved measurements "${profile.name}" were sent to your tailor for review.`;
           }
           this.store.saveChoice({ id: `${order.id}:${item.id}`, tailorOrderId: order.id, orderItemId: item.id, method: request.method, chosenAt: at });
           return this.customerWorkflow(order, ctx.lookups, message);
-        })
-      )
-    );
-  }
-
-  public approveRecord(recordId: string): Observable<OrderWorkflowDto> {
-    return this.mock.sendData(() =>
-      this.asCustomer((ctx) =>
-        this.withCustomerRecord(ctx, recordId, (order, record) => {
-          const at = ctx.now.toISOString();
-          this.store.saveRecord({ ...record, status: 'approved', customerApproval: { status: 'approved', at, reason: null, requestedValues: null }, updatedAt: at });
-          this.store.log(order.id, record.orderItemId, 'approved', actorOf(ctx.session, 'customer'), `Version ${record.version}`, at);
-          const job = this.store.assignmentOf(ctx.snap, order.id);
-          this.store.notify(
-            'measurement_approved',
-            order,
-            [...this.store.tailorRecipients(ctx.snap, order.tailorId), ...this.store.collectorRecipients(job), ...this.store.partnerRecipients(ctx.snap, job)],
-            record.articleName,
-            at
-          );
-          return this.customerWorkflow(order, ctx.lookups, `Measurements approved (version ${record.version}).`);
-        })
-      )
-    );
-  }
-
-  public requestCorrection(recordId: string, request: RequestCorrectionRequest): Observable<OrderWorkflowDto> {
-    return this.mock.sendData(() =>
-      this.asCustomer((ctx) =>
-        this.withCustomerRecord(ctx, recordId, (order, record) => {
-          const template = templateForRecord(ctx.snap.templates, record);
-          const errors = [...correctionErrors(request, template, record.unit), ...preferredVisitErrors(request.preferredVisitAt, ctx.now)];
-          if (errors.length) return this.mock.invalid(errors);
-          const at = ctx.now.toISOString();
-          const requested = request.requestedValues && Object.keys(request.requestedValues).length ? { ...request.requestedValues } : null;
-          this.store.saveRecord({
-            ...record,
-            status: 'correction_requested',
-            customerApproval: { status: 'correction_requested', at, reason: request.reason.trim(), requestedValues: requested },
-            updatedAt: at,
-          });
-          // The request goes to the original tailor, who must accept it before new measurements are taken.
-          const remeasurement: RemeasurementRequestDto = {
-            id: `rmr_${newUuid()}`,
-            kind: 'remeasurement',
-            tailorOrderId: order.id,
-            orderId: order.orderId,
-            orderNumber: order.orderNumber,
-            orderItemId: record.orderItemId,
-            articleName: record.articleName,
-            recordId: record.id,
-            recordVersion: record.version,
-            reasonCode: null,
-            reason: request.reason.trim(),
-            preferredVisitAt: request.preferredVisitAt ? new Date(request.preferredVisitAt).toISOString() : null,
-            customerId: ctx.session.user.id,
-            status: 'requested',
-            requestedAt: at,
-            acceptedAt: null,
-            completedAt: null,
-            createdAt: at,
-            updatedAt: at,
-          };
-          this.store.saveRemeasurement(remeasurement);
-          this.store.log(order.id, record.orderItemId, 'remeasurement_requested', actorOf(ctx.session, 'customer'), remeasurement.reason, at);
-          this.store.notify('remeasurement_requested', order, this.store.tailorRecipients(ctx.snap, order.tailorId), record.articleName, at);
-          return this.customerWorkflow(order, ctx.lookups, 'Re-measurement requested. Your tailor will review it and arrange new measurements.');
         })
       )
     );
@@ -455,22 +389,6 @@ export class MockMeasurementApi implements MeasurementApi {
   private withCustomerOrder<T>(ctx: CustomerCtx, id: string, fn: (order: TailorOrderDto) => Observable<ApiResponse<T>> | ApiResponse<T>): Observable<ApiResponse<T>> | ApiResponse<T> {
     const order = ctx.orders.find((o) => o.id === id);
     return order ? fn(order) : this.mock.error(404, 'This order was not found.');
-  }
-
-  /** The record must be the latest version of its item and waiting for approval. */
-  private withCustomerRecord<T>(
-    ctx: CustomerCtx,
-    recordId: string,
-    fn: (order: TailorOrderDto, record: OrderMeasurementRecordDto) => Observable<ApiResponse<T>> | ApiResponse<T>
-  ): Observable<ApiResponse<T>> | ApiResponse<T> {
-    const record = ctx.snap.records.find((r) => r.id === recordId && r.status !== 'draft');
-    const order = record ? ctx.orders.find((o) => o.id === record.tailorOrderId) : undefined;
-    if (!record || !order) return this.mock.error(404, 'These measurements were not found.');
-    const latest = versionsOf(ctx.snap.records, order.id, record.orderItemId).versions.at(-1);
-    if (latest?.id !== record.id) return this.mock.error(409, 'A newer version of these measurements exists.');
-    if (record.status !== 'approval_pending') return this.mock.error(409, 'These measurements are not waiting for your approval.');
-    if (!MEASURING_ORDER_STATUSES.includes(order.status)) return this.mock.error(409, 'Measurements can no longer be changed for this order.');
-    return fn(order, record);
   }
 
   private withAssignment<T>(

@@ -10,7 +10,7 @@ import { AppIconComponent } from '../../../../shared/components/app-icon/app-ico
 import { ConfirmDialogComponent } from '../../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { MeasurementWorkflowService } from '../../services/measurement-workflow.service';
 import { ItemMeasurementView } from '../../models/measurement-workflow.models';
-import { MEASUREMENT_STATUS_INFO, openVisit } from '../../utils/measurement-workflow.utils';
+import { openVisit, staffItemStatus } from '../../utils/measurement-workflow.utils';
 import { MeasurementHistoryComponent } from '../../components/measurement-history/measurement-history.component';
 import { VisitSheetComponent, VisitSheetResult } from '../../components/visit-sheet/visit-sheet.component';
 import { needsWork } from '../staff-visits/staff-visits.page';
@@ -53,7 +53,7 @@ export class StaffVisitDetailPage {
   public readonly confirming = signal<'confirm' | 'start' | null>(null);
 
   public info(i: ItemMeasurementView) {
-    return MEASUREMENT_STATUS_INFO[i.status];
+    return staffItemStatus(i.status);
   }
 
   public canMeasure(i: ItemMeasurementView): boolean {

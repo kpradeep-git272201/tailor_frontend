@@ -116,7 +116,7 @@ describe('MockMeasurementApi (order measurement workflow)', () => {
     expect((await fail(firstValueFrom(api.listStaffAssignments()))).status).toBe(403);
   });
 
-  it('should run draft → submit → correction → new version → approval, keeping every version', async () => {
+  it('should run draft → submit → tailor correction → new version → tailor approval, keeping every version', async () => {
     const id = await acceptAndAssign();
     const itemId = order.items[0].cartItemId;
     asStaff();
@@ -127,6 +127,7 @@ describe('MockMeasurementApi (order measurement workflow)', () => {
     const v1 = await firstValueFrom(api.submitMeasurements(id, itemId, { unit: 'in', values: SHIRT, choices: { fit: 'Regular' }, notes: '' }));
     expect(v1.items[0].latest?.version).toBe(1);
     expect(v1.items[0].latest?.status).toBe('approval_pending');
+    expect(v1.items[0].latest?.submissionMethod).toBe('manual');
     expect(v1.assignment.status).toBe('completed');
 
     asCustomer();
@@ -134,28 +135,19 @@ describe('MockMeasurementApi (order measurement workflow)', () => {
     expect(pending.measurementStatus).toBe('approval_pending');
     expect(pending.items[0].draft).toBeNull();
     const recordV1 = pending.items[0].latest!.id;
-    expect((await fail(firstValueFrom(api.requestCorrection(recordV1, { reason: 'no', requestedValues: null })))).status).toBe(422);
-    const fix = await firstValueFrom(api.requestCorrection(recordV1, { reason: 'Sleeve is too short', requestedValues: { sleeve: 26 } }));
-    expect(fix.measurementStatus).toBe('correction_requested');
 
+    // The tailor asks for a correction (a reason is required); the job goes back to the staff member.
     asTailor();
-    // The re-measurement request goes to the tailor, who must accept it first.
-    const requested = await firstValueFrom(tailor.getMeasurementWorkflow(tailorOrderId));
-    expect(requested.items[0].status).toBe('correction_requested');
-    expect(requested.remeasurements.map((r) => [r.status, r.reason])).toEqual([['requested', 'Sleeve is too short']]);
-    expect((await fail(firstValueFrom(tailor.scheduleMeasurementVisit(tailorOrderId, { scheduledAt: inDays(2), note: null })))).status).toBe(409);
-    asStaff();
-    expect((await fail(firstValueFrom(api.submitMeasurements(id, itemId, { unit: 'in', values: SHIRT, choices: {}, notes: '' })))).status).toBe(409);
-    asTailor();
-    const accepted = await firstValueFrom(tailor.acceptRemeasurement(tailorOrderId, requested.remeasurements[0].id));
-    expect(accepted.items[0].status).toBe('remeasurement_accepted');
-    await firstValueFrom(tailor.scheduleMeasurementVisit(tailorOrderId, { scheduledAt: inDays(2), note: null }));
-    const wf = await firstValueFrom(tailor.getMeasurementWorkflow(tailorOrderId));
-    expect(wf.items[0].status).toBe('remeasurement_scheduled');
-    expect(wf.assignment?.visits.at(-1)?.purpose).toBe('correction');
+    expect((await fail(firstValueFrom(tailor.requestMeasurementCorrection(tailorOrderId, recordV1, { reason: 'no' })))).status).toBe(422);
+    const fix = await firstValueFrom(tailor.requestMeasurementCorrection(tailorOrderId, recordV1, { reason: 'Sleeve is too short' }));
+    expect(fix.items[0].status).toBe('correction_requested');
+    expect(fix.items[0].latest?.review).toMatchObject({ status: 'correction_requested', reason: 'Sleeve is too short', reviewedBy: { tailorId: 'tailor_rajesh' } });
+    expect(fix.assignment?.status).toBe('assigned');
     expect((await fail(firstValueFrom(tailor.updateOrderStatus(tailorOrderId, { status: 'in_progress', note: null })))).status).toBe(409);
 
     asStaff();
+    const job = await firstValueFrom(api.getStaffAssignment(id));
+    expect(job.items[0].latest?.review.reason).toBe('Sleeve is too short');
     const v2 = await firstValueFrom(api.submitMeasurements(id, itemId, { unit: 'in', values: { ...SHIRT, sleeve: 26 }, choices: { fit: 'Regular' }, notes: '' }));
     expect(v2.items[0].versions.map((v) => [v.version, v.status])).toEqual([
       [1, 'correction_requested'],
@@ -163,19 +155,18 @@ describe('MockMeasurementApi (order measurement workflow)', () => {
     ]);
     expect(v2.items[0].versions[0].values['sleeve']).toBe(25);
 
-    asCustomer();
-    expect((await fail(firstValueFrom(api.approveRecord(recordV1)))).status).toBe(409);
-    const approved = await firstValueFrom(api.approveRecord(v2.items[0].latest!.id));
+    asTailor();
+    expect((await fail(firstValueFrom(tailor.approveMeasurement(tailorOrderId, recordV1)))).status).toBe(409);
+    const approved = await firstValueFrom(tailor.approveMeasurement(tailorOrderId, v2.items[0].latest!.id));
     expect(approved.measurementStatus).toBe('approved');
     expect(approved.canStartStitching).toBe(true);
     expect(approved.timestamps.measurementApprovedAt).toBeTruthy();
-
-    asTailor();
+    expect(approved.items[0].latest?.review.reviewedBy?.tailorId).toBe('tailor_rajesh');
     const started = await firstValueFrom(tailor.updateOrderStatus(tailorOrderId, { status: 'in_progress', note: null }));
     expect(started.status).toBe('in_progress');
   });
 
-  it('should reuse only compatible saved measurements, as an approved copy', async () => {
+  it('should reuse only compatible saved measurements, as a copy the tailor still reviews', async () => {
     const now = new Date().toISOString();
     localStorage.setItem(
       'tailor_app_measurements',
@@ -190,13 +181,15 @@ describe('MockMeasurementApi (order measurement workflow)', () => {
     expect(bad.status).toBe(422);
     const w = await firstValueFrom(api.chooseMethod(tailorOrderId, itemId, { method: 'saved', savedProfileId: 'm_ok' }));
     expect(w.items[0].latest?.source).toBe('saved_profile');
-    expect(w.items[0].latest?.status).toBe('approved');
+    expect(w.items[0].latest?.status).toBe('approval_pending');
     expect(w.items[0].latest?.savedProfileId).toBe('m_ok');
     expect(JSON.parse(localStorage.getItem('tailor_app_measurements')!)[0].values).toEqual(SHIRT);
     expect((await fail(firstValueFrom(api.chooseMethod(tailorOrderId, itemId, { method: 'visit', savedProfileId: null })))).status).toBe(409);
 
     asTailor();
     const accepted = await firstValueFrom(tailor.acceptOrder(tailorOrderId));
-    expect(accepted.measurement.canStartStitching).toBe(true);
+    expect(accepted.measurement.canStartStitching).toBe(false);
+    const approved = await firstValueFrom(tailor.approveMeasurement(tailorOrderId, w.items[0].latest!.id));
+    expect(approved.canStartStitching).toBe(true);
   });
 });

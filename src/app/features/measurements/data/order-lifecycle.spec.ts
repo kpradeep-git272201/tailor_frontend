@@ -94,11 +94,11 @@ describe('Order & measurement lifecycle', () => {
     asStaff(staffUser);
     await firstValueFrom(api.startVisit(assignmentId));
     const submitted = await firstValueFrom(api.submitMeasurements(assignmentId, itemId, { unit: 'in', values: SHIRT, choices: {}, notes: '' }));
-    asCustomer();
-    await firstValueFrom(api.approveRecord(submitted.items[0].latest!.id));
+    asTailor();
+    await firstValueFrom(tailor.approveMeasurement(tailorOrderId, submitted.items[0].latest!.id));
   }
 
-  it('should label the customer order stage: Tailor Accepted → Staff Assigned → Submitted → Approved', async () => {
+  it('should label the customer order stage: Tailor Accepted → Measurement Pending → Under Review → Approved', async () => {
     asTailor();
     await firstValueFrom(tailor.acceptOrder(tailorOrderId));
     asCustomer();
@@ -107,7 +107,7 @@ describe('Order & measurement lifecycle', () => {
     asTailor();
     const w = await firstValueFrom(tailor.assignMeasurementStaff(tailorOrderId, { staffId: 'staff_ravi', visitAt: inDays(1).toISOString(), note: null }));
     asCustomer();
-    expect(customerOrderStage(await firstValueFrom(api.getOrderWorkflow(tailorOrderId)))?.label).toBe('Staff Assigned');
+    expect(customerOrderStage(await firstValueFrom(api.getOrderWorkflow(tailorOrderId)))?.label).toBe('Measurement Pending');
 
     const itemId = order.items[0].cartItemId;
     asStaff();
@@ -115,11 +115,13 @@ describe('Order & measurement lifecycle', () => {
     const sub = await firstValueFrom(api.submitMeasurements(w.assignment!.id, itemId, { unit: 'in', values: SHIRT, choices: {}, notes: '' }));
     asCustomer();
     const submitted = await firstValueFrom(api.getOrderWorkflow(tailorOrderId));
-    expect(customerOrderStage(submitted)?.label).toBe('Measurement Submitted');
-    // Never auto-approved: stitching stays locked until the customer approves.
+    expect(customerOrderStage(submitted)?.label).toBe('Measurement Under Review');
+    // Never auto-approved: stitching stays locked until the tailor approves.
     expect(submitted.canStartStitching).toBe(false);
 
-    await firstValueFrom(api.approveRecord(sub.items[0].latest!.id));
+    asTailor();
+    await firstValueFrom(tailor.approveMeasurement(tailorOrderId, sub.items[0].latest!.id));
+    asCustomer();
     expect(customerOrderStage(await firstValueFrom(api.getOrderWorkflow(tailorOrderId)))?.label).toBe('Measurement Approved');
   });
 
@@ -208,9 +210,7 @@ describe('Order & measurement lifecycle', () => {
     const sub = await firstValueFrom(api.submitMeasurements(id, order.items[0].cartItemId, { unit: 'in', values: SHIRT, choices: {}, notes: '' }));
     asTailor();
     expect([await count('pending'), await count('submitted')]).toEqual([0, 1]);
-    asCustomer();
-    await firstValueFrom(api.approveRecord(sub.items[0].latest!.id));
-    asTailor();
+    await firstValueFrom(tailor.approveMeasurement(tailorOrderId, sub.items[0].latest!.id));
     expect([await count('submitted'), await count('approved')]).toEqual([0, 1]);
   });
 

@@ -38,6 +38,7 @@ describe('RoleSelectPage', () => {
           useValue: {
             currentUser: signal({ id: 'u', name: 'Test Customer', mobileNumber: '9999999999', countryCode: '+91' }),
             hasRole: (r: UserRole) => roles.includes(r),
+            isNewAccount: () => roles.length === 0,
             activeRole: signal(active),
             selectRole,
             registerRole,
@@ -54,6 +55,7 @@ describe('RoleSelectPage', () => {
 
   const el = () => fixture.nativeElement as HTMLElement;
   const card = (role: UserRole) => el().querySelector<HTMLButtonElement>(`.role-card[data-role="${role}"]`)!;
+  const roleCards = () => [...el().querySelectorAll<HTMLElement>('.role-card')].map((c) => c.dataset['role']);
   const click = (node: HTMLElement) => {
     node.click();
     fixture.detectChanges();
@@ -87,9 +89,9 @@ describe('RoleSelectPage', () => {
     expect(navCtrl.navigateRoot).toHaveBeenLastCalledWith('/tailor/dashboard', { replaceUrl: true });
   });
 
-  it('should show both options to a new account (no roles yet)', async () => {
+  it('should show Customer and Tailor, but not Staff, to a new account without a staff record', async () => {
     await open([]);
-    expect(el().querySelectorAll('.role-card').length).toBe(2);
+    expect(roleCards()).toEqual(['customer', 'tailor']);
     expect(card('customer').textContent).toContain('Continue as Customer');
     expect(card('tailor').textContent).toContain('Continue as Tailor');
     expect(card('tailor').textContent).toContain('New tailor? Set up your profile and shop');
@@ -124,10 +126,57 @@ describe('RoleSelectPage', () => {
     expect(navCtrl.navigateRoot).toHaveBeenLastCalledWith('/home', { replaceUrl: true });
   });
 
-  it('should hide the staff and measurement company roles from accounts without them', async () => {
-    await open([]);
+  it('should hide the staff and measurement company roles from existing accounts without them', async () => {
+    await open(['customer']);
     expect(card('staff')).toBeNull();
     expect(card('partner')).toBeNull();
+    await open([]);
+    expect(card('partner')).toBeNull();
+  });
+
+  it('should show "Continue as Staff" to a staff-only account and open the Staff dashboard', async () => {
+    await open(['staff']);
+    expect(roleCards()).toEqual(['customer', 'tailor', 'staff']);
+    expect(card('staff').textContent).toContain('Continue as Staff');
+    expect(card('staff').classList.contains('register')).toBe(false);
+    click(card('staff'));
+    expect(registerRole).not.toHaveBeenCalled();
+    expect(selectRole).toHaveBeenCalledWith('staff');
+    expect(navCtrl.navigateRoot).toHaveBeenLastCalledWith('/staff/dashboard', { replaceUrl: true });
+  });
+
+  it('should show the held roles of customer + staff, tailor + staff and customer + tailor + staff accounts', async () => {
+    for (const roles of [['customer', 'staff'], ['tailor', 'staff'], ['customer', 'tailor', 'staff']] as UserRole[][]) {
+      await open([...roles]);
+      expect(roleCards()).toEqual(['customer', 'tailor', 'staff']);
+      for (const r of roles) expect(card(r).classList.contains('register')).toBe(false);
+    }
+  });
+
+  it('should open the dashboard of each held role for a customer + tailor + staff account', async () => {
+    await open(['customer', 'tailor', 'staff']);
+    click(card('staff'));
+    expect(navCtrl.navigateRoot).toHaveBeenLastCalledWith('/staff/dashboard', { replaceUrl: true });
+    click(card('customer'));
+    expect(navCtrl.navigateRoot).toHaveBeenLastCalledWith('/home', { replaceUrl: true });
+    click(card('tailor'));
+    expect(navCtrl.navigateRoot).toHaveBeenLastCalledWith('/tailor/dashboard', { replaceUrl: true });
+    expect(registerRole).not.toHaveBeenCalled();
+  });
+
+  it('should show the server refusal when the staff record was withdrawn since login, and stay on the page', async () => {
+    await open(['staff']);
+    selectRole.mockReturnValue(throwError(() => new ApiError(403, 'FORBIDDEN', 'Your staff access is no longer active.')));
+    click(card('staff'));
+    expect(navCtrl.navigateRoot).not.toHaveBeenCalled();
+    expect(el().querySelector('.role-error')?.textContent).toContain('no longer active');
+  });
+
+  it('should let a staff account register as customer on the same account', async () => {
+    await open(['staff'], 'staff');
+    click(card('customer'));
+    expect(registerRole).toHaveBeenCalledWith('customer');
+    expect(navCtrl.navigateRoot).toHaveBeenLastCalledWith('/home', { replaceUrl: true });
   });
 
   it('should mark the current role and show errors', async () => {

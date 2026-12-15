@@ -17,7 +17,6 @@ import { AppIconComponent } from '../../../../shared/components/app-icon/app-ico
 import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
 import { RejectSheetComponent } from '../../components/reject-sheet/reject-sheet.component';
 import { TailorOrderCardComponent } from '../../components/tailor-order-card/tailor-order-card.component';
-import { TailorTabBarComponent } from '../../components/tailor-tab-bar/tailor-tab-bar.component';
 import { MediaUrlPipe } from '../../../../core/media/media-url.pipe';
 import { TailorProfileService } from '../../services/tailor-profile.service';
 import { missingOptionalDetails, profileCompletion } from '../../utils/tailor-profile.utils';
@@ -32,7 +31,7 @@ import { missingOptionalDetails, profileCompletion } from '../../utils/tailor-pr
   templateUrl: './tailor-dashboard.page.html',
   styleUrls: ['./tailor-dashboard.page.scss'],
   standalone: true,
-  imports: [IonContent, AsyncPipe, DatePipe, MediaUrlPipe, AppIconComponent, MoneyPipe, TailorTabBarComponent, TailorOrderCardComponent, RejectSheetComponent],
+  imports: [IonContent, AsyncPipe, DatePipe, MediaUrlPipe, AppIconComponent, MoneyPipe, TailorOrderCardComponent, RejectSheetComponent],
 })
 export class TailorDashboardPage {
   private readonly dashboard = inject(TailorDashboardService);

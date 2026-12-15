@@ -208,8 +208,11 @@ describe('Measurement management (staff, partners, self measurement, authorizati
       const latest = cw.items[0].latest!;
       expect(latest.method).toBe('partner');
       expect(latest.collectedBy).toMatchObject({ name: 'Kavita Singh', partnerName: 'MeasureRight Services', employerType: 'partner' });
-      expect(customerMeasurementStatus(cw.measurementStatus).label).toBe('Measurement Submitted');
-      const approved = await firstValueFrom(api.approveRecord(latest.id));
+      expect(customerMeasurementStatus(cw.measurementStatus).label).toBe('Measurement Under Review');
+      asTailor();
+      await firstValueFrom(tailor.approveMeasurement(tailorOrderId, latest.id));
+      asCustomer();
+      const approved = await firstValueFrom(api.getOrderWorkflow(tailorOrderId));
       expect(customerMeasurementStatus(approved.measurementStatus).label).toBe('Measurement Approved');
 
       asPartner();
@@ -284,8 +287,11 @@ describe('Measurement management (staff, partners, self measurement, authorizati
       const shirt = cw.items.find((i) => i.orderItemId === 'c1')!;
       expect(shirt.latest?.collectedBy).toMatchObject({ role: 'tailor' });
       expect(shirt.latest?.method).toBe('tailor_self');
-      cw = await firstValueFrom(api.approveRecord(shirt.latest!.id));
-      expect(cw.canStartStitching).toBe(false);
+      asTailor();
+      const afterShirt = await firstValueFrom(tailor.approveMeasurement(tailorOrderId, shirt.latest!.id));
+      expect(afterShirt.canStartStitching).toBe(false);
+      asCustomer();
+      cw = await firstValueFrom(api.getOrderWorkflow(tailorOrderId));
       const gate = stitchingEligibility('accepted', cw.items);
       expect(gate).toMatchObject({ eligible: false, blockingItems: ['c2'] });
       expect(gate.reason).toContain('Pant');
@@ -295,12 +301,10 @@ describe('Measurement management (staff, partners, self measurement, authorizati
       await firstValueFrom(tailor.submitSelfMeasurements(tailorOrderId, 'c2', { unit: 'in', values: PANT, choices: {}, notes: '' }));
       expect((await fail(firstValueFrom(tailor.updateOrderStatus(tailorOrderId, { status: 'in_progress', note: null })))).status).toBe(409);
 
-      asCustomer();
-      const pant = (await firstValueFrom(api.getOrderWorkflow(tailorOrderId))).items.find((i) => i.orderItemId === 'c2')!;
-      const all = await firstValueFrom(api.approveRecord(pant.latest!.id));
+      const pant = (await firstValueFrom(tailor.getMeasurementWorkflow(tailorOrderId))).items.find((i) => i.orderItemId === 'c2')!;
+      const all = await firstValueFrom(tailor.approveMeasurement(tailorOrderId, pant.latest!.id));
       expect(all.canStartStitching).toBe(true);
 
-      asTailor();
       expect((await firstValueFrom(tailor.updateOrderStatus(tailorOrderId, { status: 'in_progress', note: null }))).status).toBe('in_progress');
     });
   });
@@ -320,14 +324,21 @@ describe('Measurement management (staff, partners, self measurement, authorizati
       expect((await fail(firstValueFrom(partner.listJobs()))).status).toBe(403);
     });
 
-    it('should not let a tailor act as the customer to approve', async () => {
+    it('should let only the tailor approve: customers and staff get 403, and there is no customer approval endpoint', async () => {
       asTailor();
       await firstValueFrom(tailor.acceptOrder(tailorOrderId));
       await firstValueFrom(tailor.assignMeasurementStaff(tailorOrderId, { staffId: null, visitAt: null, note: null }));
       const job = await firstValueFrom(tailor.submitSelfMeasurements(tailorOrderId, 'c1', { unit: 'in', values: SHIRT, choices: {}, notes: '' }));
       const recordId = job.items[0].latest!.id;
-      // The tailor's session (active role tailor) is not the order's customer.
-      expect([403, 404]).toContain((await fail(firstValueFrom(api.approveRecord(recordId)))).status);
+      expect('approveRecord' in api).toBe(false);
+      expect('requestCorrection' in api).toBe(false);
+      asCustomer();
+      expect((await fail(firstValueFrom(tailor.approveMeasurement(tailorOrderId, recordId)))).status).toBe(403);
+      asStaff();
+      expect((await fail(firstValueFrom(tailor.approveMeasurement(tailorOrderId, recordId)))).status).toBe(403);
+      expect((await fail(firstValueFrom(tailor.requestMeasurementCorrection(tailorOrderId, recordId, { reason: 'Please re-measure' })))).status).toBe(403);
+      asTailor();
+      expect((await firstValueFrom(tailor.approveMeasurement(tailorOrderId, recordId))).measurementStatus).toBe('approved');
     });
   });
 });

@@ -1,6 +1,10 @@
-import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router } from '@angular/router';
 import { NavController } from '@ionic/angular';
+import { catchError, filter, map, merge, of, startWith, switchMap } from 'rxjs';
 import { AppIconComponent, AppIconName } from '../../../../shared/components/app-icon/app-icon.component';
+import { TailorOrderService } from '../../services/tailor-order.service';
 
 export type TailorTab = 'dashboard' | 'orders' | 'work' | 'earnings' | 'menu';
 
@@ -12,7 +16,29 @@ const TABS: { id: TailorTab; label: string; icon: AppIconName; route: string }[]
   { id: 'menu', label: 'Menu', icon: 'menu', route: '/tailor/menu' },
 ];
 
-/** Bottom navigation of the tailor portal (separate from the customer tab bar). */
+const pathOf = (url: string): string => url.split(/[?#]/)[0];
+
+/** The tab a tailor route belongs to: sub-pages light up their parent tab. */
+export function tailorTabForUrl(url: string): TailorTab {
+  const path = pathOf(url);
+  if (path.startsWith('/tailor/dashboard') || path.startsWith('/tailor/notifications')) return 'dashboard';
+  if (path.startsWith('/tailor/orders')) return 'orders';
+  if (path.startsWith('/tailor/work')) return 'work';
+  if (path.startsWith('/tailor/earnings')) return 'earnings';
+  return 'menu';
+}
+
+/** Tailor routes that show the bottom navigation: all of them except profile setup (registration). */
+export function showsTailorTabBar(url: string): boolean {
+  const path = pathOf(url);
+  return path.startsWith('/tailor/') && !path.startsWith('/tailor/register');
+}
+
+/**
+ * Bottom navigation of the tailor portal (separate from the customer tab bar).
+ * Rendered once by the app shell on every tailor screen so the tabs are always reachable;
+ * the active tab follows the URL and the My Orders badge counts new requests.
+ */
 @Component({
   selector: 'app-tailor-tab-bar',
   standalone: true,
@@ -116,12 +142,26 @@ const TABS: { id: TailorTab; label: string; icon: AppIconName; route: string }[]
 })
 export class TailorTabBarComponent {
   private readonly navCtrl = inject(NavController);
-  public readonly active = input.required<TailorTab>();
-  /** New order requests (badge on My Orders). */
-  public readonly newRequests = input<number>(0);
+  private readonly router = inject(Router);
+  private readonly orders = inject(TailorOrderService);
   public readonly tabs = TABS;
 
-  public onSelect(id: TailorTab, route: string): void {
-    if (id !== this.active()) this.navCtrl.navigateRoot(route, { animated: false });
+  private readonly navigated$ = this.router.events.pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd));
+  private readonly url = toSignal(this.navigated$.pipe(map((e) => e.urlAfterRedirects)), { initialValue: this.router.url });
+
+  public readonly active = computed(() => tailorTabForUrl(this.url()));
+
+  /** New order requests (badge on My Orders), refreshed on navigation and after any order change. */
+  public readonly newRequests = toSignal(
+    merge(this.navigated$, this.orders.changes$).pipe(
+      startWith(null),
+      switchMap(() => this.orders.listGroup('new', 1, 1).pipe(map((p) => p.pagination.totalItems), catchError(() => of(0))))
+    ),
+    { initialValue: 0 }
+  );
+
+  /** Tapping a tab goes to its main screen, also from one of its sub-pages. */
+  public onSelect(_id: TailorTab, route: string): void {
+    if (pathOf(this.router.url) !== route) this.navCtrl.navigateRoot(route, { animated: false });
   }
 }

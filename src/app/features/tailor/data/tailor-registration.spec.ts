@@ -99,7 +99,7 @@ describe('Tailor registration (mock backend)', () => {
     await firstValueFrom(auth.selectRole('tailor'));
     expect((await firstValueFrom(profiles.getMine())).status).toBe('NOT_STARTED');
     expect((await fail(firstValueFrom(TestBed.inject(MockTailorApi).getAccount()))).message).toBe('No tailor account is linked to this user.');
-    // Staff / measurement company roles are never self-service.
+    // Staff needs an employer's invitation (none for this number); the measurement company role is never self-service.
     expect((await fail(firstValueFrom(TestBed.inject(MockAuthApi).registerRole('staff')))).status).toBe(403);
 
     const input = await fullInput();

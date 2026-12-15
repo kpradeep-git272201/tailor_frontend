@@ -1,5 +1,5 @@
 import { ApiFieldError } from '../../../core/api/api.models';
-import { MeasurementField, MeasurementProfile, MeasurementTemplate, MeasurementUnit } from '../../customer/models/account.models';
+import { MeasurementField, MeasurementProfile, MeasurementTemplate } from '../../customer/models/account.models';
 import { MEASUREMENT_UNIT_LABEL, measurementErrors } from '../../customer/utils/account.utils';
 import { TailorLookupsDto, TailorOrderDto, TailorOrderStatus } from '../../tailor/models/tailor-portal.models';
 import { StatusTone } from '../../tailor/utils/tailor-order.utils';
@@ -12,6 +12,7 @@ import {
   MeasurementMethod,
   MeasurementMethodChoiceDto,
   MeasurementStatus,
+  MeasurementSubmissionMethod,
   MeasurementVisitDto,
   OrderMeasurementRecordDto,
   OrderWorkflowDto,
@@ -81,7 +82,7 @@ export const MEASUREMENT_STATUS_INFO: Record<MeasurementStatus, { label: string;
     tailorNext: 'Assign measurement staff',
   },
   staff_assigned: {
-    label: 'Staff Assigned',
+    label: 'Awaiting Measurement',
     tone: 'info',
     customer: 'Measurement staff has been assigned. The visit time will be shared soon.',
     tailorNext: 'Schedule the measurement visit',
@@ -99,16 +100,16 @@ export const MEASUREMENT_STATUS_INFO: Record<MeasurementStatus, { label: string;
     tailorNext: 'Wait for the measurements',
   },
   approval_pending: {
-    label: 'Customer Approval Pending',
+    label: 'Measurement Approval Pending',
     tone: 'warning',
-    customer: 'Please check your measurements and approve them, or ask for a correction.',
-    tailorNext: 'Waiting for the customer to approve',
+    customer: 'Your measurements were submitted and are under review by your tailor.',
+    tailorNext: 'Review and approve the submitted measurements',
   },
   correction_requested: {
-    label: 'Re-measurement Requested',
+    label: 'Correction Required',
     tone: 'danger',
-    customer: 'You asked for re-measurement. Your tailor will review your request.',
-    tailorNext: 'Review and accept the re-measurement request',
+    customer: 'Your tailor asked for the measurements to be updated. New measurements will be taken.',
+    tailorNext: 'Wait for the corrected measurements (or arrange a new visit)',
   },
   remeasurement_accepted: {
     label: 'Re-measurement Accepted',
@@ -129,9 +130,9 @@ export const MEASUREMENT_STATUS_INFO: Record<MeasurementStatus, { label: string;
     tailorNext: 'Wait for the new measurements',
   },
   approved: {
-    label: 'Measurements Approved',
+    label: 'Measurement Approved',
     tone: 'success',
-    customer: 'Your measurements are approved. Stitching can start.',
+    customer: 'Your tailor approved the measurements. Stitching can proceed.',
     tailorNext: 'Start stitching',
   },
 };
@@ -142,8 +143,8 @@ export const MEASUREMENT_STATUS_CODE: Record<MeasurementStatus, string> = {
   staff_assigned: 'ASSIGNED',
   visit_scheduled: 'SCHEDULED',
   in_progress: 'IN_PROGRESS',
-  approval_pending: 'CUSTOMER_APPROVAL_PENDING',
-  correction_requested: 'REMEASUREMENT_REQUESTED',
+  approval_pending: 'TAILOR_APPROVAL_PENDING',
+  correction_requested: 'CORRECTION_REQUIRED',
   remeasurement_accepted: 'REMEASUREMENT_ACCEPTED',
   remeasurement_scheduled: 'REMEASUREMENT_SCHEDULED',
   reschedule_requested: 'RESCHEDULE_REQUESTED',
@@ -152,35 +153,56 @@ export const MEASUREMENT_STATUS_CODE: Record<MeasurementStatus, string> = {
 
 export type CustomerMeasurementLabel =
   | 'Measurement Pending'
-  | 'Staff Assigned'
-  | 'Tailor Measuring'
-  | 'Measurement Submitted'
-  | 'Re-measurement Requested'
+  | 'Measurement Under Review'
+  | 'Measurement Update Pending'
   | 'Reschedule Requested'
   | 'Measurement Approved';
 
 /**
  * The customer-facing measurement stage (My Orders, order details, the review screen):
- * Measurement Pending → Staff Assigned (Tailor Measuring when the tailor measures) →
- * Measurement Submitted → Measurement Approved, or Re-measurement / Reschedule Requested.
- * Internal steps (visit scheduled, in progress, accepted…) are folded into these.
+ * Measurement Pending (staff assigned, visit, measuring) → Measurement Under Review (submitted,
+ * the tailor reviews it) → Measurement Approved (the tailor accepted it); Measurement Update
+ * Pending while the tailor's correction is being measured again. The customer never approves.
  */
-export function customerMeasurementStatus(status: MeasurementStatus, method: MeasurementMethod | null = null): { label: CustomerMeasurementLabel; tone: StatusTone } {
+export function customerMeasurementStatus(status: MeasurementStatus, _method: MeasurementMethod | null = null): { label: CustomerMeasurementLabel; tone: StatusTone } {
   switch (status) {
     case 'approved':
       return { label: 'Measurement Approved', tone: 'success' };
     case 'approval_pending':
-      return { label: 'Measurement Submitted', tone: 'warning' };
+      return { label: 'Measurement Under Review', tone: 'info' };
     case 'correction_requested':
     case 'remeasurement_accepted':
     case 'remeasurement_scheduled':
-      return { label: 'Re-measurement Requested', tone: 'danger' };
+      return { label: 'Measurement Update Pending', tone: 'warning' };
     case 'reschedule_requested':
       return { label: 'Reschedule Requested', tone: 'danger' };
-    case 'staff_assigned':
+    default:
+      return { label: 'Measurement Pending', tone: 'warning' };
+  }
+}
+
+export type StaffMeasurementLabel = 'Measurement Pending' | 'Visit Scheduled' | 'Measuring' | 'Submitted' | 'Completed' | 'Correction Required' | 'Reschedule Requested';
+
+/**
+ * The measurer's status of an article (or, with orderMeasurementStatus, of a job): to measure,
+ * submitted (the tailor reviews it), completed (the tailor accepted it) or to correct.
+ */
+export function staffItemStatus(status: MeasurementStatus): { label: StaffMeasurementLabel; tone: StatusTone } {
+  switch (status) {
     case 'visit_scheduled':
+      return { label: 'Visit Scheduled', tone: 'info' };
     case 'in_progress':
-      return { label: method === 'tailor_self' ? 'Tailor Measuring' : 'Staff Assigned', tone: 'info' };
+      return { label: 'Measuring', tone: 'progress' };
+    case 'reschedule_requested':
+      return { label: 'Reschedule Requested', tone: 'danger' };
+    case 'approved':
+      return { label: 'Completed', tone: 'success' };
+    case 'approval_pending':
+      return { label: 'Submitted', tone: 'info' };
+    case 'correction_requested':
+    case 'remeasurement_accepted':
+    case 'remeasurement_scheduled':
+      return { label: 'Correction Required', tone: 'danger' };
     default:
       return { label: 'Measurement Pending', tone: 'warning' };
   }
@@ -197,11 +219,11 @@ export function customerOrderStage(w: Pick<OrderWorkflowDto, 'orderStatus' | 'me
   return customerMeasurementStatus(w.measurementStatus, w.assignment?.method ?? null);
 }
 
-/** The customer's short per-item hint: only what they must do or wait for. */
+/** The customer's short per-item hint: what is happening (the customer never has to approve). */
 export function customerItemHint(status: MeasurementStatus): string {
-  if (status === 'approval_pending') return 'Review needed';
+  if (status === 'approval_pending') return 'Under review';
   if (status === 'approved') return 'Approved';
-  if (status === 'correction_requested' || status === 'remeasurement_accepted' || status === 'remeasurement_scheduled') return 'Re-measurement';
+  if (status === 'correction_requested' || status === 'remeasurement_accepted' || status === 'remeasurement_scheduled') return 'Update pending';
   if (status === 'reschedule_requested') return 'Reschedule requested';
   return 'Pending';
 }
@@ -209,7 +231,7 @@ export function customerItemHint(status: MeasurementStatus): string {
 export const RECORD_STATUS_INFO: Record<OrderMeasurementRecordDto['status'], { label: string; tone: StatusTone }> = {
   draft: { label: 'Draft', tone: 'info' },
   approval_pending: { label: 'Approval Pending', tone: 'warning' },
-  correction_requested: { label: 'Correction Requested', tone: 'danger' },
+  correction_requested: { label: 'Correction Required', tone: 'danger' },
   approved: { label: 'Approved', tone: 'success' },
 };
 
@@ -304,7 +326,7 @@ const STATUS_RANK: Record<MeasurementStatus, number> = {
 /**
  * Stitching eligibility — the one rule the tailor screens, the mock server and (later) the
  * backend apply: the order is accepted and every required item's latest version is approved
- * by the customer. Returns the items still blocking it.
+ * by the tailor. Returns the items still blocking it.
  */
 export function stitchingEligibility(
   orderStatus: TailorOrderStatus,
@@ -317,7 +339,7 @@ export function stitchingEligibility(
     return {
       eligible: false,
       blockingItems: blocking.map((i) => i.orderItemId),
-      reason: `Waiting for the customer to approve the measurements of: ${blocking.map((i) => i.articleName).join(', ')}.`,
+      reason: `Measurements not approved by the tailor yet: ${blocking.map((i) => i.articleName).join(', ')}.`,
     };
   }
   return { eligible: true, blockingItems: [], reason: null };
@@ -388,7 +410,7 @@ export function buildWorkflow(input: {
     };
   });
   const submitted = input.records.filter((r) => r.tailorOrderId === order.id && r.submittedAt);
-  const approvals = items.map((i) => (i.latest?.status === 'approved' ? i.latest.customerApproval.at : null));
+  const approvals = items.map((i) => (i.latest?.status === 'approved' ? i.latest.review.at : null));
   const at = (s: TailorOrderStatus) => order.statusHistory.find((h) => h.status === s)?.at ?? null;
   const lastAt = (s: TailorOrderStatus) => order.statusHistory.filter((h) => h.status === s).at(-1)?.at ?? null;
   const reason = order.rejection ? input.lookups?.rejectReasons.find((r) => r.code === order.rejection!.reasonCode) : undefined;
@@ -517,6 +539,45 @@ export function recordInputErrors(template: MeasurementTemplate, input: SaveMeas
   return errors;
 }
 
+/* ---------------------------------------------------- Submission method */
+
+/** At most this many sheet photos (pages) per version. */
+export const MEASUREMENT_PHOTOS_MAX = 6;
+
+export const SUBMISSION_METHODS: readonly MeasurementSubmissionMethod[] = ['manual', 'paper_photos', 'manual_with_photos'];
+
+export const SUBMISSION_METHOD_INFO: Record<MeasurementSubmissionMethod, { label: string; short: string; hint: string }> = {
+  manual: { label: 'Entered manually', short: 'Enter manually', hint: 'Type each value into the form, using the guide.' },
+  paper_photos: { label: 'Photos of the written sheet', short: 'Sheet photos', hint: 'Photograph the paper you wrote the measurements on. Add a photo per page.' },
+  manual_with_photos: { label: 'Entered manually + sheet photos', short: 'Both', hint: 'Type the values and add the written sheet as support.' },
+};
+
+/** The method of a request (manual entry when not given). */
+export function submissionMethodOf(request: Pick<SaveMeasurementsRequest, 'submissionMethod'>): MeasurementSubmissionMethod {
+  return request.submissionMethod ?? 'manual';
+}
+
+/** The form's values are part of the method (required on submit); a photos-only version has none. */
+export function valuesRequired(method: MeasurementSubmissionMethod): boolean {
+  return method !== 'paper_photos';
+}
+
+/**
+ * Problems with the method and photos of a draft or a submission (the values are checked by
+ * recordInputErrors). Submitting with photos needs at least one; manual entry sends none.
+ */
+export function submissionErrors(request: Pick<SaveMeasurementsRequest, 'submissionMethod' | 'photoIds'>, submit: boolean): ApiFieldError[] {
+  const method = submissionMethodOf(request);
+  const photos = request.photoIds ?? [];
+  if (!SUBMISSION_METHODS.includes(method)) return [{ field: 'submissionMethod', message: 'Choose how the measurements are submitted' }];
+  if (photos.length > MEASUREMENT_PHOTOS_MAX) return [{ field: 'photos', message: `Add up to ${MEASUREMENT_PHOTOS_MAX} photos` }];
+  if (new Set(photos).size !== photos.length) return [{ field: 'photos', message: 'The same photo was added twice' }];
+  if (!submit) return [];
+  if (method !== 'manual' && !photos.length) return [{ field: 'photos', message: 'Add at least one photo of the written measurements' }];
+  if (method === 'manual' && photos.length) return [{ field: 'photos', message: 'Choose "Both" to send the sheet photos with the values' }];
+  return [];
+}
+
 /** The choice values to store: known options only. */
 export function cleanChoices(template: MeasurementTemplate, choices: SaveMeasurementsRequest['choices']): Record<string, string> {
   const clean: Record<string, string> = {};
@@ -540,22 +601,12 @@ export function visitErrors(scheduledAt: string, now: Date, dueDate: string | nu
   return errors;
 }
 
-/** A correction needs a reason; suggested values must be within the field ranges. */
-export function correctionErrors(input: RequestCorrectionRequest, template: MeasurementTemplate | null, unit: MeasurementUnit): ApiFieldError[] {
-  const errors: ApiFieldError[] = [];
+/** The tailor's correction request needs a reason the collector can act on. */
+export function correctionErrors(input: RequestCorrectionRequest): ApiFieldError[] {
   const reason = (input.reason ?? '').trim();
-  if (reason.length < 5) errors.push({ field: 'reason', message: 'Tell us what is wrong (at least 5 characters)' });
-  else if (reason.length > NOTE_MAX) errors.push({ field: 'reason', message: `Use up to ${NOTE_MAX} characters` });
-  if (input.requestedValues && template) {
-    const full: Record<string, number | null> = {};
-    for (const [k, v] of Object.entries(input.requestedValues)) full[k] = v;
-    const fieldErrors = measurementErrors(
-      { ...numberTemplate(template), fields: numberTemplate(template).fields.map((f) => ({ ...f, required: false })) },
-      { articleId: template.articleId, name: 'Order', unit, values: full, notes: '' }
-    );
-    for (const [field, message] of Object.entries(fieldErrors)) errors.push({ field: `requestedValues.${field}`, message });
-  }
-  return errors;
+  if (reason.length < 5) return [{ field: 'reason', message: 'Tell the measurer what to correct (at least 5 characters)' }];
+  if (reason.length > NOTE_MAX) return [{ field: 'reason', message: `Use up to ${NOTE_MAX} characters` }];
+  return [];
 }
 
 /** Why a customer asks for another visit (POST …/reschedule). */

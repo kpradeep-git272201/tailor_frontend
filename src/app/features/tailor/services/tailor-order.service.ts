@@ -4,6 +4,7 @@ import { Page } from '../../../core/api/api.models';
 import { TailorApi } from '../data/tailor.api';
 import { MeasurementTemplate } from '../../customer/models/account.models';
 import {
+  RequestCorrectionRequest,
   AssignStaffRequest,
   MeasurementStaffDto,
   OrderWorkflowDto,
@@ -114,6 +115,16 @@ export class TailorOrderService {
 
   public acceptRemeasurement(id: string, requestId: string): Observable<OrderWorkflowDto> {
     return this.api.acceptRemeasurement(id, requestId).pipe(tap(() => this.changed$.next()));
+  }
+
+  /** Accepts the submitted measurements of an item (only the tailor can; stitching needs every item approved). */
+  public approveMeasurement(id: string, recordId: string): Observable<OrderWorkflowDto> {
+    return this.api.approveMeasurement(id, recordId).pipe(tap(() => this.changed$.next()));
+  }
+
+  /** Sends the submitted measurements back to the collector for correction / re-measurement. */
+  public requestMeasurementCorrection(id: string, recordId: string, request: RequestCorrectionRequest): Observable<OrderWorkflowDto> {
+    return this.api.requestMeasurementCorrection(id, recordId, request).pipe(tap(() => this.changed$.next()));
   }
 
   /** The tailor's own measurement job (self measurement). */

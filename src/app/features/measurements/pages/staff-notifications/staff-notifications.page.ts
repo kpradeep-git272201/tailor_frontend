@@ -23,7 +23,7 @@ import { MeasurementNotificationService } from '../../services/measurement-notif
           <section class="state-block">
             <span class="state-icon"><app-icon name="bell" [size]="26" /></span>
             <h2>No notifications</h2>
-            <p>New jobs, visit changes and customer approvals show here.</p>
+            <p>New jobs, visit changes, approvals and correction requests from the tailor show here.</p>
           </section>
         }
       </div>

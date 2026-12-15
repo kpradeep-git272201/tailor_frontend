@@ -24,10 +24,19 @@ interface RoleOption {
 const SELF_SERVICE: readonly UserRole[] = ['customer', 'tailor'];
 
 /**
+ * Where Role selection offers a role:
+ * - customer and tailor to everyone (registered on selection);
+ * - staff only to accounts the server resolved as staff at login (an active staff record from a
+ *   tailor or measurement company, with its employer) — never granted by selecting it;
+ * - measurement company only to accounts holding it.
+ */
+
+/**
  * Role selection — /select-role (after OTP login, or to switch roles).
- * Every new account lands here after OTP. Selecting a role the account does not hold registers
- * it on the server first (POST /auth/roles), then activates it:
+ * Every new account and every staff account lands here after OTP. Selecting a role the account
+ * does not hold registers it on the server first (POST /auth/roles), then activates it:
  * - Customer → Home (no tailor profile is created);
+ * - Staff → the Staff dashboard (the server re-checks the staff record on selection);
  * - Tailor → the tailor profile setup while the profile is not complete (resumes the saved step),
  *   else the Tailor dashboard. Registering as tailor does not complete the profile; the tailor
  *   portal opens only after the profile is submitted.
@@ -78,18 +87,17 @@ export class RoleSelectPage {
       registerText: 'New tailor? Set up your profile and shop to start receiving orders.',
       icon: 'scissors',
     },
-    { role: 'staff', title: 'Continue as Measurement Staff', description: 'See your measurement visits and submit customer measurements.', icon: 'ruler' },
+    {
+      role: 'staff',
+      title: 'Continue as Staff',
+      description: 'See your measurement visits and submit customer measurements.',
+      icon: 'ruler',
+    },
     { role: 'partner', title: 'Continue as Measurement Company', description: 'Manage measurement requests from tailors and your company staff.', icon: 'clipboard' },
   ];
 
-  /**
-   * Roles to offer: customer and tailor always (registered on selection when not held);
-   * measurement staff and measurement company only to accounts holding them. Nobody can act in
-   * a role they do not hold — the server checks it again.
-   */
-  public readonly visibleOptions = computed(() =>
-    this.options.filter((o) => (o.role !== 'staff' && o.role !== 'partner') || this.auth.hasRole(o.role))
-  );
+  /** The roles this account may use or register (see above). Nobody can act in a role they do not hold — the server checks it again. */
+  public readonly visibleOptions = computed(() => this.options.filter((o) => this.isAvailable(o.role)));
 
   public descriptionOf(o: RoleOption): string {
     if (o.role === 'tailor' && this.tailorSetupPending()) return 'Finish your tailor profile and shop setup to start receiving orders.';
@@ -97,14 +105,18 @@ export class RoleSelectPage {
     return o.registerText ?? ROLE_MISSING_MESSAGE[o.role];
   }
 
-  /** A self-service role the account does not hold yet (selecting it registers it). */
+  /** A role the account does not hold yet but may register on selection (the server decides). */
   public needsRegistration(role: UserRole): boolean {
-    return !this.auth.hasRole(role) && SELF_SERVICE.includes(role);
+    return !this.auth.hasRole(role) && this.canRegister(role);
   }
 
-  /** Selectable: held roles, and the self-service roles (registered on selection). */
+  /** Selectable: held roles, and the roles the account may register. */
   public isAvailable(role: UserRole): boolean {
-    return this.auth.hasRole(role) || SELF_SERVICE.includes(role);
+    return this.auth.hasRole(role) || this.canRegister(role);
+  }
+
+  private canRegister(role: UserRole): boolean {
+    return SELF_SERVICE.includes(role);
   }
 
   public isCurrent(role: UserRole): boolean {

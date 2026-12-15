@@ -7,12 +7,11 @@ import { Subject, merge, startWith } from 'rxjs';
 import { LOADING, dataOf, loadOnEach } from '../../../../shared/utils/load-state.utils';
 import { AppIconComponent } from '../../../../shared/components/app-icon/app-icon.component';
 import { MeasurementUpdatesComponent } from '../../components/measurement-updates/measurement-updates.component';
-import { StaffTabBarComponent } from '../../components/staff-tab-bar/staff-tab-bar.component';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { needsWork } from '../../utils/staff-dashboard.utils';
 import { MeasurementWorkflowService } from '../../services/measurement-workflow.service';
 import { ItemMeasurementView, StaffAssignmentDto } from '../../models/measurement-workflow.models';
-import { MEASUREMENT_STATUS_INFO, RECORD_STATUS_INFO, openVisit, orderMeasurementStatus } from '../../utils/measurement-workflow.utils';
+import { openVisit, orderMeasurementStatus, staffItemStatus } from '../../utils/measurement-workflow.utils';
 
 type StaffTab = 'upcoming' | 'assigned' | 'submitted';
 const TABS: { id: StaffTab; label: string; empty: string }[] = [
@@ -24,7 +23,7 @@ const COMPLETED_EMPTY = 'Measurements you submit show here with the customer’s
 /**
  * Measurement staff › My Jobs — /staff/visits (upcoming visits, jobs still needing
  * measurements) and Completed — /staff/completed (route data `view: 'completed'`: submitted
- * measurements with the customer's approval status). Only the signed-in staff member's
+ * measurements with the tailor's approval status). Only the signed-in staff member's
  * assignments (the server filters them).
  */
 @Component({
@@ -32,7 +31,7 @@ const COMPLETED_EMPTY = 'Measurements you submit show here with the customer’s
   templateUrl: './staff-visits.page.html',
   styleUrls: ['./staff-visits.page.scss'],
   standalone: true,
-  imports: [IonContent, DatePipe, AppIconComponent, MeasurementUpdatesComponent, StaffTabBarComponent],
+  imports: [IonContent, DatePipe, AppIconComponent, MeasurementUpdatesComponent],
 })
 export class StaffVisitsPage {
   private readonly service = inject(MeasurementWorkflowService);
@@ -69,11 +68,11 @@ export class StaffVisitsPage {
   }
 
   public status(a: StaffAssignmentDto) {
-    return MEASUREMENT_STATUS_INFO[orderMeasurementStatus(a.items)];
+    return staffItemStatus(orderMeasurementStatus(a.items));
   }
 
   public recordInfo(i: ItemMeasurementView) {
-    return RECORD_STATUS_INFO[i.latest!.status];
+    return staffItemStatus(i.status);
   }
 
   public pendingCount(a: StaffAssignmentDto): number {

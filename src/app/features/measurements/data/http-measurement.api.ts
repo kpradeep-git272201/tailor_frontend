@@ -5,7 +5,6 @@ import { API_ENDPOINTS } from '../../../core/api/api-endpoints';
 import {
   ChooseMethodRequest,
   OrderWorkflowDto,
-  RequestCorrectionRequest,
   RequestRescheduleInput,
   SaveMeasurementsRequest,
   ScheduleVisitRequest,
@@ -31,12 +30,6 @@ export class HttpMeasurementApi implements MeasurementApi {
   }
   public chooseMethod(tailorOrderId: string, itemId: string, request: ChooseMethodRequest): Observable<OrderWorkflowDto> {
     return this.api.post(C.method(tailorOrderId, itemId), request);
-  }
-  public approveRecord(recordId: string): Observable<OrderWorkflowDto> {
-    return this.api.post(C.approve(recordId));
-  }
-  public requestCorrection(recordId: string, request: RequestCorrectionRequest): Observable<OrderWorkflowDto> {
-    return this.api.post(C.correction(recordId), request);
   }
   public requestReschedule(tailorOrderId: string, request: RequestRescheduleInput): Observable<OrderWorkflowDto> {
     return this.api.post(C.reschedule(tailorOrderId), request);

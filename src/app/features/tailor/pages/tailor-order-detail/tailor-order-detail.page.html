@@ -57,7 +57,7 @@
             <button type="button" class="btn-primary accept-btn" [disabled]="busy()" (click)="onAccept()">{{ busy() ? 'Please wait…' : 'Accept order' }}</button>
           </div>
         } @else if (waitingForStitching()) {
-          <p class="actions-hint stitch-gate"><app-icon name="ruler" [size]="16" /> Start stitching appears once the customer approves the measurements of every item ({{ approvedCount() }}/{{ o.items.length }} approved).
+          <p class="actions-hint stitch-gate"><app-icon name="ruler" [size]="16" /> Start stitching appears once you approve the measurements of every item ({{ approvedCount() }}/{{ o.items.length }} approved).
             @if (eligibility()?.reason; as r) { <br /><em class="stitch-reason">{{ r }}</em> }</p>
         } @else if (progress().length || canTrial()) {
           <div class="action-row">
@@ -190,8 +190,8 @@
                 </div>
                 @if (item.latest; as l) {
                   <p class="mm-item-sub">
-                    Latest v{{ l.version }} · {{ l.source === 'saved_profile' ? 'customer’s saved measurements' : 'by ' + collector(l) }}
-                    @if (l.customerApproval.status === 'correction_requested') { · <span class="mm-fix">Correction: “{{ l.customerApproval.reason }}”</span> }
+                    Latest v{{ l.version }} · {{ l.source === 'saved_profile' ? 'customer’s saved measurements' : 'by ' + collector(l) }} · {{ submissionLabel(l) }}
+                    @if (l.review.status === 'correction_requested') { · <span class="mm-fix">Correction requested: “{{ l.review.reason }}”</span> }
                   </p>
                 } @else if (item.draft) {
                   <p class="mm-item-sub">Draft saved by {{ item.draft.collectedBy.name }}, not submitted yet.</p>
@@ -199,6 +199,12 @@
                   <p class="mm-item-sub">The customer chose to reuse saved measurements.</p>
                 } @else {
                   <p class="mm-item-sub">No measurements submitted yet.</p>
+                }
+                @if (item.latest) {
+                  <button type="button" class="{{ item.status === 'approval_pending' && o.status === 'accepted' ? 'btn-primary' : 'btn-secondary' }} review-measurements-btn"
+                    [attr.data-review]="item.orderItemId" (click)="onReview(item.orderItemId)">
+                    {{ item.status === 'approval_pending' && o.status === 'accepted' ? 'Review & approve' : 'View measurements' }}
+                  </button>
                 }
                 @if (canMeasureSelf(item)) {
                   <button type="button" class="btn-secondary take-measurements-btn" (click)="onMeasure(item.orderItemId)">
@@ -321,7 +327,7 @@
 
 @if (pendingRemeasurement()) {
   <app-confirm-dialog [title]="pendingIsReschedule() ? 'Accept the reschedule request?' : 'Accept the re-measurement request?'" confirmLabel="Accept"
-    [message]="pendingIsReschedule() ? 'The open visit is already cancelled. Schedule a new visit with the same or another staff member.' : 'Stitching stays blocked. Arrange a new visit; the customer must approve the new measurements again.'"
+    [message]="pendingIsReschedule() ? 'The open visit is already cancelled. Schedule a new visit with the same or another staff member.' : 'Stitching stays blocked. Arrange a new visit; you approve the new measurements again.'"
     (confirmed)="onAcceptRemeasurement()" (cancelled)="pendingRemeasurement.set(null)" />
 }
 

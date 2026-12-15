@@ -127,6 +127,43 @@ describe('OtpPage', () => {
     vi.useRealTimers();
   });
 
+  describe('after login, by the roles the server resolved', () => {
+    function loginWith(roles: ('customer' | 'tailor' | 'staff')[]) {
+      vi.useFakeTimers();
+      vi.spyOn(authService, 'verifyOtp').mockReturnValue(of({ success: true, message: 'OTP verified successfully.' }));
+      vi.spyOn(authService, 'roles').mockReturnValue(roles);
+      const selectRole = vi.spyOn(authService, 'selectRole').mockImplementation((r) => of(r));
+      const navigate = vi.spyOn(router, 'navigate');
+      const navigateByUrl = vi.spyOn(router, 'navigateByUrl');
+      component.mobileNumber.set('7777777777');
+      component.otpDigits.set(['1', '2', '3', '4', '5', '6']);
+      component.onVerify();
+      vi.advanceTimersByTime(400);
+      vi.useRealTimers();
+      return { selectRole, navigate, navigateByUrl };
+    }
+
+    it('should show Role selection to a staff-only account, never open the Staff dashboard directly', () => {
+      const { selectRole, navigate, navigateByUrl } = loginWith(['staff']);
+      expect(navigate).toHaveBeenCalledWith(['/select-role'], { replaceUrl: true });
+      expect(selectRole).not.toHaveBeenCalled();
+      expect(navigateByUrl).not.toHaveBeenCalledWith('/staff/dashboard', expect.anything());
+    });
+
+    it('should show Role selection to customer + staff and tailor + staff accounts', () => {
+      expect(loginWith(['customer', 'staff']).navigate).toHaveBeenCalledWith(['/select-role'], { replaceUrl: true });
+      component['loginContinued'] = false;
+      expect(loginWith(['tailor', 'staff']).navigate).toHaveBeenCalledWith(['/select-role'], { replaceUrl: true });
+    });
+
+    it('should keep the existing customer-only login (straight to Home)', () => {
+      const { selectRole, navigate, navigateByUrl } = loginWith(['customer']);
+      expect(selectRole).toHaveBeenCalledWith('customer');
+      expect(navigateByUrl).toHaveBeenCalledWith('/home', { replaceUrl: true });
+      expect(navigate).not.toHaveBeenCalled();
+    });
+  });
+
   describe('with a pending Add to Bag from a guest', () => {
     const verified = () => vi.spyOn(authService, 'verifyOtp').mockReturnValue(of({ success: true, message: 'OTP verified successfully.' }));
     let addItem: ReturnType<typeof vi.spyOn>;

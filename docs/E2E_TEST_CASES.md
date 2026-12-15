@@ -100,7 +100,7 @@ Pass / Fail: ____
 | # | Step | Expected result |
 |---|---|---|
 | 1 | Switch role → Tailor → open Order A → **Accept order** | Status **Accepted**; Measurement Management card shows **Measurement Pending** |
-| 2 | Check the actions area | No **Start stitching** button; note says stitching appears after the customer approves the measurements |
+| 2 | Check the actions area | No **Start stitching** button; note says stitching appears after you approve the measurements |
 | 3 | Switch role → Customer → My Orders | Order A shows **Tailor Accepted** |
 
 Pass / Fail: ____
@@ -128,11 +128,11 @@ Pass / Fail: ____
 
 Pass / Fail: ____
 
-### TC-10 Customer sees Staff Assigned
+### TC-10 Customer sees Measurement Pending with the staff member
 | # | Step | Expected result |
 |---|---|---|
-| 1 | Switch role → Customer → My Orders | Order A: **Staff Assigned** |
-| 2 | Open Order A | Measurements card: **Staff Assigned**, staff **Ravi Kumar**, visit date and time |
+| 1 | Switch role → Customer → My Orders | Order A: **Measurement Pending** |
+| 2 | Open Order A | Measurements card: **Measurement Pending**, staff **Ravi Kumar**, visit date and time |
 
 Pass / Fail: ____
 
@@ -197,52 +197,73 @@ Pass / Fail: ____
 
 Pass / Fail: ____
 
-### TC-16 Measurement form, guide, draft, submit
+### TC-16 Submission method, sheet photos, guide, draft
 | # | Step | Expected result |
 |---|---|---|
-| 1 | Tap **Measure** | "Take Measurements": Shirt form grouped (Upper body, Waist & hips, Arms, Lengths, Style), unit switch in/cm, visual guide |
-| 2 | Tap into **Chest** | Chest is highlighted on the body figure with its instruction |
-| 3 | Tap **Submit** with fields empty | Field errors on required fields; nothing submitted |
-| 4 | Enter neck 15, chest 40, shoulder 17, waist 34, sleeve 24, length 28 (bicep 13, wrist 7, cuff 9 optional); **Save draft** | "Draft saved" |
-| 5 | Enter a value out of range (e.g. chest 5) | Field error with the allowed range; fix it back to 40 |
-| 6 | Choose Fit **Slim**, tap **Submit** → **Submit** | Back on Job Details; item **Customer Approval Pending** |
-| 7 | Open **Completed** tab | Order A listed |
+| 1 | Tap **Measure** | "Take Measurements" with **How are you submitting?**: *Typed values*, *Photos*, *Both* |
+| 2 | Choose **Photos**, tap **Submit to tailor** | Error "Add at least one photo of the written measurements"; no typed fields or guide shown |
+| 3 | **Upload from gallery** a PDF or GIF | Error that only JPG, PNG or WebP images are accepted |
+| 4 | **Upload from gallery** two photos of a written sheet (or **Take photo** on a phone) | Two pages with previews; tap a page to open it full screen |
+| 5 | **Remove** page 2; **Replace** (or **Retake**) page 1 | One page left, showing the new photo |
+| 6 | Choose **Both** | The photo stays; the Shirt form (grouped, in/cm) and the visual guide return |
+| 7 | Tap **Submit to tailor** with fields empty | Field errors on required fields; nothing submitted |
+| 8 | Tap into **Chest** | Chest is highlighted on the figure with its instruction |
+| 9 | Enter neck 15, chest 40, shoulder 17, waist 34, sleeve 24, length 28; **Save draft** | "Draft saved"; the guide marks those points (✓) and shows "X of Y points measured" |
+| 10 | Enter a value out of range (e.g. chest 5) | Field error with the allowed range; fix it back to 40 |
+| 11 | Choose Fit **Slim**, tap **Submit to tailor** → **Submit** | Back on Job Details; item **Submitted** |
+| 12 | Open **Completed** tab | Order A listed |
 
 Pass / Fail: ____
 
-### TC-17 Tailor: submitted, stitching still blocked
+### TC-17 Tailor: approval pending, stitching still blocked
 | # | Step | Expected result |
 |---|---|---|
-| 1 | Log in as 9999999999 → Tailor → **My Orders › Accepted › Measurement Submitted** | Order A listed |
-| 2 | Open Order A | Measurement status **Customer Approval Pending**; no **Start stitching**; gate note "(0/1 approved)" |
+| 1 | Log in as 9999999999 → Tailor → **My Orders › Accepted › Approval Pending** | Order A listed |
+| 2 | Open Order A | Item **Measurement Approval Pending**, method "Typed values + sheet photos"; **Review & approve** button; no **Start stitching** |
 
 Pass / Fail: ____
 
 ---
 
-## F. Customer review
+## F. Review and approval
 
-### TC-18 Customer requests re-measurement
+### TC-18 Customer sees Under Review (read-only)
 | # | Step | Expected result |
 |---|---|---|
-| 1 | Switch role → Customer → My Orders | Order A: **Measurement Submitted** |
-| 2 | Open Order A → **Review & approve** | Read-only values (no input boxes), "Measurement collected by Ravi Kumar", the same visual guide below |
-| 3 | Tap a measurement in the guide | It highlights on the figure with its instruction |
-| 4 | Tap **Request re-measurement**, send with reason `no` | Error "Tell us what is wrong (at least 5 characters)" |
-| 5 | Reason `Sleeve is too short`, send | Notice that the re-measurement was requested; item **Re-measurement** |
-| 6 | Switch role → Tailor → Order A | Re-measurement card with the reason; **Accept re-measurement**; **Start stitching** still hidden |
-| 7 | **Accept re-measurement** → **Accept**; **Schedule visit** for tomorrow 12:00 | Item **Re-measurement Scheduled** |
-| 8 | Log in as 7777777777 → Order A job → **Re-measure** | Form pre-filled from version 1 with the customer's reason; change sleeve to 25, submit |
+| 1 | Switch role → Customer → My Orders | Order A: **Measurement Under Review** |
+| 2 | Open Order A → Measurements → **View (under review)** | Notice "Measurement Under Review"; read-only values (no input boxes), "Measurement collected by Ravi Kumar", the sheet photo (tap to view), the visual guide |
+| 3 | Look for approval controls | **No** Accept, Approve, Reject or Correction buttons; photos have no Remove/Replace |
 
 Pass / Fail: ____
 
-### TC-19 Customer approves
+### TC-19 Tailor requests a correction; staff resubmits
 | # | Step | Expected result |
 |---|---|---|
-| 1 | Log in as 9999999999 → Customer → Order A → **Review & approve** | Version 2; the changed sleeve is highlighted with "was 24" |
-| 2 | Tap **Approve measurements** → confirm | "Approved" with date; history shows 2 versions |
-| 3 | My Orders | Order A: **Measurement Approved** |
-| 4 | Account › Notifications | Measurement updates listed (staff assigned, ready to approve…) |
+| 1 | Switch role → Tailor → Order A → **Review & approve** | Version 1: method, values, sheet photo, guide; **Approve measurements** and **Request correction** |
+| 2 | **Request correction**, send with reason `no` | Error "Tell the measurer what to correct (at least 5 characters)" |
+| 3 | Reason `Sleeve is too short`, send | **Correction Required** with the reason; stitching still blocked |
+| 4 | Switch role → Customer → My Orders | Order A: **Measurement Update Pending**; the item page shows the tailor's reason |
+| 5 | Log in as 7777777777 → Order A job | Item **Correction Required** with "Sleeve is too short" |
+| 6 | **Measure** | Form pre-filled from version 1 (method *Both*, values, photo) with the correction note; change sleeve to 25, **Submit to tailor** | 
+| 7 | Job Details | Item **Submitted** |
+
+Pass / Fail: ____
+
+### TC-19a Tailor approves
+| # | Step | Expected result |
+|---|---|---|
+| 1 | Log in as 9999999999 → Tailor → Order A → **Review & approve** | Version 2; the changed sleeve is highlighted with "was 24"; history shows version 1 with the correction reason |
+| 2 | Tap **Approve measurements** → **Approve** | "You approved this version" with date; status **Measurement Approved** |
+| 3 | Switch role → Customer → My Orders | Order A: **Measurement Approved**; item page "Approved by your tailor on … Stitching can proceed." |
+| 4 | Account › Notifications | "Measurement approved … Stitching can proceed" |
+
+Pass / Fail: ____
+
+### TC-19b Photos-only submission
+| # | Step | Expected result |
+|---|---|---|
+| 1 | On another order, staff chooses **Photos**, adds one sheet photo, **Submit to tailor** | Item **Submitted**; no typed values needed |
+| 2 | Tailor › **Review & approve** | Method "Photos of written sheet"; the photo is shown, no values table; tailor can approve or request a correction |
 
 Pass / Fail: ____
 
@@ -253,7 +274,7 @@ Pass / Fail: ____
 ### TC-20 Start and complete stitching
 | # | Step | Expected result |
 |---|---|---|
-| 1 | Switch role → Tailor → Order A | Measurement status **Measurements Approved**; **Start stitching** shown; no **Schedule trial** |
+| 1 | Order A (tailor) | Measurement status **Measurement Approved**; **Start stitching** shown; no **Schedule trial** |
 | 2 | **Start stitching** → confirm | Status **Stitching**; customer sees **Stitching In Progress** |
 | 3 | **Complete stitching** → confirm | Status **Stitching completed**; **Schedule trial** appears |
 
@@ -302,10 +323,10 @@ Pass / Fail: ____
 | 1 | Customer: add Royal Blue Denim (Shirt) and Slim Chino (Pant), book Master Rajesh, place order → **Order C** | One order with two items |
 | 2 | Tailor: accept, assign Ravi tomorrow 11:00 | — |
 | 3 | Staff: Start visit | Job shows two items: Shirt and Pant, each with **Measure** |
-| 4 | Measure and submit **Shirt** only | Shirt **Customer Approval Pending**, Pant still pending; Pant form has pant fields (waist, hip, thigh, knee, inseam, length, bottom) |
-| 5 | Customer approves Shirt | — |
+| 4 | Measure and submit **Shirt** only | Shirt **Submitted**, Pant still pending; Pant form has pant fields (waist, hip, thigh, knee, inseam, length, bottom) |
+| 5 | Tailor approves Shirt (**Review & approve**) | — |
 | 6 | Tailor opens Order C | No **Start stitching**; gate "(1/2 approved)" |
-| 7 | Staff submits Pant; customer approves Pant | — |
+| 7 | Staff submits Pant; tailor approves Pant | — |
 | 8 | Tailor opens Order C | **Start stitching** shown |
 
 Pass / Fail: ____
@@ -419,7 +440,8 @@ Pass / Fail: ____
 |---|---|
 | Test login refused in the production build | Unit test (`order-lifecycle.spec.ts`, `testLogin: false` → 403); `/dev/reset-data` has no route in production (`dev-data-reset.service.spec.ts`) |
 | Another user's image ids, a second profile per user, self-granting the TAILOR role (403) | Unit tests (`tailor-registration.spec.ts`) |
-| Stitching refused by the API before approval (409) | Unit tests (`mock-measurement.api.spec.ts`, `order-lifecycle.spec.ts`) |
+| Stitching refused by the API before approval (409) | Unit tests (`mock-measurement.api.spec.ts`, `order-lifecycle.spec.ts`, `measurement-approval.spec.ts`) |
+| Customer / staff calling the tailor approval endpoint (403); another user's sheet photo id (422); approving an older version (409) | Unit tests (`measurement-approval.spec.ts`, `measurement-management.spec.ts`) |
 
 ## Result summary
 
@@ -430,7 +452,7 @@ Pass / Fail: ____
 | C. Staff assignment | TC-08 – TC-10 | | | |
 | D. Reschedule | TC-11 – TC-13 | | | |
 | E. Staff and measurement | TC-14 – TC-17 | | | |
-| F. Customer review | TC-18 – TC-19 | | | |
+| F. Review and approval | TC-18 – TC-19b | | | |
 | G. Stitching → delivery | TC-20 – TC-23 | | | |
 | H. Multiple articles and rules | TC-24 – TC-26 | | | |
 | I. Tailor registration and role selection | TC-27 – TC-33 | | | |

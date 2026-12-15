@@ -4,7 +4,6 @@ import { AppIconComponent } from '../../../../shared/components/app-icon/app-ico
 import { ConfirmDialogComponent } from '../../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { AccountService } from '../../../customer/services/account.service';
-import { StaffTabBarComponent } from '../../components/staff-tab-bar/staff-tab-bar.component';
 import { initials } from '../../utils/staff-dashboard.utils';
 
 /**
@@ -17,7 +16,7 @@ import { initials } from '../../utils/staff-dashboard.utils';
   templateUrl: './staff-profile.page.html',
   styleUrls: ['./staff-profile.page.scss'],
   standalone: true,
-  imports: [IonContent, AppIconComponent, ConfirmDialogComponent, StaffTabBarComponent],
+  imports: [IonContent, AppIconComponent, ConfirmDialogComponent],
 })
 export class StaffProfilePage {
   private readonly auth = inject(AuthService);
@@ -27,6 +26,7 @@ export class StaffProfilePage {
   public readonly user = this.auth.currentUser;
   public readonly initials = computed(() => initials(this.user()?.name));
   public readonly employment = computed(() => this.user()?.employment ?? null);
+  /** Several roles: switch between them. Staff only: Role selection still offers registering as customer or tailor (same account). */
   public readonly canSwitch = computed(() => this.auth.roles().length > 1);
   public readonly confirmingLogout = signal(false);
 

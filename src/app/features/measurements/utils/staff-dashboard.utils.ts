@@ -24,7 +24,7 @@ export interface StaffDashboardSummary {
   pendingMeasurements: number;
   /** Open visits scheduled today. */
   todaysVisits: number;
-  /** Articles this staff member measured and submitted (waiting for or with the customer's approval). */
+  /** Articles this staff member measured and submitted (waiting for or with the tailor's approval). */
   completedMeasurements: number;
 }
 

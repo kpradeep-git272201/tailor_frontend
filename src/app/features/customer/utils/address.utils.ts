@@ -3,6 +3,23 @@ import { isValidPoint } from '../../../shared/utils/geo.utils';
 
 /** Indian PIN code: 6 digits, not starting with 0. */
 export const POSTAL_CODE_PATTERN = /^[1-9]\d{5}$/;
+/** PIN code leading digits → state name (master data `settings/india-states.json`, `pinPrefixes`). */
+export type PinStatePrefixes = Readonly<Record<string, string>>;
+
+/**
+ * The state of a complete PIN code: the longest matching prefix wins (e.g. 403 Goa over 40
+ * Maharashtra). Null for an incomplete / invalid PIN or an unknown range.
+ */
+export function stateForPinCode(pin: string, prefixes: PinStatePrefixes): string | null {
+  const v = pin.trim();
+  if (!POSTAL_CODE_PATTERN.test(v)) return null;
+  for (let n = v.length; n >= 2; n--) {
+    const state = prefixes[v.slice(0, n)];
+    if (state) return state;
+  }
+  return null;
+}
+
 /** Indian mobile number in E.164: +91 and 10 digits starting 6–9. */
 export const PHONE_E164_PATTERN = /^\+91[6-9]\d{9}$/;
 

@@ -10,12 +10,15 @@ import { DeliveryScheduleService } from '../../booking/services/delivery-schedul
 import { TailorAccountDto, TailorLookupsDto, TailorOrderDto, TailorOrderMeasurementSummary } from '../../tailor/models/tailor-portal.models';
 import { newUuid } from '../../../shared/utils/id.utils';
 import { mockTailorAccounts } from '../../tailor/data/mock-tailor-accounts';
+import { MEDIA_TABLE } from '../../../core/media/mock-media.api';
+import { MediaImageDto } from '../../../core/media/media.models';
 import {
   MeasurementAssignmentDto,
   MeasurementEventType,
   MeasurementMethodChoiceDto,
   MeasurementNotificationDto,
   MeasurementNotificationType,
+  MeasurementPhotoDto,
   MeasurementStaffDto,
   MeasurementStatusEventDto,
   OrderMeasurementRecordDto,
@@ -37,7 +40,10 @@ import {
   openVisit,
   orderMeasurementStatus,
   recordInputErrors,
+  submissionErrors,
+  submissionMethodOf,
   templateForRecord,
+  valuesRequired,
   templateIdOf,
   templateVersionOf,
   versionsOf,
@@ -69,6 +75,8 @@ export interface MeasurementSnapshot {
   tailorNames: Record<string, string>;
   /** The tailor accounts (userId per tailorId) — for notifications. */
   tailorAccounts: Pick<TailorAccountDto, 'userId' | 'tailorId'>[];
+  /** Uploaded images (media/images.json) — measurement sheet photos are checked against it. */
+  media: MediaImageDto[];
 }
 
 /** Who did something (audit trail). */
@@ -112,9 +120,10 @@ export class MockMeasurementStore {
       this.schedule.getContext().pipe(catchError(() => of(null))),
       this.mockData.load<{ id: string; name: string }[] | null>('tailors/tailors.json', null),
       mockTailorAccounts(this.mock),
+      this.mock.table<MediaImageDto>(MEDIA_TABLE),
     ]).pipe(
       take(1),
-      map(([staff, assignments, records, choices, partners, partnerRequests, remeasurements, templates, schedule, tailors, accounts]) => ({
+      map(([staff, assignments, records, choices, partners, partnerRequests, remeasurements, templates, schedule, tailors, accounts, media]) => ({
         staff,
         assignments,
         records,
@@ -126,6 +135,7 @@ export class MockMeasurementStore {
         schedule,
         tailorNames: Object.fromEntries((Array.isArray(tailors) ? tailors : []).map((t) => [t.id, t.name])),
         tailorAccounts: accounts.map((a) => ({ userId: a.userId, tailorId: a.tailorId })),
+        media,
       }))
     );
   }
@@ -200,11 +210,13 @@ export class MockMeasurementStore {
   /* ---------------------------------------------------------- Recording */
 
   /**
-   * Saves the collector's draft, or submits it as a new immutable version for the customer
-   * to approve. Shared by the tailor (self measurement) and the staff endpoints.
+   * Saves the collector's draft, or submits it as a new immutable version for the tailor to
+   * review. Shared by the tailor (self measurement) and the staff endpoints.
+   * - manual values, photos of the written sheet, or both (`submissionMethod`); photos must be
+   *   images the collector uploaded as `measurement_sheet`;
    * - never overwrites a submitted version; a submission is version n+1;
-   * - blocked while the last version waits for approval, and while a re-measurement
-   *   request is not accepted by the tailor yet;
+   * - blocked while the last version waits for the tailor's approval, and while a
+   *   re-measurement request is not accepted by the tailor yet;
    * - a submission completes the re-measurement request, and the visit / job / partner
    *   request once every item is submitted.
    */
@@ -225,7 +237,7 @@ export class MockMeasurementStore {
     if (!MEASURING_ORDER_STATUSES.includes(order.status)) return { ok: false, status: 409, message: 'This order no longer needs measurements.' };
     const { versions, draft } = versionsOf(snap.records, order.id, item.id);
     const latest = versions.at(-1) ?? null;
-    if (latest?.status === 'approval_pending') return { ok: false, status: 409, message: 'The last measurements are waiting for the customer’s approval.' };
+    if (latest?.status === 'approval_pending') return { ok: false, status: 409, message: 'The last measurements are waiting for the tailor’s approval.' };
     if (latest?.status === 'approved' && order.measurement.canStartStitching) return { ok: false, status: 409, message: 'All measurements are approved; stitching can start.' };
     if (this.unacceptedReschedule(snap, order.id)) return { ok: false, status: 409, message: 'The customer asked to reschedule the visit. The tailor has to accept it first.' };
     const open = latest?.status === 'correction_requested' ? openRemeasurement(snap.remeasurements, order.id, item.id) : null;
@@ -233,12 +245,15 @@ export class MockMeasurementStore {
     if (rq?.status === 'requested') return { ok: false, status: 409, message: 'The tailor has not accepted the re-measurement request yet.' };
     const template = draft ? templateForRecord(snap.templates, draft) : currentTemplate(snap.templates, item.articleId);
     if (!template) return { ok: false, status: 409, message: 'There is no measurement form for this article.' };
-    const checked = submit ? template : { ...template, fields: template.fields.map((f) => ({ ...f, required: false })) };
-    const errors = recordInputErrors(checked, { ...request, notes: request.notes ?? '' });
-    if (Object.keys(errors).length) {
-      const fields = Object.entries(errors).map(([field, message]) => ({ field, message }));
-      return { ok: false, status: 422, message: fields[0].message, fields };
-    }
+    const method = submissionMethodOf(request);
+    // Photos only: the sheet carries the values, so the form's values are not kept.
+    const entry = valuesRequired(method) ? request : { ...request, values: {}, choices: {} };
+    const checked = submit && valuesRequired(method) ? template : { ...template, fields: template.fields.map((f) => ({ ...f, required: false })) };
+    const errors = recordInputErrors(checked, { ...entry, notes: entry.notes ?? '' });
+    const fields = [...submissionErrors(request, submit), ...Object.entries(errors).map(([field, message]) => ({ field, message }))];
+    const photos = this.sheetPhotos(snap, request.photoIds ?? [], input.actor.userId, [...versions, ...(draft ? [draft] : [])]);
+    if (!photos) fields.unshift({ field: 'photos', message: 'A photo could not be used. Upload it again.' });
+    if (fields.length) return { ok: false, status: 422, message: fields[0].message, fields };
     const at = input.now.toISOString();
     const version = versions.length + 1;
     const record: OrderMeasurementRecordDto = {
@@ -258,11 +273,13 @@ export class MockMeasurementStore {
       collectedBy: input.collectedBy,
       savedProfileId: null,
       unit: request.unit,
-      values: cleanMeasurementValues(template, request.values),
-      choices: cleanChoices(template, request.choices),
+      values: cleanMeasurementValues(template, entry.values),
+      choices: cleanChoices(template, entry.choices),
       notes: (request.notes ?? '').trim(),
+      submissionMethod: method,
+      photos: photos!,
       submittedAt: submit ? at : null,
-      customerApproval: { status: 'pending', at: null, reason: null, requestedValues: null },
+      review: { status: 'pending', at: null, reason: null, reviewedBy: null },
       createdAt: draft?.createdAt ?? at,
       updatedAt: at,
     };
@@ -274,10 +291,28 @@ export class MockMeasurementStore {
         this.notify('remeasurement_completed', order, this.customerRecipients(order), item.articleName, at);
       }
       this.completeJobIfDone(snap, a, order, record, at);
-      this.notify('approval_pending', order, this.customerRecipients(order), item.articleName, at);
-      this.notify('measurement_submitted', order, [...this.tailorRecipients(snap, order.tailorId), ...this.partnerRecipients(snap, a)], item.articleName, at);
+      // The tailor reviews it; the customer and the partner are informed (no action for them).
+      this.notify('approval_pending', order, this.tailorRecipients(snap, order.tailorId), item.articleName, at);
+      this.notify('measurement_submitted', order, [...this.customerRecipients(order), ...this.partnerRecipients(snap, a)], item.articleName, at);
     }
-    return { ok: true, record, message: submit ? `Version ${version} sent to the customer for approval.` : 'Draft saved.' };
+    return { ok: true, record, message: submit ? `Version ${version} sent to the tailor for approval.` : 'Draft saved.' };
+  }
+
+  /**
+   * The sheet photos of a draft / submission, in the order given: images the collector uploaded
+   * as `measurement_sheet`, or already on this item's records (a draft continued). Null when any
+   * id is unknown, someone else's or uploaded for another purpose.
+   */
+  private sheetPhotos(snap: MeasurementSnapshot, ids: readonly string[], userId: string, own: readonly OrderMeasurementRecordDto[]): MeasurementPhotoDto[] | null {
+    const known = new Map(own.flatMap((r) => r.photos ?? []).map((p) => [p.id, p]));
+    const photos: MeasurementPhotoDto[] = [];
+    for (const id of ids) {
+      const image = snap.media.find((m) => m.id === id && m.ownerUserId === userId && m.purpose === 'measurement_sheet');
+      const photo = image ? { id: image.id, url: image.url } : known.get(id);
+      if (!photo) return null;
+      photos.push(photo);
+    }
+    return photos;
   }
 
   /** Once every item has a submitted version waiting for (or with) approval, the visit, job and partner request are complete. */
@@ -296,6 +331,45 @@ export class MockMeasurementStore {
     );
     const pr = a.partnerRequestId ? snap.partnerRequests.find((r) => r.id === a.partnerRequestId) : null;
     if (pr && pr.status === 'accepted') this.savePartnerRequest({ ...pr, status: 'completed', updatedAt: at });
+  }
+
+  /**
+   * The tailor's decision on the latest submitted version of an item — only the order's tailor
+   * calls this (the tailor endpoints check the role and the order). Approve: the version is
+   * final for stitching. Correction: the version stays in the history, and the job goes back
+   * to its collector for a new version. Either way nothing is overwritten.
+   */
+  public review(input: {
+    snap: MeasurementSnapshot;
+    order: TailorOrderDto;
+    recordId: string;
+    decision: 'approve' | 'correction';
+    reason: string | null;
+    reviewer: { userId: string; tailorId: string; name: string };
+    actor: MeasurementActor;
+    now: Date;
+  }): RecordWriteResult {
+    const { snap, order } = input;
+    const record = snap.records.find((r) => r.id === input.recordId && r.tailorOrderId === order.id && r.status !== 'draft');
+    if (!record) return { ok: false, status: 404, message: 'These measurements were not found.' };
+    if (!MEASURING_ORDER_STATUSES.includes(order.status)) return { ok: false, status: 409, message: 'Measurements can no longer be changed for this order.' };
+    if (versionsOf(snap.records, order.id, record.orderItemId).versions.at(-1)?.id !== record.id) return { ok: false, status: 409, message: 'A newer version of these measurements exists.' };
+    if (record.status !== 'approval_pending') return { ok: false, status: 409, message: 'These measurements are not waiting for your approval.' };
+    const at = input.now.toISOString();
+    const job = this.assignmentOf(snap, order.id);
+    if (input.decision === 'approve') {
+      const saved = this.saveRecord({ ...record, status: 'approved', review: { status: 'approved', at, reason: null, reviewedBy: input.reviewer }, updatedAt: at });
+      this.log(order.id, record.orderItemId, 'approved', input.actor, `Version ${record.version}`, at);
+      this.notify('measurement_approved', order, [...this.customerRecipients(order), ...this.collectorRecipients(job), ...this.partnerRecipients(snap, job)], record.articleName, at);
+      return { ok: true, record: saved, message: `Measurements approved (version ${record.version}).` };
+    }
+    const reason = (input.reason ?? '').trim();
+    const saved = this.saveRecord({ ...record, status: 'correction_requested', review: { status: 'correction_requested', at, reason, reviewedBy: input.reviewer }, updatedAt: at });
+    // The same job (and collector) takes the corrected measurements; a finished job opens again.
+    if (job?.status === 'completed') this.saveAssignment({ ...job, status: 'assigned', updatedAt: at });
+    this.log(order.id, record.orderItemId, 'correction_requested', input.actor, reason, at);
+    this.notify('measurement_correction_requested', order, [...this.collectorRecipients(job), ...this.partnerRecipients(snap, job), ...this.customerRecipients(order)], record.articleName, at);
+    return { ok: true, record: saved, message: `Correction requested for version ${record.version}.` };
   }
 
   /** A re-measurement request of the order the tailor has not accepted yet. */

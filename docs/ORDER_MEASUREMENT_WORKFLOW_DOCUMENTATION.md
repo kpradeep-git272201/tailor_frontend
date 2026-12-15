@@ -21,7 +21,8 @@ The code was inspected before changes. Result per area:
 | Staff data security (own jobs only) | Implemented in the mock API | Kept; covered by new tests. |
 | Dynamic JSON measurement forms per article | Implemented (`measurement-templates.json`) | Kept. Multiple articles are separate items/sections. |
 | Visual measurement guide | Implemented on the staff form | **Added** to the customer review screen (same component and JSON). |
-| Submission → customer approval, never auto-approved | Implemented | Kept. Customer now sees **Measurement Submitted**. |
+| Submission → approval, never auto-approved | Implemented (customer approved) | **Changed (13 Dec 2026)**: the **tailor** is the only approver; the customer reviews read-only and sees **Measurement Under Review** → **Measurement Approved**. See MEASUREMENT_MANAGEMENT_WORKFLOW.md §8. |
+| Staff submission methods | Typed values only | **Added**: typed values, photos of the written sheet, or both (camera / gallery, several pages, retake / replace / remove). |
 | Re-measurement request | Implemented | Kept; optional preferred time added. |
 | **Reschedule request** (visit did not happen) | Missing | **Implemented** end to end (customer form, tailor acceptance, reassignment, notifications). |
 | Stitching gate (all items approved) | Implemented in the service layer (`stitchingEligibility`, 409) | Kept. |
@@ -70,7 +71,7 @@ Staff accounts have one role, so login goes straight to **`/staff/dashboard`**:
 
 ## 8. Measurement assignment
 
-Tailor order detail › Measurement Management › **Assign staff / measure myself** → pick staff (availability shown), optional first visit (08:00–20:00, not in the past). A visit within 2 hours of another visit of the same staff member shows a clash warning. **Change who measures** reassigns (same or another staff member). The customer sees **Staff Assigned** with the staff name and visit time.
+Tailor order detail › Measurement Management › **Assign staff / measure myself** → pick staff (availability shown), optional first visit (08:00–20:00, not in the past). A visit within 2 hours of another visit of the same staff member shows a clash warning. **Change who measures** reassigns (same or another staff member). The customer sees **Measurement Pending** with the staff name and visit time.
 
 ## 9. Article-wise measurement forms
 
@@ -83,16 +84,16 @@ Tailor order detail › Measurement Management › **Assign staff / measure myse
 - Staff form: focusing a field highlights it on the figure; tapping a mark focuses the field.
 - Customer review: the same component and JSON under the submitted values.
 
-## 11. Customer measurement approval
+## 11. Measurement approval (tailor only) and customer review
 
-Order Details › Measurements › **Review & approve** (`/orders/:orderId/measurements/:tailorOrderId/:itemId`):
+Changed on 13 Dec 2026; details in MEASUREMENT_MANAGEMENT_WORKFLOW.md §8–§10.
 
-- Read-only values grouped as in the form; changed values vs. the previous version are highlighted.
-- **Approve measurements** (confirmation dialog) → item `approved`.
-- **Request re-measurement** (reason required, values to fix, optional preferred time) → the tailor must accept before a new visit; stitching stays blocked.
-- Nothing is ever auto-approved. All versions are kept (history).
+- **Staff** submit typed values, photos of the written sheet, or both, to the **tailor** (`approval_pending`).
+- **Tailor** › order › **Review & approve** (`/tailor/orders/:id/items/:itemId/review`): values with changes highlighted, sheet photos, guide, history → **Approve measurements** (confirmation) or **Request correction** (reason) → the same collector submits a new version.
+- **Customer** › Order Details › Measurements (`/orders/:orderId/measurements/:tailorOrderId/:itemId`): read-only values, photos and guide. **No Accept / Approve / Reject buttons.** Notices: *Measurement Under Review*, *Measurement Update Pending* (with the tailor's reason), *Approved by your tailor … Stitching can proceed.*
+- Nothing is ever auto-approved (reused saved measurements also wait for the tailor). All versions are kept (history).
 
-Customer measurement stages (`customerMeasurementStatus` / `customerOrderStage`): Tailor Accepted → Staff Assigned (or Tailor Measuring) → Measurement Submitted → Measurement Approved; plus Re-measurement Requested / Reschedule Requested.
+Customer measurement stages (`customerMeasurementStatus` / `customerOrderStage`): Tailor Accepted → Measurement Pending → Measurement Under Review → Measurement Approved; plus Measurement Update Pending / Reschedule Requested.
 
 ## 12. Rescheduling workflow (new)
 
@@ -107,7 +108,7 @@ Refused with 409: order not accepted, no assignment, a reschedule already open, 
 
 ## 13. Stitching eligibility
 
-`stitchingEligibility()` (`measurement-workflow.utils.ts`) is the single rule: every item has an **approved** latest version, no open re-measurement/reschedule, no pending partner request. `PATCH /tailor/orders/{id}/status {in_progress}` returns **409** otherwise, and the UI shows the gate text instead of **Start stitching**. The backend must enforce the same rule.
+`stitchingEligibility()` (`measurement-workflow.utils.ts`) is the single rule: every item has a latest version **approved by the tailor**, no open re-measurement/reschedule, no pending partner request. `PATCH /tailor/orders/{id}/status {in_progress}` returns **409** otherwise, and the UI shows the gate text instead of **Start stitching**. The backend must enforce the same rule.
 
 ## 14. Trial and delivery
 
@@ -193,11 +194,12 @@ New/changed endpoints: `POST /measurements/orders/{id}/reschedule`; `GET /tailor
 | `/staff/visits/:id/items/:itemId/measure` | `StaffMeasurePage` | staff |
 | `/staff/profile` | `StaffProfilePage` | staff |
 | `/staff/notifications` | `StaffNotificationsPage` | staff |
-| `/orders/:orderId/measurements/:tailorOrderId/:itemId` | `ItemMeasurementsPage` (review, approve, re-measure, reschedule, guide) | customer |
+| `/orders/:orderId/measurements/:tailorOrderId/:itemId` | `ItemMeasurementsPage` (read-only review, photos, guide, reschedule) | customer |
+| `/tailor/orders/:id/items/:itemId/review` | `TailorMeasurementReviewPage` (approve / request correction) | tailor |
 | `/tailor/orders?tab=…&measurement=…` | `TailorOrdersPage` | tailor |
 | `/tailor/orders/:id` | `TailorOrderDetailPage` (assign, accept requests, lifecycle, trial, alteration) | tailor |
 
-New components: `StaffJobCardComponent`, `StaffTabBarComponent`, `AlterationSheetComponent`. Reused: `MeasurementGuideComponent`, `VisitSheetComponent`, `TrialSheetComponent`, `MeasurementFormComponent`, `ConfirmDialogComponent`.
+New components: `StaffJobCardComponent`, `StaffTabBarComponent`, `AlterationSheetComponent`, `MeasurementPhotosComponent` (13 Dec). Reused: `MeasurementGuideComponent`, `VisitSheetComponent`, `TrialSheetComponent`, `MeasurementFormComponent`, `ConfirmDialogComponent`.
 
 ## 18. Test accounts and development OTP
 
@@ -213,7 +215,16 @@ Development builds only (`environment.ts` → `api.testLogin: true`). In the pro
 
 **OTP: `123456`** (`login.json` → `testOtp`).
 
-## 19. Test results (12 Dec 2026)
+## 19. Test results
+
+### 13 Dec 2026: tailor-only approval and sheet photos
+
+- Unit tests: 598 / 598 passed.
+- Browser end-to-end test: 72 / 72 checks passed.
+
+Details are in MEASUREMENT_MANAGEMENT_WORKFLOW.md §17. The 12 Dec results below predate this change: where they say the customer approves, the tailor now approves.
+
+### 12 Dec 2026
 
 - **Unit/integration**: `ng test` — **551 / 551 passed** (62 files). New `order-lifecycle.spec.ts` covers customer stage labels, reschedule (422 validation, 409 duplicate, staff blocked until accepted, reassignment, staff isolation), the full lifecycle with alteration and the customer status sequence, the Accepted-tab measurement filter, staff availability and clash, dashboard counts, and test login refused when `testLogin` is off.
 - **Lint**: `ng lint` — all files pass. **Types**: `tsc` app + spec — no errors. **Mock data**: validator OK.

@@ -8,7 +8,6 @@ import { AppIconComponent } from '../../../../shared/components/app-icon/app-ico
 import { AuthService } from '../../../../core/auth/auth.service';
 import { MeasurementWorkflowService } from '../../services/measurement-workflow.service';
 import { MeasurementNotificationService } from '../../services/measurement-notification.service';
-import { StaffTabBarComponent } from '../../components/staff-tab-bar/staff-tab-bar.component';
 import { StaffJobCardComponent } from '../../components/staff-job-card/staff-job-card.component';
 import { StaffJobCard, greeting, initials, staffDashboard } from '../../utils/staff-dashboard.utils';
 
@@ -23,7 +22,7 @@ import { StaffJobCard, greeting, initials, staffDashboard } from '../../utils/st
   templateUrl: './staff-dashboard.page.html',
   styleUrls: ['./staff-dashboard.page.scss'],
   standalone: true,
-  imports: [IonContent, DatePipe, AppIconComponent, StaffTabBarComponent, StaffJobCardComponent],
+  imports: [IonContent, DatePipe, AppIconComponent, StaffJobCardComponent],
 })
 export class StaffDashboardPage {
   private readonly service = inject(MeasurementWorkflowService);
@@ -55,10 +54,6 @@ export class StaffDashboardPage {
     { initialValue: [] }
   );
   public readonly unreadCount = computed(() => this.unread().filter((n) => !n.readAt).length);
-  public readonly pendingJobs = computed(() => {
-    const v = this.view();
-    return v ? v.today.length + v.upcoming.length + v.unscheduled.length : 0;
-  });
 
   public onOpen(card: StaffJobCard): void {
     this.navCtrl.navigateForward(['/staff/visits', card.job.assignment.id]);

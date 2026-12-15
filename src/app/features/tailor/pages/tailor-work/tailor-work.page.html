@@ -80,7 +80,6 @@
   </div>
 </ion-content>
 
-<app-tailor-tab-bar active="work" />
 
 @if (pending(); as p) {
   <app-confirm-dialog [title]="progressLabel[p.status] + '?'" [message]="'Order ' + p.order.orderNumber + ' — the customer will see this update.'"

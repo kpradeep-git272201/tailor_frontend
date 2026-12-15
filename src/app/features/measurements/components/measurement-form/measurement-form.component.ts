@@ -26,11 +26,17 @@ export class MeasurementFormComponent implements OnInit {
   public readonly busy = input<boolean>(false);
   public readonly serverFieldErrors = input<Record<string, string>>({});
   public readonly submitLabel = input<string>('Submit for approval');
+  /** Show the measurement fields (off when only photos of the written sheet are sent: notes and actions remain). */
+  public readonly showFields = input<boolean>(true);
+  /** Required fields must be filled to submit (off when the sheet photos carry the values). */
+  public readonly requireValues = input<boolean>(true);
 
   public readonly draftSaved = output<SaveMeasurementsRequest>();
   public readonly submitted = output<SaveMeasurementsRequest>();
   /** A number field got focus (the visual guide highlights it). */
   public readonly fieldFocused = output<string>();
+  /** The fields that have a value (the guide marks those points as measured). */
+  public readonly filledChanged = output<string[]>();
 
   public readonly units: MeasurementUnit[] = ['in', 'cm'];
   public readonly unitLabel = MEASUREMENT_UNIT_LABEL;
@@ -53,7 +59,7 @@ export class MeasurementFormComponent implements OnInit {
     choices: this.choices(),
     notes: this.notes().trim(),
   }));
-  private readonly submitErrors = computed(() => recordInputErrors(this.template(), this.request()));
+  private readonly submitErrors = computed(() => (this.requireValues() ? recordInputErrors(this.template(), this.request()) : this.draftErrors()));
   private readonly draftErrors = computed(() =>
     recordInputErrors({ ...this.template(), fields: this.template().fields.map((f) => ({ ...f, required: false })) }, this.request())
   );
@@ -66,6 +72,7 @@ export class MeasurementFormComponent implements OnInit {
       this.choices.set({ ...start.choices });
       this.notes.set(start.notes ?? '');
     }
+    this.emitFilled();
   }
 
   public isChoice(f: MeasurementField): boolean {
@@ -106,10 +113,16 @@ export class MeasurementFormComponent implements OnInit {
   public onValue(id: string, raw: string): void {
     const n = raw.trim() === '' ? null : Number(raw);
     this.values.update((v) => ({ ...v, [id]: n === null || Number.isNaN(n) ? null : n }));
+    this.emitFilled();
   }
 
   public onChoice(id: string, option: string): void {
     this.choices.update((c) => ({ ...c, [id]: c[id] === option ? null : option }));
+    this.emitFilled();
+  }
+
+  private emitFilled(): void {
+    this.filledChanged.emit([...Object.entries(this.values()), ...Object.entries(this.choices())].filter(([, v]) => v != null && v !== '').map(([k]) => k));
   }
 
   public onDraft(): void {

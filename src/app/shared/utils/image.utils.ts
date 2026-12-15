@@ -25,7 +25,7 @@ export interface PreparedImage {
  * Where the browser cannot decode or draw (tests, very old web views) the original file is
  * returned unchanged. Rejects when the file is not a readable image.
  */
-export function resizeImage(file: Blob, maxSide: number, square = false): Promise<PreparedImage> {
+export function resizeImage(file: Blob, maxSide: number, square = false, quality = 0.85): Promise<PreparedImage> {
   if (typeof document === 'undefined' || typeof URL.createObjectURL !== 'function') return Promise.resolve({ blob: file, width: null, height: null });
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
@@ -46,7 +46,7 @@ export function resizeImage(file: Blob, maxSide: number, square = false): Promis
       const ctx = canvas.getContext('2d');
       if (!ctx || typeof canvas.toBlob !== 'function') return resolve({ blob: file, width: w, height: h });
       ctx.drawImage(img, sx, sy, sw, sh, 0, 0, tw, th);
-      canvas.toBlob((blob) => resolve(blob ? { blob, width: tw, height: th } : { blob: file, width: w, height: h }), 'image/jpeg', 0.85);
+      canvas.toBlob((blob) => resolve(blob ? { blob, width: tw, height: th } : { blob: file, width: w, height: h }), 'image/jpeg', quality);
     };
     img.onerror = () => {
       URL.revokeObjectURL(url);

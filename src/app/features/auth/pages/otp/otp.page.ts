@@ -357,8 +357,11 @@ export class OtpPage implements OnInit, AfterViewInit {
    * After a successful login (roles resolved by the server):
    * - a guest who tapped Add to Bag continues as customer, gets the item added (once)
    *   and lands where that action goes (the bag);
-   * - an account with one role (customer, tailor, measurement staff or measurement
-   *   company) opens that role's dashboard directly — no Role selection;
+   * - an account with one role (customer, tailor or measurement company) opens that role's
+   *   dashboard directly — no Role selection;
+   * - a staff account (the server resolved an active staff record for this number) always
+   *   chooses on Role selection, even when staff is its only role — never straight to the
+   *   Staff dashboard;
    * - an account with several roles chooses one (also when continuing fails).
    */
   private continueAfterLogin(): void {
@@ -368,7 +371,7 @@ export class OtpPage implements OnInit, AfterViewInit {
     const toRoleSelect = () => this.router.navigate([ROLE_SELECT_URL], { replaceUrl: true });
     const roles = this.authService.roles();
     const pending = this.pendingBag.hasPending() && this.authService.hasRole('customer');
-    if (!pending && roles.length !== 1) {
+    if (!pending && (roles.length !== 1 || roles.includes('staff'))) {
       toRoleSelect();
       return;
     }

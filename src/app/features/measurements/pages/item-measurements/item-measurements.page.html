@@ -86,7 +86,7 @@
                       (input)="preferredAt.set($any($event.target).value)" />
                     @if (rescheduleError('preferredVisitAt'); as e) { <span class="field-error">{{ e }}</span> }
                   </label>
-                  <p class="im-correction-hint">Your tailor accepts the request and schedules a new visit, with the same or another staff member. Stitching waits for your approved measurements.</p>
+                  <p class="im-correction-hint">Your tailor accepts the request and schedules a new visit, with the same or another staff member. Stitching waits until your tailor approves the measurements.</p>
                   <div class="im-actions">
                     <button type="button" class="btn-secondary" [disabled]="busy()" (click)="rescheduling.set(false)">Cancel</button>
                     <button type="submit" class="btn-primary send-reschedule-btn" [disabled]="busy()">{{ busy() ? 'Please wait…' : 'Send request' }}</button>
@@ -99,12 +99,11 @@
           }
         }
 
-        <!-- Correction asked: waiting for a new version -->
+        <!-- The tailor asked for a correction: waiting for a new version -->
         @if (latest()?.status === 'correction_requested') {
           <p class="notice warn im-correction-pending">
-            You asked for re-measurement of version {{ latest()!.version }}: “{{ latest()!.customerApproval.reason }}”.
-            {{ i.status === 'correction_requested' ? 'Your tailor will review your request.' : 'Your tailor accepted it and is arranging new measurements.' }}
-            New measurements will need your approval again.
+            <strong>Measurement Update Pending.</strong> Your tailor asked for version {{ latest()!.version }} to be corrected{{ latest()!.review.reason ? ': “' + latest()!.review.reason + '”' : '' }}.
+            New measurements will be taken; you don't need to do anything.
           </p>
         }
 
@@ -151,53 +150,34 @@
             <div class="im-latest-head">
               <h3 class="section-title">Version {{ l.version }}</h3>
               @if (l.status === 'approved') {
-                <span class="status-pill tone-success">Approved</span>
+                <span class="status-pill tone-success">Measurement Approved</span>
               } @else if (l.status === 'approval_pending') {
-                <span class="status-pill tone-warning">Needs your approval</span>
+                <span class="status-pill tone-info">Under Review</span>
               } @else {
-                <span class="status-pill tone-danger">Re-measurement requested</span>
+                <span class="status-pill tone-warning">Update Pending</span>
               }
             </div>
             <p class="im-meta">
               {{ l.source === 'saved_profile' ? 'Copied from your saved measurements' : 'Measurement collected by ' + collector(l) }} ·
               submitted {{ (l.submittedAt ?? l.createdAt) | date: 'd MMM y, h:mm a' }} · {{ l.unit === 'in' ? 'inches' : 'centimetres' }}
             </p>
-            @if (l.status === 'approved') {
-              <p class="im-approved"><app-icon name="check" [size]="16" /> Approved on {{ l.customerApproval.at | date: 'd MMM y, h:mm a' }}</p>
+            <p class="im-method"><app-icon name="ruler" [size]="14" /> {{ methodInfo[l.submissionMethod].label }}</p>
+            @if (l.status === 'approval_pending') {
+              <p class="notice im-under-review" role="status">
+                <strong>Measurement Under Review.</strong> Your tailor is checking these measurements. You'll be notified when they are approved; nothing is needed from you.
+              </p>
+            } @else if (l.status === 'approved') {
+              <p class="im-approved"><app-icon name="check" [size]="16" /> Approved by your tailor on {{ l.review.at | date: 'd MMM y, h:mm a' }}. Stitching can proceed.</p>
             }
             @if (previous() && l.status === 'approval_pending') {
               <p class="im-diff-note">Changes from version {{ previous()!.version }} are highlighted.</p>
             }
-            <app-measurement-record [record]="l" [template]="latestTemplate()" [previous]="l.status === 'approval_pending' ? previous() : null" />
-
-            @if (canReview() && !correcting()) {
-              <div class="im-actions">
-                <button type="button" class="btn-secondary request-correction-btn" [disabled]="busy()" (click)="onStartCorrection()">Request Re-measurement</button>
-                <button type="button" class="btn-primary approve-btn" [disabled]="busy()" (click)="dialog.set('approve')">Approve Measurements</button>
-              </div>
+            @if (l.submissionMethod !== 'paper_photos') {
+              <app-measurement-record [record]="l" [template]="latestTemplate()" [previous]="l.status === 'approval_pending' ? previous() : null" />
             }
-
-            @if (correcting()) {
-              <form class="im-correction" (submit)="$event.preventDefault(); onSendCorrection()">
-                <h4>Why do you need re-measurement?</h4>
-                <label class="field">
-                  <span>Reason</span>
-                  <textarea rows="3" class="correction-reason" [maxLength]="noteMax" [value]="reason()" [attr.aria-invalid]="!!correctionError('reason')"
-                    (input)="reason.set($any($event.target).value)" placeholder="e.g. Sleeve length is too short"></textarea>
-                  @if (correctionError('reason'); as e) { <span class="field-error">{{ e }}</span> }
-                </label>
-                <label class="field">
-                  <span>Preferred visit time (optional)</span>
-                  <input type="datetime-local" class="correction-at" [value]="preferredAt()" [attr.aria-invalid]="!!correctionError('preferredVisitAt')"
-                    (input)="preferredAt.set($any($event.target).value)" />
-                  @if (correctionError('preferredVisitAt'); as e) { <span class="field-error">{{ e }}</span> }
-                </label>
-                <p class="im-correction-hint">Your tailor reviews the request and arranges new measurements. Stitching waits until you approve them.</p>
-                <div class="im-actions">
-                  <button type="button" class="btn-secondary" [disabled]="busy()" (click)="correcting.set(false)">Cancel</button>
-                  <button type="submit" class="btn-primary send-correction-btn" [disabled]="busy()">{{ busy() ? 'Please wait…' : 'Send request' }}</button>
-                </div>
-              </form>
+            @if (l.photos.length) {
+              <h4 class="im-photos-title">Written measurement sheet ({{ l.photos.length }} {{ l.photos.length === 1 ? 'page' : 'pages' }})</h4>
+              <app-measurement-photos class="im-photos" [photos]="l.photos" />
             }
           </section>
         }
@@ -226,14 +206,9 @@
   </div>
 </ion-content>
 
-@if (dialog() === 'approve') {
-  <app-confirm-dialog title="Approve these measurements?" confirmLabel="Approve"
-    message="Your tailor stitches with these values. Any later change needs a new version and your approval again."
-    (confirmed)="onConfirmApprove()" (cancelled)="dialog.set(null)" />
-}
 @if (dialog() === 'use-saved') {
   <app-confirm-dialog title="Use saved measurements?" confirmLabel="Use them"
-    [message]="'“' + selectedName() + '” will be attached to this order as approved measurements. Your saved set is not changed.'"
+    [message]="'“' + selectedName() + '” will be attached to this order and sent to your tailor for review. Your saved set is not changed.'"
     (confirmed)="onConfirmUseSaved()" (cancelled)="dialog.set(null)" />
 }
 @if (dialog() === 'visit') {

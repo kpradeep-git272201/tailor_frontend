@@ -33,7 +33,7 @@
         </section>
 
         @if (correction(); as c) {
-          <p class="notice warn sm-correction">The customer asked for a correction: “{{ c.reason }}”. Suggested values are shown under the fields.</p>
+          <p class="notice warn sm-correction"><strong>Correction required.</strong> The tailor asked: “{{ c.reason }}”. Your previous values are filled in; correct them and submit again.</p>
         }
         @if (message(); as m) {
           <p class="notice sm-message" [class.error]="m.error" [attr.role]="m.error ? 'alert' : 'status'">{{ m.text }}</p>
@@ -42,12 +42,38 @@
         @if (!editable()) {
           <p class="notice">This article does not need measurements now.</p>
         } @else if (template(); as t) {
-          <app-measurement-guide class="sm-guide" [config]="guide()" [articleId]="t.articleId" [fields]="t.fields" [activeField]="focusedField()"
-            (fieldSelected)="onGuidePick($event)" />
+          <section class="card sm-mode" aria-labelledby="sm-mode-title">
+            <h3 class="section-title" id="sm-mode-title">How are you submitting?</h3>
+            <div class="sm-modes" role="radiogroup" aria-labelledby="sm-mode-title">
+              @for (m of methods; track m) {
+                <button type="button" class="sm-mode-btn" role="radio" [class.active]="method() === m" [attr.aria-checked]="method() === m"
+                  [attr.data-method]="m" [disabled]="busy()" (click)="onMethod(m)">
+                  <app-icon [name]="m === 'manual' ? 'ruler' : m === 'paper_photos' ? 'camera' : 'clipboard'" [size]="18" />
+                  {{ methodInfo[m].short }}
+                </button>
+              }
+            </div>
+            <p class="sm-mode-hint"><strong>{{ methodInfo[method()].label }}.</strong> {{ methodInfo[method()].hint }}</p>
+          </section>
+
+          @if (usesPhotos()) {
+            <section class="card sm-photos" aria-labelledby="sm-photos-title">
+              <h3 class="section-title" id="sm-photos-title">Written measurement sheet <span class="req">*</span></h3>
+              <app-measurement-photos [photos]="photos()" [editable]="true" [busy]="busy()" [uploading]="uploading() > 0" [max]="photosMax"
+                (added)="onAddPhotos($event)" (replaced)="onReplacePhoto($event)" (removed)="onRemovePhoto($event)" />
+              @if (photoError(); as e) { <p class="field-error sm-photo-error" role="alert">{{ e }}</p> }
+            </section>
+          }
+
+          @if (usesValues()) {
+            <app-measurement-guide class="sm-guide" [config]="guide()" [articleId]="t.articleId" [fields]="t.fields" [activeField]="focusedField()"
+              [doneFields]="filledFields()" (fieldSelected)="onGuidePick($event)" />
+          }
           <section class="sm-form">
-            <app-measurement-form [template]="t" [initial]="initial()" [suggested]="correction()?.requestedValues ?? null"
-              [suggestedUnit]="item()?.latest?.unit ?? 'in'" [busy]="busy()" [serverFieldErrors]="fieldErrors()"
-              (fieldFocused)="focusedField.set($event)" (draftSaved)="onDraft($event)" (submitted)="pendingSubmit.set($event)" />
+            <app-measurement-form [template]="t" [initial]="initial()" [busy]="busy() || uploading() > 0" [serverFieldErrors]="fieldErrors()"
+              [showFields]="usesValues()" [requireValues]="usesValues()" submitLabel="Submit to tailor"
+              (fieldFocused)="focusedField.set($event)" (filledChanged)="filledFields.set($event)"
+              (draftSaved)="onDraft($event)" (submitted)="onSubmit($event)" />
           </section>
         } @else {
           <p class="notice error">There is no measurement form for this article yet.{{ asTailor ? '' : ' Ask the tailor.' }}</p>
@@ -63,7 +89,6 @@
 </ion-content>
 
 @if (pendingSubmit()) {
-  <app-confirm-dialog title="Submit these measurements?" confirmLabel="Submit"
-    message="The customer is asked to approve them. Submitted versions cannot be edited; changes need a new version."
+  <app-confirm-dialog title="Submit to the tailor?" confirmLabel="Submit" [message]="confirmMessage()"
     (confirmed)="onConfirmSubmit()" (cancelled)="pendingSubmit.set(null)" />
 }

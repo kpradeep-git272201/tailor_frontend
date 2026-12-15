@@ -6,8 +6,9 @@ import { isChoiceField } from '../../utils/measurement-workflow.utils';
 /**
  * Visual measurement guide beside the measurement form: the article's body figure (front /
  * back), the selected field highlighted, and the field's instruction. Fields can be picked
- * here or by focusing them in the form. Optional: without a config it shows nothing, and it
- * never blocks submitting.
+ * here or by focusing them in the form. Points whose value is entered (`doneFields`) are marked
+ * as measured, so the measurer can confirm each point while filling the form. Optional: without
+ * a config it shows nothing, and it never blocks submitting.
  */
 @Component({
   selector: 'app-measurement-guide',
@@ -36,10 +37,10 @@ import { isChoiceField } from '../../utils/measurement-workflow.utils';
           }
           @for (m of visibleMarks(); track m.id) {
             @if (m.mark.shape === 'loop') {
-              <ellipse class="mg-mark" [class.active]="m.id === selectedId()" [attr.data-mark]="m.id"
+              <ellipse class="mg-mark" [class.active]="m.id === selectedId()" [class.done]="isDone(m.id)" [attr.data-mark]="m.id"
                 [attr.cx]="m.mark.cx" [attr.cy]="m.mark.cy" [attr.rx]="m.mark.rx" [attr.ry]="m.mark.ry" (click)="onPick(m.id)" />
             } @else {
-              <line class="mg-mark" [class.active]="m.id === selectedId()" [attr.data-mark]="m.id"
+              <line class="mg-mark" [class.active]="m.id === selectedId()" [class.done]="isDone(m.id)" [attr.data-mark]="m.id"
                 [attr.x1]="m.mark.x1" [attr.y1]="m.mark.y1" [attr.x2]="m.mark.x2" [attr.y2]="m.mark.y2" (click)="onPick(m.id)" />
             }
           }
@@ -55,10 +56,13 @@ import { isChoiceField } from '../../utils/measurement-workflow.utils';
           <p class="mg-tip muted">Tap a field below or in the form to see where to measure.</p>
         }
 
+        @if (doneFields()?.length) {
+          <p class="mg-progress" aria-live="polite">{{ doneCount() }} of {{ numberFields().length }} points measured</p>
+        }
         <div class="mg-chips" role="listbox" aria-label="Measurements">
           @for (fd of numberFields(); track fd.id) {
-            <button type="button" class="mg-chip" role="option" [class.active]="fd.id === selectedId()" [attr.aria-selected]="fd.id === selectedId()"
-              [attr.data-guide-field]="fd.id" (click)="onPick(fd.id)">{{ fd.label }}</button>
+            <button type="button" class="mg-chip" role="option" [class.active]="fd.id === selectedId()" [class.done]="isDone(fd.id)" [attr.aria-selected]="fd.id === selectedId()"
+              [attr.data-guide-field]="fd.id" (click)="onPick(fd.id)">@if (isDone(fd.id)) {<span class="mg-check" aria-label="measured">✓ </span>}{{ fd.label }}</button>
           }
         </div>
       </section>
@@ -72,6 +76,8 @@ export class MeasurementGuideComponent {
   public readonly fields = input.required<readonly MeasurementField[]>();
   /** The field focused in the form. */
   public readonly activeField = input<string | null>(null);
+  /** Fields that already have a value (marked as measured); null for a read-only guide. */
+  public readonly doneFields = input<readonly string[] | null>(null);
 
   public readonly fieldSelected = output<string>();
 
@@ -99,6 +105,7 @@ export class MeasurementGuideComponent {
   });
   public readonly figureView = computed(() => this.figure()?.views[this.view()] ?? null);
   public readonly visibleMarks = computed(() => this.marks().filter((m) => m.mark.figure === this.figureId() && m.mark.view === this.view()));
+  public readonly doneCount = computed(() => this.numberFields().filter((f) => this.isDone(f.id)).length);
   public readonly ariaLabel = computed(() => `${this.figure()?.label ?? 'Body'} figure, ${this.view()} view${this.selectedField() ? `, ${this.selectedField()!.label} highlighted` : ''}`);
 
   constructor() {
@@ -110,6 +117,10 @@ export class MeasurementGuideComponent {
         this.manualView.set(null);
       }
     });
+  }
+
+  public isDone(id: string): boolean {
+    return !!this.doneFields()?.includes(id);
   }
 
   public onPick(id: string): void {

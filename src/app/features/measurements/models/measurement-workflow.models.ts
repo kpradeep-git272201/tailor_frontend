@@ -17,7 +17,7 @@ import { AlterationDto, TailorOrderAddressDto, TailorOrderStatus } from '../../t
  * - MeasurementStatusEventDto  — audit trail of every measurement status change
  * - MeasurementNotificationDto — measurement notifications per recipient
  * - OrderMeasurementRecordDto  — one version of the measurements of one order item;
- *                                versions are never overwritten, the customer's approval is on each
+ *                                versions are never overwritten, the tailor's review is on each
  * - MeasurementMethodChoiceDto — the customer's choice per item: reuse saved measurements or a new visit
  *
  * Three independent statuses per tailor order: `orderStatus` (TailorOrderStatus),
@@ -32,12 +32,14 @@ import { AlterationDto, TailorOrderAddressDto, TailorOrderStatus } from '../../t
  * pending → staff_assigned → visit_scheduled → in_progress → approval_pending → approved;
  * approval_pending → correction_requested (re-measurement requested) → remeasurement_accepted
  * (the tailor accepted it) → remeasurement_scheduled (a correction visit) → in_progress →
- * approval_pending (a new version) → approved. A revised version is never approved automatically.
+ * approval_pending (a new version) → approved. The tailor approves, or asks for a correction
+ * (approval_pending → correction_requested → the collector submits a new version). Nothing is
+ * ever approved automatically, and the customer never approves: they review, read-only.
  *
  * Internal codes of the backend contract: PENDING, ASSIGNED, SCHEDULED, IN_PROGRESS,
- * CUSTOMER_APPROVAL_PENDING, REMEASUREMENT_REQUESTED, REMEASUREMENT_ACCEPTED,
- * REMEASUREMENT_SCHEDULED, APPROVED (see MEASUREMENT_STATUS_CODE). The customer only ever
- * sees "Measurement Pending" or "Measurement Approved" as the order's primary status.
+ * TAILOR_APPROVAL_PENDING, CORRECTION_REQUIRED, REMEASUREMENT_ACCEPTED,
+ * REMEASUREMENT_SCHEDULED, APPROVED (see MEASUREMENT_STATUS_CODE). Each role has its own labels
+ * (MEASUREMENT_STATUS_INFO for the tailor, customerMeasurementStatus, staffItemStatus).
  */
 export type MeasurementStatus =
   | 'pending'
@@ -237,21 +239,37 @@ export interface MeasurementAssignmentDto {
 /* -------------------------------------------------------------- Records */
 
 /**
- * - `draft`                — saved by the staff member, not submitted (only staff/tailor see it)
- * - `approval_pending`     — submitted; the customer has to approve it
- * - `correction_requested` — the customer asked for changes; a new version follows
- * - `approved`             — the customer approved it (or confirmed reusing saved measurements)
+ * - `draft`                — saved by the collector, not submitted (only staff/tailor see it)
+ * - `approval_pending`     — submitted; the tailor has to accept it (the customer sees "Under Review")
+ * - `correction_requested` — the tailor asked for a correction / re-measurement; a new version follows
+ * - `approved`             — the tailor accepted it; only then can stitching start
  */
 export type MeasurementRecordStatus = 'draft' | 'approval_pending' | 'correction_requested' | 'approved';
 
-export interface CustomerApprovalDto {
+/**
+ * The tailor's decision on one version. Only the order's tailor approves or asks for a
+ * correction (enforced by the tailor endpoints); the customer only reviews, read-only.
+ */
+export interface MeasurementReviewDto {
   status: 'pending' | 'approved' | 'correction_requested';
-  /** When the customer approved or asked for a correction. */
+  /** When the tailor approved or asked for a correction. */
   at: string | null;
   /** Why a correction is needed. */
   reason: string | null;
-  /** Values the customer says are right (field id → value in the record's unit), when given. */
-  requestedValues: Record<string, number> | null;
+  /** The tailor who decided (null while pending). */
+  reviewedBy: { userId: string; tailorId: string; name: string } | null;
+}
+
+/**
+ * How a version was submitted: values typed into the article's form, photos of the
+ * measurements written on paper, or both (typed values with the sheet as support).
+ */
+export type MeasurementSubmissionMethod = 'manual' | 'paper_photos' | 'manual_with_photos';
+
+/** A photo of a handwritten measurement sheet (an uploaded image: id + URL only, never bytes). */
+export interface MeasurementPhotoDto {
+  id: string;
+  url: string;
 }
 
 /** One version of the measurements of one order item. */
@@ -290,8 +308,13 @@ export interface OrderMeasurementRecordDto {
   /** Choice fields: field id → option. */
   choices: Record<string, string>;
   notes: string;
+  /** Manual values, paper-sheet photos, or both. */
+  submissionMethod: MeasurementSubmissionMethod;
+  /** Photos of the written measurement sheet (pages in order); empty for manual entry. */
+  photos: MeasurementPhotoDto[];
   submittedAt: string | null;
-  customerApproval: CustomerApprovalDto;
+  /** The tailor's acceptance (or correction request) of this version. */
+  review: MeasurementReviewDto;
   createdAt: string;
   updatedAt: string;
 }
@@ -372,6 +395,7 @@ export type MeasurementEventType =
   | 'draft_saved'
   | 'submitted'
   | 'approved'
+  | 'correction_requested'
   | 'remeasurement_requested'
   | 'remeasurement_accepted'
   | 'reschedule_requested'
@@ -390,6 +414,7 @@ export type MeasurementNotificationType =
   | 'measurement_submitted'
   | 'approval_pending'
   | 'measurement_approved'
+  | 'measurement_correction_requested'
   | 'remeasurement_requested'
   | 'remeasurement_accepted'
   | 'remeasurement_completed'
@@ -516,14 +541,15 @@ export interface SaveMeasurementsRequest {
   values: Record<string, number | null>;
   choices: Record<string, string | null>;
   notes: string;
+  /** Manual entry (default), paper-sheet photos only, or both. */
+  submissionMethod?: MeasurementSubmissionMethod;
+  /** Uploaded sheet photos (POST /media/images, purpose `measurement_sheet`), pages in order. */
+  photoIds?: string[];
 }
 
-/** POST /measurements/records/{id}/correction */
+/** POST /tailor/orders/{id}/measurements/{recordId}/correction — the tailor asks for new measurements. */
 export interface RequestCorrectionRequest {
   reason: string;
-  requestedValues: Record<string, number> | null;
-  /** When the customer would like the new visit (optional, ISO 8601). */
-  preferredVisitAt?: string | null;
 }
 
 /** POST /measurements/orders/{tailorOrderId}/reschedule — the measurement visit did not happen. */

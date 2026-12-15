@@ -58,7 +58,7 @@ export class MeasurementUpdatesComponent {
   public readonly busy = signal(false);
 
   public text(n: MeasurementNotificationDto) {
-    return MEASUREMENT_NOTIFICATION_TEXT[n.type](n.subject);
+    return MEASUREMENT_NOTIFICATION_TEXT[n.type](n.subject, n.recipientRole);
   }
 
   public onMarkAll(): void {

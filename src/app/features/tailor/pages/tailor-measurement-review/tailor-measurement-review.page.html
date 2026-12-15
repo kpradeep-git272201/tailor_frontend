@@ -1,0 +1,125 @@
+<ion-content [fullscreen]="true" class="page-ion-content">
+  <div class="page-viewport">
+    <header class="page-topbar">
+      <button type="button" class="back-btn" (click)="onBack()" aria-label="Go back"><app-icon name="back" [size]="22" /></button>
+      <h1 class="topbar-title">Review Measurements</h1>
+    </header>
+
+    @switch (state().status) {
+      @case ('loading') {
+        <p class="loading" role="status"><span class="spinner" aria-hidden="true"></span> Loading measurements…</p>
+      }
+      @case ('error') {
+        <section class="state-block" role="alert">
+          <span class="state-icon"><app-icon name="alert" [size]="26" /></span>
+          <h2>{{ $any(state()).code === 'NOT_FOUND' ? 'Order not found' : "Couldn't load measurements" }}</h2>
+          <p>{{ $any(state()).message }}</p>
+          @if ($any(state()).code !== 'NOT_FOUND') {
+            <button type="button" class="btn-primary retry-btn" (click)="onRetry()">Try again</button>
+          }
+        </section>
+      }
+    }
+
+    @if (workflow(); as w) {
+      @if (item(); as i) {
+        <section class="card tr-head">
+          <img class="tr-img" [src]="i.imageUrl ?? 'assets/images/articles/shirt_front.png'" alt="" />
+          <div class="tr-head-text">
+            <h2>{{ i.articleName }} <span>× {{ i.quantity }}</span></h2>
+            <p>Order {{ w.orderNumber }}@if (i.fabricName) { · {{ i.fabricName }}{{ i.colorName ? ' · ' + i.colorName : '' }} }</p>
+            <span class="status-pill tone-{{ statusInfo()!.tone }} review-status">{{ statusInfo()!.label }}</span>
+          </div>
+        </section>
+
+        @if (message(); as m) {
+          <p class="notice tr-message" [class.error]="m.error" [attr.role]="m.error ? 'alert' : 'status'">{{ m.text }}</p>
+        }
+
+        @if (latest(); as l) {
+          <section class="card tr-section tr-latest" [attr.data-record]="l.id">
+            <div class="tr-latest-head">
+              <h3 class="section-title">Version {{ l.version }}</h3>
+              <span class="tr-method"><app-icon name="ruler" [size]="14" /> {{ methodInfo[l.submissionMethod].label }}</span>
+            </div>
+            <p class="tr-meta">
+              By {{ collector(l) }} · submitted {{ (l.submittedAt ?? l.createdAt) | date: 'd MMM y, h:mm a' }}
+              @if (l.submissionMethod !== 'paper_photos') { · {{ l.unit === 'in' ? 'inches' : 'centimetres' }} }
+            </p>
+            @if (l.notes) { <p class="tr-notes">Notes: {{ l.notes }}</p> }
+
+            @if (l.status === 'approved') {
+              <p class="tr-approved"><app-icon name="check" [size]="16" /> You approved this version {{ l.review.at | date: 'd MMM y, h:mm a' }}.</p>
+            } @else if (l.status === 'correction_requested') {
+              <p class="notice warn tr-correction-sent">Correction requested {{ l.review.at | date: 'd MMM, h:mm a' }}: “{{ l.review.reason }}”. Waiting for the corrected measurements.</p>
+            }
+
+            @if (l.submissionMethod !== 'paper_photos') {
+              @if (previous() && l.status === 'approval_pending') {
+                <p class="tr-diff-note">Changes from version {{ previous()!.version }} are highlighted.</p>
+              }
+              <app-measurement-record [record]="l" [template]="template()" [previous]="l.status === 'approval_pending' ? previous() : null" />
+            }
+            @if (l.photos.length) {
+              <h4 class="tr-photos-title">Written measurement sheet ({{ l.photos.length }} {{ l.photos.length === 1 ? 'page' : 'pages' }})</h4>
+              <app-measurement-photos [photos]="l.photos" />
+            }
+
+            @if (canDecide() && !correcting()) {
+              <div class="tr-actions">
+                <button type="button" class="btn-secondary request-correction-btn" [disabled]="busy()" (click)="onStartCorrection()">Request correction</button>
+                <button type="button" class="btn-primary approve-measurements-btn" [disabled]="busy()" (click)="confirmApprove.set(true)">Approve measurements</button>
+              </div>
+            }
+            @if (correcting()) {
+              <form class="tr-correction" novalidate (submit)="$event.preventDefault(); onSendCorrection()">
+                <h4>What needs to be corrected?</h4>
+                <label class="field">
+                  <span>Reason for the measurer</span>
+                  <textarea rows="3" class="correction-reason" [maxLength]="noteMax" [value]="reason()" [attr.aria-invalid]="!!reasonError()"
+                    (input)="reason.set($any($event.target).value)" placeholder="e.g. Chest looks too small for the shoulder; please re-measure"></textarea>
+                  @if (reasonError(); as e) { <span class="field-error">{{ e }}</span> }
+                </label>
+                <p class="tr-hint">The same measurer gets the job back and submits a new version. This version stays in the history. Stitching stays blocked.</p>
+                <div class="tr-actions">
+                  <button type="button" class="btn-secondary" [disabled]="busy()" (click)="correcting.set(false)">Cancel</button>
+                  <button type="submit" class="btn-primary send-correction-btn" [disabled]="busy()">{{ busy() ? 'Please wait…' : 'Send correction request' }}</button>
+                </div>
+              </form>
+            }
+          </section>
+        } @else {
+          <p class="notice">No measurements have been submitted for this article yet.</p>
+        }
+
+        @if (w.orderStatus === 'accepted' && remaining().length) {
+          <p class="notice tr-remaining">Stitching starts after you approve every article. Still to approve: {{ remaining().join(', ') }}.</p>
+        }
+
+        @if (template(); as t) {
+          <section class="card tr-section" aria-label="Measurement guide">
+            <app-measurement-guide [config]="guide()" [articleId]="i.articleId" [fields]="t.fields" />
+          </section>
+        }
+
+        @if (i.versions.length > 1) {
+          <section class="card tr-section">
+            <h3 class="section-title">History</h3>
+            <app-measurement-history [versions]="i.versions" [templates]="templates()" />
+          </section>
+        }
+      } @else {
+        <section class="state-block" role="alert">
+          <h2>Article not found</h2>
+          <button type="button" class="btn-primary" (click)="onBack()">Back</button>
+        </section>
+      }
+    }
+  </div>
+</ion-content>
+
+@if (confirmApprove()) {
+  <app-confirm-dialog title="Approve these measurements?" confirmLabel="Approve"
+    message="You will stitch with this version. The customer is told the measurements are approved. Any later change needs a new version."
+    (confirmed)="onApprove()" (cancelled)="confirmApprove.set(false)" />
+}

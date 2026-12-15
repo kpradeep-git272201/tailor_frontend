@@ -12,7 +12,6 @@ import { MEASUREMENT_FILTERS, TAILOR_ORDER_GROUPS, TailorOrderGroup } from '../.
 import { AppIconComponent } from '../../../../shared/components/app-icon/app-icon.component';
 import { RejectSheetComponent } from '../../components/reject-sheet/reject-sheet.component';
 import { TailorOrderCardComponent } from '../../components/tailor-order-card/tailor-order-card.component';
-import { TailorTabBarComponent } from '../../components/tailor-tab-bar/tailor-tab-bar.component';
 
 const GROUPS = Object.keys(TAILOR_ORDER_GROUPS) as TailorOrderGroup[];
 const PAGE_SIZE = 10;
@@ -32,7 +31,7 @@ type ListState =
   templateUrl: './tailor-orders.page.html',
   styleUrls: ['./tailor-orders.page.scss'],
   standalone: true,
-  imports: [IonContent, AppIconComponent, TailorTabBarComponent, TailorOrderCardComponent, RejectSheetComponent],
+  imports: [IonContent, AppIconComponent, TailorOrderCardComponent, RejectSheetComponent],
 })
 export class TailorOrdersPage {
   private readonly orders = inject(TailorOrderService);
@@ -91,10 +90,6 @@ export class TailorOrdersPage {
   public readonly message = signal<{ text: string; error: boolean } | null>(null);
   public readonly rejectTarget = signal<TailorOrderDto | null>(null);
   public readonly rejectError = signal<ApiError | null>(null);
-  public readonly newCount = computed(() => {
-    const s = this.state();
-    return this.tab() === 'new' && s.status === 'ready' ? s.pagination.totalItems : 0;
-  });
 
   public onSelectTab(group: TailorOrderGroup): void {
     if (group === this.tab()) return;

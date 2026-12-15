@@ -54,7 +54,6 @@ describe('TailorDashboardPage', () => {
     expect(el().querySelectorAll('app-tailor-order-card').length).toBeGreaterThanOrEqual(2);
     expect(el().querySelector('.earnings-card')).not.toBeNull();
     expect(el().querySelectorAll('[data-quick]').length).toBe(4);
-    expect(el().querySelector('app-tailor-tab-bar')).not.toBeNull();
   });
 
   it('should accept a new request from the dashboard', async () => {

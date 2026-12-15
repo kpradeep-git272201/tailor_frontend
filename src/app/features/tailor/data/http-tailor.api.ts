@@ -21,6 +21,7 @@ import {
   UpdateTailorOrderStatusRequest,
 } from '../models/tailor-portal.models';
 import {
+  RequestCorrectionRequest,
   AssignStaffRequest,
   MeasurementStaffDto,
   PartnerCompanyDto,
@@ -100,6 +101,12 @@ export class HttpTailorApi implements TailorApi {
   }
   public acceptRemeasurement(id: string, requestId: string): Observable<OrderWorkflowDto> {
     return this.api.post(E.remeasurementAccept(id, requestId));
+  }
+  public approveMeasurement(id: string, recordId: string): Observable<OrderWorkflowDto> {
+    return this.api.post(E.measurementApprove(id, recordId));
+  }
+  public requestMeasurementCorrection(id: string, recordId: string, request: RequestCorrectionRequest): Observable<OrderWorkflowDto> {
+    return this.api.post(E.measurementCorrection(id, recordId), request);
   }
   public getSelfMeasurementJob(id: string): Observable<StaffAssignmentDto> {
     return this.api.get(E.selfJob(id));

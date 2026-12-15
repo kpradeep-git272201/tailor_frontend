@@ -14,7 +14,6 @@ import { initials } from '../../../customer/utils/account.utils';
 import { LOADING, dataOf, loadOnEach } from '../../../../shared/utils/load-state.utils';
 import { AppIconComponent } from '../../../../shared/components/app-icon/app-icon.component';
 import { ConfirmDialogComponent } from '../../../../shared/components/confirm-dialog/confirm-dialog.component';
-import { TailorTabBarComponent } from '../../components/tailor-tab-bar/tailor-tab-bar.component';
 
 const DAY_LABEL: Record<string, string> = { mon: 'Mon', tue: 'Tue', wed: 'Wed', thu: 'Thu', fri: 'Fri', sat: 'Sat', sun: 'Sun' };
 
@@ -24,7 +23,7 @@ const DAY_LABEL: Record<string, string> = { mon: 'Mon', tue: 'Tue', wed: 'Wed', 
   templateUrl: './tailor-menu.page.html',
   styleUrls: ['./tailor-menu.page.scss'],
   standalone: true,
-  imports: [IonContent, AsyncPipe, MediaUrlPipe, AppIconComponent, ConfirmDialogComponent, TailorTabBarComponent],
+  imports: [IonContent, AsyncPipe, MediaUrlPipe, AppIconComponent, ConfirmDialogComponent],
 })
 export class TailorMenuPage {
   private readonly tailorAccount = inject(TailorAccountService);
