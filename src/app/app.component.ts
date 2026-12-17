@@ -1,3 +1,6 @@
+import { DOCUMENT } from '@angular/common';
+import { Capacitor } from '@capacitor/core';
+import { StatusBar, Style } from '@capacitor/status-bar';
 import { Component, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
@@ -19,9 +22,15 @@ function tabBarFor(url: string): ShellTabBar {
   selector: 'app-root',
   templateUrl: 'app.component.html',
   imports: [IonApp, IonRouterOutlet, TailorTabBarComponent, StaffTabBarComponent],
+  host: {
+    // Ionic's keyboard events (Capacitor / mobile browsers): the bottom navigation hides while typing.
+    '(window:ionKeyboardDidShow)': 'onKeyboard(true)',
+    '(window:ionKeyboardDidHide)': 'onKeyboard(false)',
+  },
 })
 export class AppComponent {
   private readonly router = inject(Router);
+  private readonly document = inject(DOCUMENT);
 
   public readonly tabBar = toSignal(
     this.router.events.pipe(
@@ -30,4 +39,17 @@ export class AppComponent {
     ),
     { initialValue: tabBarFor(this.router.url) }
   );
+
+  constructor() {
+    // The app is light-themed (ivory behind the status bar): dark status bar icons, also in the
+    // device's dark mode. Background colour applies on Android versions that are not edge-to-edge.
+    if (Capacitor.isNativePlatform()) {
+      StatusBar.setStyle({ style: Style.Light }).catch(() => undefined);
+      if (Capacitor.getPlatform() === 'android') StatusBar.setBackgroundColor({ color: '#F8F6F0' }).catch(() => undefined);
+    }
+  }
+
+  public onKeyboard(open: boolean): void {
+    this.document.body.classList.toggle('keyboard-open', open);
+  }
 }

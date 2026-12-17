@@ -111,7 +111,7 @@
 
 .profile-menu-popover {
   position: fixed;
-  top: 60px;
+  top: calc(60px + var(--app-safe-top));
   right: 16px;
   width: 260px;
   background: var(--app-color-surface);
@@ -826,114 +826,6 @@
         .meta-dot {
           color: #94a3b8;
         }
-      }
-    }
-  }
-}
-
-/* Bottom Spacer to ensure last cards scroll clearly above fixed bottom bar */
-.bottom-tabbar-spacer {
-  height: 78px;
-}
-
-/* ------------------------------------------------------------------------------
-   BOTTOM NAVIGATION TAB BAR (Reference Image 1: 6 tabs)
------------------------------------------------------------------------------- */
-.home-bottom-navbar {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  z-index: 50;
-  background-color: var(--app-color-primary);
-  box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.22);
-  padding-bottom: env(safe-area-inset-bottom, 0px);
-
-  .navbar-tabs-container {
-    max-width: 480px;
-    margin: 0 auto;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    height: 58px;
-  }
-
-  .nav-tab-btn {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 3px;
-    height: 100%;
-    background: transparent;
-    border: none;
-    cursor: pointer;
-    padding: 6px 2px 4px;
-    position: relative;
-    user-select: none;
-    -webkit-tap-highlight-color: transparent;
-
-    // Bag item count on the Cart tab
-    .nav-tab-badge {
-      position: absolute;
-      top: 4px;
-      left: calc(50% + 4px);
-      min-width: 16px;
-      height: 16px;
-      padding: 0 4px;
-      border-radius: 8px;
-      background: var(--app-color-marigold);
-      color: var(--app-color-primary);
-      font-size: 10px;
-      font-weight: 800;
-      line-height: 16px;
-      text-align: center;
-      box-shadow: 0 0 0 2px var(--app-color-primary);
-    }
-
-    .tab-indicator {
-      position: absolute;
-      top: 0;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 26px;
-      height: 3px;
-      background-color: var(--app-color-teal-on-dark, #2dd4bf);
-      border-radius: 0 0 3px 3px;
-    }
-
-    .nav-tab-icon {
-      color: var(--app-color-text-light, #8da2b5);
-      transition: color 0.15s ease, transform 0.15s ease;
-      display: block;
-    }
-
-    .nav-tab-label {
-      font-size: 10.5px;
-      font-weight: 500;
-      color: var(--app-color-text-light, #8da2b5);
-      letter-spacing: -0.01em;
-      transition: color 0.15s ease;
-      line-height: 1;
-    }
-
-    &.active {
-      .nav-tab-icon {
-        color: var(--app-color-teal-on-dark, #2dd4bf);
-        transform: translateY(-1px);
-      }
-
-      .nav-tab-label {
-        color: var(--app-color-teal-on-dark, #2dd4bf);
-        font-weight: 700;
-      }
-    }
-
-    &:hover:not(.active) {
-      .nav-tab-icon,
-      .nav-tab-label {
-        color: #b0c2d3;
       }
     }
   }

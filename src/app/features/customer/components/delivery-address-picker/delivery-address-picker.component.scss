@@ -68,7 +68,7 @@
 
 .picker-panel {
   position: fixed;
-  top: 60px;
+  top: calc(60px + var(--app-safe-top));
   left: 50%;
   z-index: 90;
   width: min(448px, calc(100% - 32px));

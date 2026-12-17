@@ -1,0 +1,165 @@
+// Bottom navigation: one look for the customer, tailor and staff tab bars.
+// A floating, frosted "pill" bar above the bottom edge: icons over labels, the active tab
+// in a soft rounded highlight (Flipkart-style layout, in the app's navy / teal palette).
+//
+// Markup (all three bars):
+//   <nav class="app-bottom-nav"><div class="navbar-tabs-container">
+//     <button class="nav-tab-btn [active]"> icon.nav-tab-icon  span.nav-tab-label  [span.nav-tab-badge] </button>
+//   </div></nav>
+// Loaded once from global.scss (not encapsulated), so the page / component markup only needs the classes.
+
+:root {
+  --app-bottom-nav-height: 64px;
+  --app-bottom-nav-gap: 8px; // space between the bar and the screen's bottom edge (above the safe area)
+  // How much room page content leaves at the bottom so its last item scrolls clear of the bar.
+  --app-bottom-nav-clearance: calc(var(--app-bottom-nav-height) + var(--app-bottom-nav-gap) + 20px + var(--app-safe-bottom));
+}
+
+.app-bottom-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 50;
+  padding: 0 12px calc(var(--app-bottom-nav-gap) + var(--app-safe-bottom));
+  // The strip around the floating bar lets taps through to the page.
+  pointer-events: none;
+
+  .navbar-tabs-container {
+    pointer-events: auto;
+    display: flex;
+    align-items: stretch;
+    gap: 2px;
+    max-width: 456px;
+    height: var(--app-bottom-nav-height);
+    margin: 0 auto;
+    padding: 6px;
+    border: 1px solid rgba(var(--app-color-primary-rgb), 0.08);
+    border-radius: 24px;
+    background: rgba(255, 255, 255, 0.94);
+    box-shadow:
+      0 10px 28px rgba(var(--app-color-primary-rgb), 0.16),
+      0 2px 6px rgba(var(--app-color-primary-rgb), 0.06);
+    -webkit-backdrop-filter: blur(18px) saturate(180%);
+    backdrop-filter: blur(18px) saturate(180%);
+  }
+
+  .nav-tab-btn {
+    position: relative;
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    margin: 0;
+    padding: 0 2px;
+    border: none;
+    border-radius: 18px;
+    background: transparent;
+    color: #4a5a6b;
+    font-family: var(--font-body);
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color 0.2s ease, color 0.2s ease, transform 0.12s ease;
+
+    &:active {
+      transform: scale(0.96);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--app-color-teal);
+      outline-offset: -2px;
+    }
+
+    &.active {
+      background: var(--app-color-teal-tint);
+      color: var(--app-color-teal);
+
+      .nav-tab-label {
+        font-weight: 700;
+      }
+    }
+  }
+
+  .nav-tab-icon {
+    flex-shrink: 0;
+    width: 22px;
+    height: 22px;
+    color: inherit;
+  }
+
+  .nav-tab-label {
+    max-width: 100%;
+    overflow: hidden;
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .nav-tab-badge {
+    position: absolute;
+    top: 3px;
+    left: calc(50% + 5px);
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 8px;
+    background: var(--app-color-marigold);
+    color: var(--app-color-primary);
+    font-size: 10px;
+    font-weight: 800;
+    line-height: 16px;
+    text-align: center;
+    box-shadow: 0 0 0 2px #fff;
+  }
+}
+
+// Narrow phones (6 customer tabs at 320–360px): a little tighter.
+@media (max-width: 360px) {
+  .app-bottom-nav {
+    padding-left: 8px;
+    padding-right: 8px;
+
+    .navbar-tabs-container {
+      padding: 5px 4px;
+    }
+
+    .nav-tab-label {
+      font-size: 10px;
+    }
+  }
+}
+
+// While the on-screen keyboard is open (AppComponent sets the class), the bar steps aside
+// so it never sits over the field being typed in.
+body.keyboard-open .app-bottom-nav {
+  display: none;
+}
+
+// Pages with a bar leave room for it: customer pages end with a spacer, tailor / staff pages
+// (bar from the app shell) get the padding on their viewport.
+.bottom-tabbar-spacer {
+  height: var(--app-bottom-nav-clearance);
+}
+
+ion-app.has-tabbar .page-viewport {
+  padding-bottom: var(--app-bottom-nav-clearance);
+}
+
+// Pages sit in their own stacking context under the shell, so a page's dialog or bottom sheet
+// can never rise above the shell's bar: hide the bar while a modal is open on the visible page.
+ion-app:has(.ion-page:not(.ion-page-hidden) [aria-modal='true']) :is(app-tailor-tab-bar, app-staff-tab-bar) {
+  display: none;
+}
+
+// Sticky bottom actions (measurement form) rest just above the bar instead of under it.
+ion-app.has-tabbar .mf-actions {
+  bottom: calc(var(--app-bottom-nav-height) + var(--app-bottom-nav-gap) + var(--app-safe-bottom));
+  padding-bottom: 10px;
+}

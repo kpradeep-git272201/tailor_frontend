@@ -1,0 +1,148 @@
+// Design foundation: tokens and app-wide base behaviour shared by every screen.
+// Colours, fonts, radii and shadows of the brand live in src/theme/variables.scss; this file
+// adds the scales around them (spacing, type, motion, safe areas) and the base rules that make
+// every screen behave the same on phones: safe areas, touch / focus / disabled states,
+// reduced motion and overflow. Loaded once from global.scss.
+
+// ---------------------------------------------------------------- Tokens
+html:root {
+  // Device safe areas (notch / Dynamic Island, status bar, gesture or 3-button navigation).
+  // Capacitor injects --safe-area-inset-* on Android WebViews that lack env(); otherwise env() applies.
+  --app-safe-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --app-safe-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+  --ion-safe-area-top: var(--app-safe-top);
+  --ion-safe-area-bottom: var(--app-safe-bottom);
+
+  // Spacing scale (4px grid)
+  --app-space-1: 4px;
+  --app-space-2: 8px;
+  --app-space-3: 12px;
+  --app-space-4: 16px;
+  --app-space-5: 20px;
+  --app-space-6: 24px;
+  --app-space-8: 32px;
+
+  // Type scale: one size per role, reused by the shared styles
+  --app-text-caption: 11.5px; // badges, meta, hints
+  --app-text-small: 12.5px; // secondary lines, helper text
+  --app-text-body: 14px; // body copy, list rows, inputs
+  --app-text-label: 13.5px; // buttons, form labels
+  --app-text-title: 16px; // card / section titles
+  --app-text-heading: 22px; // page titles (heading font)
+  --app-text-display: 28px; // hero headings (heading font)
+  --app-weight-regular: 400;
+  --app-weight-medium: 500;
+  --app-weight-semibold: 600;
+  --app-weight-bold: 700;
+  --app-leading-tight: 1.25;
+  --app-leading-body: 1.5;
+
+  // Semantic states (success = brand teal; warning = marigold)
+  --app-color-warning: #b7791f;
+  --app-color-warning-bg: var(--app-color-marigold-tint);
+  --app-color-info: var(--app-color-primary);
+  --app-color-info-bg: #eef2f7;
+  --app-color-divider: rgba(var(--app-color-primary-rgb), 0.08);
+  --app-color-disabled: #c9cfd6;
+
+  // Elevation
+  --app-shadow-raised: 0 6px 20px rgba(var(--app-color-primary-rgb), 0.1);
+  --app-shadow-overlay: 0 -8px 30px rgba(var(--app-color-primary-rgb), 0.18);
+
+  // Motion
+  --app-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --app-duration-fast: 120ms;
+  --app-duration-base: 200ms;
+  --app-duration-slow: 280ms;
+
+  // Touch
+  --app-touch-target: 44px;
+}
+
+// ---------------------------------------------------------------- Base
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  overflow-wrap: break-word; // long names, emails and addresses wrap instead of overflowing
+  -webkit-tap-highlight-color: transparent;
+}
+
+img {
+  max-width: 100%;
+}
+
+:where(button, [role='button'], a, input, select, textarea, label) {
+  touch-action: manipulation; // no double-tap zoom delay on taps
+}
+
+// ---------------------------------------------------------------- Safe areas
+// Every screen is an .ion-page with one scroll area (ion-content). Starting the scroll area below
+// the status bar / notch keeps headers (sticky or not) clear of it; the page's ivory background
+// fills the strip behind the status bar, so scrolled content never shows through it.
+// (Padding on the page, not a margin on ion-content: Ionic forces ion-content's margin to 0.)
+.ion-page {
+  box-sizing: border-box;
+  padding-top: var(--app-safe-top);
+  background: var(--app-color-bg);
+
+  // [fullscreen] content would otherwise measure that padding and scroll up into the strip
+  // (it is meant for translucent ion-headers, which these pages do not use).
+  > ion-content {
+    --offset-top: 0px !important;
+  }
+}
+
+// ---------------------------------------------------------------- Interaction states
+// Visible keyboard / switch-access focus everywhere (zero specificity: components may restyle it).
+:where(button, a, [role='button'], [role='tab'], [role='switch'], input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--app-color-teal);
+  outline-offset: 2px;
+}
+
+:where(button, [role='button']):not(:disabled) {
+  cursor: pointer;
+}
+
+// Pressed feedback for every button that has no own :active style (brightness keeps layout untouched).
+:where(button, [role='button']):active:not(:disabled) {
+  filter: brightness(0.95);
+}
+
+:where(button, input, select, textarea):disabled {
+  cursor: not-allowed;
+}
+
+// ---------------------------------------------------------------- Entrance motion
+// A short fade as a screen appears (tab switches navigate without Ionic's slide).
+.page-viewport {
+  animation: app-page-in var(--app-duration-slow) var(--app-ease-out) both;
+}
+
+@keyframes app-page-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+// ---------------------------------------------------------------- Reduced motion
+// The device's "reduce motion" setting turns transitions and entrance animations off
+// (loading spinners keep turning, slower, so progress stays visible).
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *:not(.spinner),
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

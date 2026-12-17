@@ -67,6 +67,6 @@
   position: fixed;
   left: 16px;
   right: 16px;
-  top: 16px;
+  top: calc(16px + var(--app-safe-top));
   z-index: 202;
 }

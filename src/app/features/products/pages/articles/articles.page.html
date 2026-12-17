@@ -155,7 +155,7 @@
 </ion-content>
 
 <!-- Bottom Navigation Tab Bar (Reference Image 2: 6 tabs) -->
-<nav class="home-bottom-navbar" aria-label="Bottom Navigation">
+<nav class="app-bottom-nav" aria-label="Bottom Navigation">
   <div class="navbar-tabs-container">
     @for (tab of tabs; track tab.id) {
       <button
@@ -165,9 +165,6 @@
         (click)="onSelectTab(tab.id)"
         [attr.aria-label]="tab.label"
       >
-        @if (activeTab() === tab.id) {
-          <div class="tab-indicator"></div>
-        }
         @if (tab.id === 'home') {
           <svg class="nav-tab-icon" viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
             <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>

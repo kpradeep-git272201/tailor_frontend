@@ -45,100 +45,28 @@ export function showsTailorTabBar(url: string): boolean {
   imports: [AppIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <nav class="tailor-tabbar" aria-label="Tailor navigation">
-      <div class="tabs">
+    <nav class="app-bottom-nav" aria-label="Tailor navigation">
+      <div class="navbar-tabs-container">
         @for (t of tabs; track t.id) {
           <button
             type="button"
-            class="tab"
+            class="nav-tab-btn"
             [class.active]="t.id === active()"
             [attr.data-tab]="t.id"
             [attr.aria-current]="t.id === active() ? 'page' : null"
             (click)="onSelect(t.id, t.route)"
           >
-            @if (t.id === active()) { <span class="indicator" aria-hidden="true"></span> }
-            <app-icon [name]="t.icon" [size]="22" />
-            <span class="label">{{ t.label }}</span>
+            <app-icon class="nav-tab-icon" [name]="t.icon" [size]="22" />
+            <span class="nav-tab-label">{{ t.label }}</span>
             @if (t.id === 'orders' && newRequests() > 0) {
-              <span class="badge" [attr.aria-label]="newRequests() + ' new requests'">{{ newRequests() > 9 ? '9+' : newRequests() }}</span>
+              <span class="nav-tab-badge" [attr.aria-label]="newRequests() + ' new requests'">{{ newRequests() > 9 ? '9+' : newRequests() }}</span>
             }
           </button>
         }
       </div>
     </nav>
   `,
-  styles: `
-    .tailor-tabbar {
-      position: fixed;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      z-index: 50;
-      background: var(--app-color-primary);
-      box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.22);
-      padding-bottom: env(safe-area-inset-bottom, 0px);
-    }
-    .tabs {
-      max-width: 480px;
-      height: 60px;
-      margin: 0 auto;
-      display: flex;
-    }
-    .tab {
-      position: relative;
-      flex: 1;
-      min-width: 0;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 3px;
-      border: none;
-      background: transparent;
-      color: var(--app-color-text-light, #8da2b5);
-      font-family: var(--font-body);
-      cursor: pointer;
-      -webkit-tap-highlight-color: transparent;
-    }
-    .tab.active {
-      color: var(--app-color-teal-on-dark, #2dd4bf);
-    }
-    .label {
-      font-size: 10.5px;
-      font-weight: 500;
-      line-height: 1;
-      white-space: nowrap;
-    }
-    .tab.active .label {
-      font-weight: 700;
-    }
-    .indicator {
-      position: absolute;
-      top: 0;
-      left: 50%;
-      width: 26px;
-      height: 3px;
-      transform: translateX(-50%);
-      border-radius: 0 0 3px 3px;
-      background: var(--app-color-teal-on-dark, #2dd4bf);
-    }
-    .badge {
-      position: absolute;
-      top: 5px;
-      left: calc(50% + 6px);
-      min-width: 16px;
-      height: 16px;
-      padding: 0 4px;
-      border-radius: 8px;
-      background: var(--app-color-marigold);
-      color: var(--app-color-primary);
-      font-size: 10px;
-      font-weight: 800;
-      line-height: 16px;
-      text-align: center;
-      box-shadow: 0 0 0 2px var(--app-color-primary);
-    }
-  `,
+  // Look and layout: the shared bottom navigation (src/app/shared/styles/_bottom-nav.scss).
 })
 export class TailorTabBarComponent {
   private readonly navCtrl = inject(NavController);

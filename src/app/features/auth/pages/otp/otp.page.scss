@@ -13,7 +13,7 @@
   flex-direction: column;
   justify-content: space-between;
   box-sizing: border-box;
-  padding: env(safe-area-inset-top, 24px) 24px env(safe-area-inset-bottom, 20px) 24px;
+  padding: 24px 24px calc(20px + var(--app-safe-bottom)) 24px;
 }
 
 .otp-inner {
@@ -240,7 +240,7 @@
 .otp-footer {
   margin-top: auto;
   padding-top: 36px;
-  padding-bottom: max(14px, env(safe-area-inset-bottom));
+  padding-bottom: max(14px, var(--app-safe-bottom));
   text-align: center;
   width: 100%;
 }
